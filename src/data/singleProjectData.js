@@ -17,7 +17,7 @@ import {
 export const singleProjectData = {
 	ProjectHeader: {
 		title: 'Project Management UI',
-		publishDate: 'Jul 26, 2021',
+		publishDate: 'Jul 26, 2022',
 		tags: 'UI / Frontend',
 	},
 	ProjectImages: [
@@ -99,37 +99,56 @@ export const singleProjectData = {
 				details:
 					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illo necessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.',
 			},
+			{
+				id: 5,
+				details:
+					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illo necessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.',
+			},
 		],
+		ProjectDetailsHeading: 'Challenge 2',
+		ProjectDetails: [
+			{
+				id: 5,
+				details:
+					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illo necessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.',
+			},
+			{
+				id: 5,
+				details:
+					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta?',
+			},
+		],
+
 		SocialSharingHeading: 'Share This',
 		SocialSharing: [
 			{
 				id: 1,
 				name: 'Twitter',
-				icon: <FiTwitter />,
+				// icon: <FiTwitter />,
 				url: 'https://twitter.com/realstoman',
 			},
 			{
 				id: 2,
 				name: 'Instagram',
-				icon: <FiInstagram />,
+				// icon: <FiInstagram />,
 				url: 'https://instagram.com/realstoman',
 			},
 			{
 				id: 3,
 				name: 'Facebook',
-				icon: <FiFacebook />,
+				// icon: <FiFacebook />,
 				url: 'https://facebook.com/',
 			},
 			{
 				id: 4,
 				name: 'LinkedIn',
-				icon: <FiLinkedin />,
+				// icon: <FiLinkedin />,
 				url: 'https://linkedin.com/',
 			},
 			{
 				id: 5,
 				name: 'Youtube',
-				icon: <FiYoutube />,
+				// icon: <FiYoutube />,
 				url: 'https://www.youtube.com/c/StomanStudio',
 			},
 		],
