@@ -25,7 +25,7 @@ const ProjectInfo = () => {
 											href="https://stoman.me"
 											className={
 												info.title === 'Website' ||
-												info.title === 'Phone'
+													info.title === 'Phone'
 													? 'hover:underline hover:text-indigo-500 dark:hover:text-indigo-400 cursor-pointer duration-300'
 													: ''
 											}
@@ -94,7 +94,7 @@ const ProjectInfo = () => {
 				<p className="font-general-regular text-primary-dark dark:text-primary-light text-2xl font-bold mb-7">
 					{singleProjectData.ProjectInfo.ProjectDetailsHeading}
 				</p>
-				{singleProjectData.ProjectInfo.ProjectDetails.map((details) => {
+				{/* {singleProjectData.ProjectInfo.ProjectDetails.map((details) => {
 					return (
 						<p
 							key={details.id}
@@ -102,6 +102,47 @@ const ProjectInfo = () => {
 						>
 							{details.details}
 						</p>
+					);
+				})} */}
+
+				{/* {singleProjectData.ProjectInfo.ProjectDetails.map((details) => {
+					return (
+						<div key={details.id}>
+							<h3 className="font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-2">
+								{details.heading}
+							</h3>
+							<p className="font-general-regular mb-7 text-lg text-ternary-dark dark:text-ternary-light">
+								{details.details}
+							</p>
+						</div>
+					);
+				})} */}
+
+				{singleProjectData.ProjectInfo.ProjectDetails.map((details) => {
+					return (
+						<div key={details.id}>
+							<h3 className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4">
+								{details.heading}
+							</h3>
+
+							{details.image && (
+								<img
+									src={details.image}
+									alt={details.heading}
+									className="w-full block mx-auto rounded-md mb-5 shadow-lg"
+								/>
+							)}
+
+							{details.quote && (
+								<blockquote className="mb-4 p-4 italic border-l-4 bg-evr-100 text-evr-500 border-evr-400 quote">
+									<p className="mb-2">{details.quote}</p>
+								</blockquote>
+							)}
+
+							<p className="text-evr-500 font-general-regular mb-7 text-lg text-ternary-dark dark:text-ternary-light">
+								{details.details}
+							</p>
+						</div>
 					);
 				})}
 			</div>
