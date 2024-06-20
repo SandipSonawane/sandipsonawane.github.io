@@ -19,7 +19,7 @@ const ProjectSingle = () => {
 		>
 			<SingleProjectProvider>
 				<ProjectHeader />
-				<ProjectGallery />
+				{/* <ProjectGallery /> */}
 				<ProjectInfo />
 				<ProjectRelatedProjects />
 			</SingleProjectProvider>

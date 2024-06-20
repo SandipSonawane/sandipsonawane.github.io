@@ -1,5 +1,6 @@
 import { useContext } from 'react';
 import SingleProjectContext from '../../context/SingleProjectContext';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 
 const ProjectInfo = () => {
 	const { singleProjectData } = useContext(SingleProjectContext);
@@ -62,61 +63,31 @@ const ProjectInfo = () => {
 					</p>
 				</div>
 
-				{/* Single project social sharing */}
-				<div>
+				
+				{/* show content using detail.headings */}
+				<div className='mb-7'>
 					<p className="font-general-regular text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
-						{singleProjectData.ProjectInfo.SocialSharingHeading}
+						Content
 					</p>
-					<div className="flex items-center gap-3 mt-5">
-						{singleProjectData.ProjectInfo.SocialSharing.map(
-							(social) => {
-								return (
-									<a
-										key={social.id}
-										href={social.url}
-										target="__blank"
-										aria-label="Share Project"
-										className="bg-ternary-light dark:bg-ternary-dark text-gray-400 hover:text-primary-dark dark:hover:text-primary-light p-2 rounded-lg shadow-sm duration-500"
-									>
-										<span className="text-lg lg:text-2xl">
-											{social.icon}
-										</span>
-									</a>
-								);
-							}
-						)}
-					</div>
+
+				{singleProjectData.ProjectInfo.ProjectDetails.map((detail) => {
+					return (
+						<div key={detail.id}>
+							{detail.heading && <hr />}
+							<h3 className="font-general-regular text-sm text-ternary-dark dark:text-ternary-light m-2">
+								{detail.heading}
+							</h3>
+						</div>
+						
+					);
+				})}
 				</div>
+
+				
 			</div>
 
 			{/*  Single project right section */}
 			<div className="w-full sm:w-2/3 text-left mt-10 sm:mt-0">
-				<p className="font-general-regular text-primary-dark dark:text-primary-light text-2xl font-bold mb-7">
-					{singleProjectData.ProjectInfo.ProjectDetailsHeading}
-				</p>
-				{/* {singleProjectData.ProjectInfo.ProjectDetails.map((details) => {
-					return (
-						<p
-							key={details.id}
-							className="font-general-regular mb-5 text-lg text-ternary-dark dark:text-ternary-light"
-						>
-							{details.details}
-						</p>
-					);
-				})} */}
-
-				{/* {singleProjectData.ProjectInfo.ProjectDetails.map((details) => {
-					return (
-						<div key={details.id}>
-							<h3 className="font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-2">
-								{details.heading}
-							</h3>
-							<p className="font-general-regular mb-7 text-lg text-ternary-dark dark:text-ternary-light">
-								{details.details}
-							</p>
-						</div>
-					);
-				})} */}
 
 				{singleProjectData.ProjectInfo.ProjectDetails.map((details) => {
 					return (
@@ -137,6 +108,12 @@ const ProjectInfo = () => {
 								<blockquote className="mb-4 p-4 italic border-l-4 bg-evr-100 text-evr-500 border-evr-400 quote">
 									<p className="mb-2">{details.quote}</p>
 								</blockquote>
+							)}
+
+							{details.code && (
+								<SyntaxHighlighter language={details.code.language}>
+									{details.code.code}
+								</SyntaxHighlighter>
 							)}
 
 							<p className="text-evr-500 font-general-regular mb-7 text-lg text-ternary-dark dark:text-ternary-light">
