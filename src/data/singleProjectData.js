@@ -6,95 +6,44 @@ import Image4 from '../images/mobile-project-1.jpg';
 import Image5 from '../images/web-project-1.jpg';
 import Image6 from '../images/ui-project-2.jpg';
 import Image7 from '../images/post-image-01.png';
+import Image8 from '../images/reactHooks.jpg';
 
 
 export const singleProjectData = {
 	ProjectHeader: {
 		title: 'Project Management UI. So, its good to have a bigger title for the blog post',
-		publishDate: 'Jul 26, 2022',
+		publishDate: 'June 20, 2024',
 		tags: 'UI / Frontend',
 	},
-	ProjectImages: [
-		{
-			id: 1,
-			title: 'Kabul Project Management UI',
-			img: Image6,
-		},
-		{
-			id: 2,
-			title: 'Kabul Project Management UI',
-			img: Image4,
-		},
-		{
-			id: 3,
-			title: 'Kabul Project Management UI',
-			img: Image3,
-		},
-	],
+
 	ProjectInfo: {
-		ClientHeading: 'About Client',
-		CompanyInfo: [
-			{
-				id: 1,
-				title: 'Name',
-				details: 'Company Ltd',
-			},
-			{
-				id: 2,
-				title: 'Services',
-				details: 'UI Design & Frontend Development',
-			},
-			{
-				id: 3,
-				title: 'Website',
-				details: 'https://company.com',
-			},
-			{
-				id: 4,
-				title: 'Phone',
-				details: '555 8888 888',
-			},
-		],
-		ObjectivesHeading: 'Objective',
-		ObjectivesDetails:
-			'Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio, natus! Quibusdam enim quod in esse, mollitia molestias incidunt quas ipsa accusamus veniam.',
-		Technologies: [
-			{
-				title: 'Tools & Technologies',
-				techs: [
-					'HTML',
-					'CSS',
-					'JavaScript',
-					'Vue.js',
-					'TailwindCSS',
-					'AdobeXD',
-				],
-			},
-		],
-		ProjectDetailsHeading: 'Challenge',
 		ProjectDetails: [
 			{
 				id: 1,
 				heading: 'Introduction',
 				details:
-					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illo necessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.',
+					`In this article, I am going to talk about React Hooks.
+					 React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class.
+					 In this article, I am going to talk about React Hooks. React Hooks are a new addition in React 16.8 that lets you use state and other React features 
+					 without writing a class.
+					 `,
 			},
 			{
 				id: 2,
-				heading: 'Heading 2',
+				heading: 'Why React Hooks?',
 				details:
-					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta?',
+					'In the past, we used to write class components to use state and other features. But with the introduction of React Hooks, we can now use state and other features in functional components. This makes our code cleaner and easier to read. In the past, we used to write class components to use state and other features. But with the introduction of React Hooks, we can now use state and other features in functional components. This makes our code cleaner and easier to read.',
 			},
 			{
 				id: 3,
-				image: Image7,
+				image: Image8,
 				details:
-					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta?',
+					'Different types of React Hooks. There are different types of React Hooks. Some of the most commonly used React Hooks are useState, useEffect, useContext, and useReducer. In this article, I am going to talk about these hooks in detail. There are different types of React Hooks. Some of the most commonly used React Hooks are useState, useEffect, useContext, and useReducer. In this article, I am going to talk about these hooks in detail.',
 			},
 			{
 				id: 4,
-				heading: 'Heading 4',
-				quote: 'Lorem ipsum dolor sit amet consectetur adipisicing elit.',
+				heading: 'Recent changes in React Hooks',
+				quote: 'React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class.',
 				code: {
 					language: 'python',
 					code: `# Python code
@@ -103,52 +52,22 @@ for i in range(10):
 	if i == 5:
 		break`
 				},
-				
+
 				details:
 					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illo necessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.',
 			},
 			{
 				id: 5,
-				heading: 'Heading 5',
+				heading: 'Improvements in React Hooks',
 				details:
-					'Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illo necessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.',
+					'In this article, I am going to talk about some of the improvements in React Hooks. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class. In this article, I am going to talk about some of the improvements in React Hooks. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class.',
 			},
 		],
 
-		SocialSharingHeading: 'Share This',
-		SocialSharing: [
-			{
-				id: 1,
-				name: 'Twitter',
-				// icon: <FiTwitter />,
-				url: 'https://twitter.com/realstoman',
-			},
-			{
-				id: 2,
-				name: 'Instagram',
-				// icon: <FiInstagram />,
-				url: 'https://instagram.com/realstoman',
-			},
-			{
-				id: 3,
-				name: 'Facebook',
-				// icon: <FiFacebook />,
-				url: 'https://facebook.com/',
-			},
-			{
-				id: 4,
-				name: 'LinkedIn',
-				// icon: <FiLinkedin />,
-				url: 'https://linkedin.com/',
-			},
-			{
-				id: 5,
-				name: 'Youtube',
-				// icon: <FiYoutube />,
-				url: 'https://www.youtube.com/c/StomanStudio',
-			},
-		],
 	},
+
+
+	
 	RelatedProject: {
 		title: 'Related Projects',
 		Projects: [
