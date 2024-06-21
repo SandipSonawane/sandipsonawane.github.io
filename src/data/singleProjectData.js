@@ -11,7 +11,7 @@ import Image8 from '../images/reactHooks.jpg';
 
 export const singleProjectData = {
 	ProjectHeader: {
-		title: 'Project Management UI. So, its good to have a bigger title for the blog post',
+		title: 'React Hooks and its features',
 		publishDate: 'June 20, 2024',
 		tags: 'UI / Frontend',
 	},
@@ -45,12 +45,20 @@ export const singleProjectData = {
 				heading: 'Recent changes in React Hooks',
 				quote: 'React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class.',
 				code: {
-					language: 'python',
-					code: `# Python code
-for i in range(10):
-	print(i)
-	if i == 5:
-		break`
+					language: 'jsx',
+					code: `
+import React, { useState } from 'react';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <div>
+      <p>Count: {count}</p>
+      <button onClick={() => setCount(count + 1)}>Increment</button>
+    </div>
+  );
+}`.trim(),
 				},
 
 				details:
@@ -67,7 +75,7 @@ for i in range(10):
 	},
 
 
-	
+
 	RelatedProject: {
 		title: 'Related Projects',
 		Projects: [

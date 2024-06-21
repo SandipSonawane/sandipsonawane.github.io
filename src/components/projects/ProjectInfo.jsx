@@ -7,18 +7,7 @@ const ProjectInfo = () => {
 
 	return (
 		<div className="block sm:flex gap-0 sm:gap-10 mt-12">
-			<div className="w-full sm:w-1/4 text-left">
-
-				{/* Single project objectives
-				<div className="mb-7">
-					<p className="font-general-regular text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
-						{singleProjectData.ProjectInfo.ObjectivesHeading}
-					</p>
-					<p className="font-general-regular text-primary-dark dark:text-ternary-light">
-						{singleProjectData.ProjectInfo.ObjectivesDetails}
-					</p>
-				</div> */}
-
+			<div className="w-full sm:w-1/5 text-left">
 
 
 				{/* show content using detail.headings */}
