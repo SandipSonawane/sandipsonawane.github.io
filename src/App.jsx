@@ -12,6 +12,7 @@ const router = createBrowserRouter(
 
     <Route path='/' element={<MainLayout />}>
       <Route index element={<HomePage />} />
+      
       <Route path='/blogs' element={<Blogs />} />
       <Route path='/blogs/:id' element={<Blog />} />
       <Route path='*' element={<NotFoundPage />} />
