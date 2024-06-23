@@ -3,15 +3,17 @@ import { Route, createBrowserRouter, createRoutesFromElements, RouterProvider } 
 import './App.css';
 import HomePage from './pages/HomePage';
 import MainLayout from './layouts/MainLayout';
-import Blog from './pages/Blogs';
+import Blogs from './pages/Blogs';
 import NotFoundPage from './pages/NotFoundPage';
+import Blog from './pages/Blog';
 
 const router = createBrowserRouter(
   createRoutesFromElements(
 
     <Route path='/' element={<MainLayout />}>
       <Route index element={<HomePage />} />
-      <Route path='/blogs' element={<Blog />} />
+      <Route path='/blogs' element={<Blogs />} />
+      <Route path='/blogs/:id' element={<Blog />} />
       <Route path='*' element={<NotFoundPage />} />
 
     </Route>

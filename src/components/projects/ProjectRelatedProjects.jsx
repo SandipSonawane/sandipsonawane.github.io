@@ -24,8 +24,10 @@ const ProjectRelatedProjects = () => {
 							title={project.title}
 							category={project.category}
 							image={project.img}
+							id={project.id}
 							alt={project.title}
 							key={project.id}
+							
 						/>
 					);
 				})}
