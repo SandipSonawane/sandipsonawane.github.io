@@ -3,7 +3,7 @@ import { Route, createBrowserRouter, createRoutesFromElements, RouterProvider } 
 import './App.css';
 import HomePage from './pages/HomePage';
 import MainLayout from './layouts/MainLayout';
-import Blog from './pages/Blog';
+import Blog from './pages/Blogs';
 import NotFoundPage from './pages/NotFoundPage';
 
 const router = createBrowserRouter(

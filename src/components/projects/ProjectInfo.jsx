@@ -28,11 +28,9 @@ const ProjectInfo = () => {
 					);
 				})}
 				</div>
-
-				
 			</div>
 
-			{/*  Single project right section */}
+			{/*  Single blog right section */}
 			<div className="w-full sm:w-2/3 text-left mt-10 sm:mt-0">
 
 				{singleProjectData.ProjectInfo.ProjectDetails.map((details) => {

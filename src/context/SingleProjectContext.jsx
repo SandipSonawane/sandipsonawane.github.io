@@ -1,5 +1,5 @@
 import { useState, createContext } from 'react';
-import { singleProjectData as singleProjectDataJson } from '../data/singleProjectData';
+import { singleProjectData as singleProjectDataJson } from '../data/blogs/blog1/blogs_data';
 
 const SingleProjectContext = createContext();
 
