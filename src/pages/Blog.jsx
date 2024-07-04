@@ -59,7 +59,7 @@ const Blog = () => {
 
 
                     {/* show content using detail.headings */}
-                    <div className='mb-7 hidden sm:block'>
+                    <div className='mb-7 hidden sm:block sticky top-10'>
                         <p className="font-general-regular text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
                             Content
                         </p>
