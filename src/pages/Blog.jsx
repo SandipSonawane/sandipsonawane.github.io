@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { blogs } from '../data/blogs.js';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import React, { useState, useEffect, useRef } from 'react';
-
+import BlogsHeader from '../components/blogs/BlogsHeader';
 
 const Blog = () => {
     const { id } = useParams();
@@ -63,36 +63,13 @@ const Blog = () => {
         >
 
 
-            {/* Project Header */}
-            <div className='ml-10'>
-                <p className="font-general-medium text-left text-evr-400 text-3xl sm:text-4xl font-bold text-primary-dark dark:text-primary-light mt-12 sm:mt-12 mb-2">
-                    {blog.blogHeader[0].title}
-                </p>
-                <p className="font-general-regular text-left text-evr-400 text-md sm:text-md text-ternary-dark dark:text-ternary-light mb-5 ml-1">
-                    {blog.blogHeader[0].subtitle}
-                </p>
-                <div className="flex">
-                    <div className="flex items-center mr-10">
-                        <FiClock className="text-lg text-ternary-dark dark:text-ternary-light" />
-                        <span className="font-general-regular text-evr-400 ml-2 leading-none text-primary-dark dark:text-primary-light">
-                            {blog.blogHeader[0].publishDate}
-                        </span>
-                    </div>
-                    <div className="flex items-center">
-                        <FiTag className="text-lg text-ternary-dark dark:text-ternary-light" />
-                        <span className="font-general-regular text-evr-400 ml-2 leading-none text-primary-dark dark:text-primary-light">
-                            {blog.blogHeader[0].tags}
-                        </span>
-                    </div>
-                </div>
-            </div>
+            <BlogsHeader header={blog.blogHeader} />
 
-            {/* Project Info */}
+            {/* Blog Info */}
             <div className="block sm:flex gap-0 sm:gap-10 mt-12 sm:ml-10">
                 <div className="w-full sm:w-1/5 text-left ml-0">
 
 
-                    {/* show content using detail.headings */}
                     <div className='mb-7 hidden sm:block sticky top-10'>
                         <p className="font-general-regular text-evr-400 text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
                             Content
@@ -118,6 +95,9 @@ const Blog = () => {
                         })}
                     </div>
                 </div>
+
+
+
 
                 {/*  Single blog right section */}
                 <div className="w-full sm:w-2/3 text-left mt-10 sm:mt-0 mx-10 px-10">
@@ -183,28 +163,13 @@ const Blog = () => {
                                         {section.type === 'customHTML' && (
                                             <div className="custom-html" dangerouslySetInnerHTML={{ __html: section.htmlContent }}></div>
                                         )}
-                                        {/* {section.type === 'infoCardsWithImages' && (
-                                            <div className="grid md:grid-cols-2 gap-4 mb-10">
-                                                {details.customSection[0].cardInfo.map((card) => (
-                                                    <div className="group relative overflow-hidden border border-gray-400 rounded-md" key={card.id}>
-                                                        <img src={card.img} alt={card.title} className="w-full transition-all duration-300 h-4/5 hover:h-1/5" />
-                                                        <h2 className="text-left text-lg mt-3 ml-3 text-evr-400 transition-all duration-300">{card.title}</h2>
-                                                        <ul className="ml-10 list-disc transition-all duration-300 text-evr-400 transform group-hover:block hidden">
-                                                            {card.bullets.map((bullet, index) => (
-                                                                <li key={index}>{bullet}</li>
-                                                            ))}
-                                                        </ul>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )} */}
 
 
                                         {section.type === 'infoCardsWithImages' && (
-                                            <div className="grid md:grid-cols-2 gap-6 mb-10" style={{ height: '40rem' }}>
+                                            <div className="grid md:grid-cols-2 gap-6 mb-10" style={{ height: '42rem' }}>
                                                 {details.customSection[0].cardInfo.map((card) => (
                                                     <div
-                                                        className="relative overflow-hidden border border-gray-400 rounded-md group hover:scale-105 transition-all duration-300"
+                                                        className="relative overflow-hidden border border-gray-400 rounded-xl group hover:scale-105 transition-all duration-300"
                                                         key={card.id}
                                                         onMouseOver={() => setHoveredCardId(card.id)}
                                                         onMouseOut={() => setHoveredCardId(null)}
