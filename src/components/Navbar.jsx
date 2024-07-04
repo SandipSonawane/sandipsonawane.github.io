@@ -6,11 +6,11 @@ import { NavLink } from 'react-router-dom';
 const Navbar = () => {
 
     const linkClass = ({ isActive }) =>
-        isActive ? "text-evr-500 bg-evr-200 rounded-md px-3 py-2" : "text-black bg-evr-100 hover:bg-evr-200 hover:text-evr-500 rounded-md px-3 py-2";
+        isActive ? "text-white bg-gray-800 rounded-md px-3 py-2" : "text-black bg-gray-300 hover:bg-gray-700 hover:text-white rounded-md px-3 py-2";
     return (
         <>
 
-            <nav className="bg-evr-100 border-b border-evr-100">
+            <nav className="bg-gray-200 border-b border-evr-100">
                 <div className="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8">
                     <div className="flex h-20 items-center justify-between">
                         <div
@@ -20,10 +20,10 @@ const Navbar = () => {
                                 <img
                                     className="h-10 w-auto rounded-full mr-4"
                                     src={myLogo}
-                                    alt="React Jobs"
+                                    alt=""
                                 />
                                 <span className="hidden md:block text-black text-2xl font-bold ml-2"
-                                >React Jobs</span
+                                >Sandip | TechTalks</span
                                 >
                             </NavLink>
                             <div className="md:ml-auto">

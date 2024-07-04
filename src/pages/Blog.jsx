@@ -2,6 +2,7 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { FiClock, FiTag } from 'react-icons/fi';
 
+import { Link } from 'react-router-dom';
 
 import ProjectGallery from '../components/projects/ProjectGallery';
 import ProjectHeader from '../components/projects/ProjectHeader';
@@ -10,7 +11,7 @@ import ProjectRelatedProjects from '../components/projects/ProjectRelatedProject
 import { SingleProjectProvider } from '../context/SingleProjectContext';
 import { motion } from 'framer-motion';
 
-import {blogs} from '../data/blogs.js';
+import { blogs } from '../data/blogs.js';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 
 const Blog = () => {
@@ -83,7 +84,7 @@ const Blog = () => {
                     {blog.details.map((details) => {
                         return (
                             <div key={details.id}>
-                                <h3 className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4">
+                                <h3 className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
                                     {details.heading}
                                 </h3>
 
@@ -91,8 +92,30 @@ const Blog = () => {
                                     <img
                                         src={details.image}
                                         alt={details.heading}
-                                        className="w-full block mx-auto rounded-md mb-5 shadow-lg"
-                                    />
+                                        style={{ maxHeight: '60vh' }}
+                                        className="w-auto block mx-auto rounded-md mb-5 shadow-lg" />
+                                )}
+
+
+
+                                {details.code && (
+                                    <SyntaxHighlighter language={details.code.language}>
+                                        {details.code.code}
+                                    </SyntaxHighlighter>
+                                )}
+
+                                <p className="text-evr-500 font-general-regular mb-2 text-md text-ternary-dark dark:text-ternary-light">
+                                    {details.details}
+                                </p>
+
+                                {details.numerical_list && (
+                                    <ol className="list-decimal pl-4 mb-4 text-evr-500 font-general-regular text-md text-ternary-dark dark:text-ternary-light ml-8">
+                                        {details.numerical_list.map((item, index) => (
+                                            <li key={index}>
+                                                <strong>{item.bullet}</strong> {item.details}
+                                            </li>
+                                        ))}
+                                    </ol>
                                 )}
 
                                 {details.quote && (
@@ -101,16 +124,41 @@ const Blog = () => {
                                     </blockquote>
                                 )}
 
-                                {details.code && (
-                                    <SyntaxHighlighter language={details.code.language}>
-                                        {details.code.code}
-                                    </SyntaxHighlighter>
-                                )}
-
-                                <p className="text-evr-500 font-general-regular mb-7 text-lg text-ternary-dark dark:text-ternary-light">
-                                    {details.details}
-                                </p>
                             </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* Related Projects */}
+            <div className="mt-10 mb-10 md:mb-24 pt-10 sm:pt-14 sm:mt-20 border-t-2 border-primary-light dark:border-secondary-dark">
+                <p className="font-general-regular text-primary-dark dark:text-primary-light text-3xl font-bold mb-10 sm:mb-14 text-left">
+                    {blog.RelatedBlogs.title}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-10">
+                    {blog.RelatedBlogs.Blogs.map((blg) => {
+                        return (
+
+                            <Link to={`/blogs/${blg.id}`} aria-label="Single Project">
+                                <div className="rounded-xl shadow-lg hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-secondary-light dark:bg-ternary-dark">
+                                    <div>
+                                        <img
+                                            src={blg.img}
+                                            className="rounded-t-xl border-none h-40 md:h-52 w-full object-cover"
+                                            alt="Single Project"
+                                        />
+                                    </div>
+                                    <div className="text-center px-4 py-6">
+                                        <p className="font-general-medium text-lg md:text-xl text-ternary-dark dark:text-ternary-light mb-2">
+                                            {blg.title}
+                                        </p>
+                                        {/* <span className="text-lg text-ternary-dark dark:text-ternary-light">
+                                            {blg.category}
+                                        </span> */}
+                                    </div>
+                                </div>
+                            </Link>
                         );
                     })}
                 </div>

@@ -12,12 +12,12 @@ export const blogs = {
     "blogs": [
         {
             "id": "1",
+            "Image": Image3,
             "blogHeader": [
                 {
                     "title": "React Hooks and its features",
                     "publishDate": "June 20, 2024",
                     "tags": "UI / Frontend",
-                    "image": "Image1"
                 }
             ],
             "details": [
@@ -45,12 +45,13 @@ export const blogs = {
                 },
                 {
                     "heading": "Improvements in React Hooks",
+                    "image": Image4,
                     "details": "In this article, I am going to talk about some of the improvements in React Hooks. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."
                 }
             ],
-            RelatedProject: {
-                title: 'Related Projects',
-                Projects: [
+            RelatedBlogs: {
+                title: 'Related Blogs',
+                Blogs: [
                     {
                         id: 1,
                         title: 'Mobile UI',
@@ -76,12 +77,12 @@ export const blogs = {
         },
         {
             "id": "2",
+            "Image": Image3,
             "blogHeader": [
                 {
                     "title": "React Native vs Flutter",
                     "publishDate": "June 20, 2024",
                     "tags": "Mobile / Frontend",
-                    "image": "Image1"
                 }
             ],
             "details": [
@@ -107,9 +108,117 @@ export const blogs = {
                     "details": "In this article, I have compared React Native and Flutter based on various factors like performance, developer experience, community support, and more. Both frameworks have their pros and cons, and the choice between them depends on the specific requirements of your project."
                 }
             ],
-            RelatedProject: {
-                title: 'Related Projects',
-                Projects: [
+            RelatedBlogs: {
+                title: 'Related Blogs',
+                Blogs: [
+                    {
+                        id: 1,
+                        title: 'Mobile UI',
+                        img: Image4,
+                    },
+                    {
+                        id: 2,
+                        title: 'Web Application',
+                        img: Image5,
+                    },
+                    {
+                        id: 3,
+                        title: 'UI Design',
+                        img: Image6,
+                    },
+                    {
+                        id: 4,
+                        title: 'Kabul Mobile App UI',
+                        img: Image3,
+                    },
+                ],
+            },
+        },
+
+        {
+            "id": "3",
+            "Image": Image3,
+            "blogHeader": [
+                {
+                    "title": "Thinking Beyond Predictions in Healthcare",
+                    "publishDate": "June 23, 2024",
+                    "tags": "Machine Learning / AI",
+                }
+            ],
+            "details": [
+                {
+                    "heading": "Introduction",
+                    "details": "In the realm of healthcare, predictive algorithms have become a powerful tool, promising to identify at-risk patients and personalize treatment plans. But what if there's more to the story? My recent exploration of the AI in Healthcare course on Stanford University's Coursera platform delved into the exciting potential of Artificial Intelligence, but it also shed light on the limitations of solely relying on predictions. This blog post will explore the concept of thinking beyond predictions in healthcare, drawing on the insights gained from this thought-provoking course."
+                },
+                {
+                    "heading": "3 Key Considerations",
+                    "details": `                    
+                    Not all AI solutions in healthcare are created equal. Here are 3 key questions to consider when building impactful ones:`,
+                    "numerical_list": [
+                        {
+                            "bullet": "Clinical Utility: ",
+                            "details": "Will the AI's predictions actually lead to better care and outcomes for patients?"
+                        },
+                        {
+                            "bullet": "Feasibility: ",
+                            "details": "Is there enough support (resources, IT, staffing) to actually implement the AI solution in a real-world healthcare setting?"
+                        },
+                        {
+                            "bullet": "Financial Impact: ",
+                            "details": "Overall, will the AI solution save money, or will it be a financial burden?"
+                        }
+                    ]
+                },
+                {
+                    "details": `When it comes to clinical utility, the evaluation depends to two components: number needed to screen and number needed to treat.
+                    Number needed to screen (NNS) is the number of patients that need to be screened to identify one "True Positive" patient. Number needed to treat (NNT) is the number of patients that need to be treated for one patient "to benefit". NNS depends on performance of the AI model and how well it is able to identify risky patients. The later depends upon intervention efficiency, not everyone the care management team reaches out takes action. The lower the NNS and NNT, the more clinically useful the AI solution is.`,
+                },
+                {
+                    "details": `The feasibility of an AI solution is dependent on the resources available to implement it. This includes IT infrastructure, staffing, and training. The financial impact of an AI solution is also important to consider. While AI solutions have the potential to save money in the long run, they can be expensive to implement initially. It's important to weigh the costs and benefits of an AI solution before deciding to implement it.`
+                },
+                {
+                    "details": `There are few additional questions to consider when designing AI solutions for healthcare:`,
+                    "numerical_list": [
+                        {
+                            "details": "What action can be taken based on the model output?",
+                        },
+                        {
+                            "details": "Does a mitigating action (or therapy) exist?",
+                        },
+                        {
+                            "details": "What is the ability to intervene?",
+                        },
+                        {
+                            "details": "Who needs to take the action?",
+                        },
+                        {
+                            "details": "What is the lead time offered by the prediction?",
+                        },
+                        {
+                            "details": "What are the logistics and costs of the intervention?",
+                        },
+                        {
+                            "details": "What are the incentives for acting on the output?",
+                        }
+                    ]
+                },
+                {
+                    "heading": "Outcome Action Pairing",
+                    "details": "Outcome can include disease diagnosis (e.g., cancer diagnosis), risk stratification (e.g., identify top risky patients), or event prediction (e.g., hospitalization, death). Action can include a change in therapy, a diagnostic test, or a referral to a specialist. The pairing of outcome and action is critical to the success of an AI solution in healthcare.",
+                    "quote": "It's the combination of a good prediction and a clear action that makes AI truly helpful in healthcare."
+                },
+                {
+                    "heading": "Net Benefit",
+                    "details": "In this article, I am going to talk about some of the applications of machine learning and AI in various industries like healthcare, finance, retail, and more. I will also discuss how machine learning and AI are changing the world and how you can get started with these technologies."
+                },
+                {
+                    "heading": "Conclusion",
+                    "details": "In this article, I have discussed how machine learning and AI are changing the world and how you can get started with these technologies. Machine learning and AI are two of the most exciting fields in technology today, and they have the potential to revolutionize the way we live and work."
+                }
+            ],
+            RelatedBlogs: {
+                title: 'Related Blogs',
+                Blogs: [
                     {
                         id: 1,
                         title: 'Mobile UI',

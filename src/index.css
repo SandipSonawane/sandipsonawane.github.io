@@ -3,6 +3,6 @@
 @tailwind utilities;
 
 body {
-  background-color: #f7fafc;
+  background-color: #f3f4f6;
   @apply text-evr-500;
 }
