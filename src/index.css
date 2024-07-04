@@ -6,3 +6,11 @@ body {
   background-color: #f3f4f6;
   @apply text-evr-500;
 }
+
+.image-normal {
+  height: 80%;
+}
+
+.image-hovered {
+  height: 20%;
+}

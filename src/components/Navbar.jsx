@@ -38,7 +38,7 @@ const Navbar = () => {
                                     <NavLink
                                         to="/jobs"
                                         className={linkClass}
-                                    >Jobs
+                                    >Blogs
                                     </NavLink>
                                     <NavLink
                                         to="/add-job"
@@ -48,7 +48,7 @@ const Navbar = () => {
                                     <NavLink
                                         to="/add-job-2"
                                         className={linkClass}
-                                    >Log In
+                                    >About Me
                                     </NavLink>
                                 </div>
                             </div>

@@ -1,13 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { FiClock, FiTag } from 'react-icons/fi';
-
 import { Link } from 'react-router-dom';
-
-import ProjectGallery from '../components/projects/ProjectGallery';
-import ProjectHeader from '../components/projects/ProjectHeader';
-import ProjectInfo from '../components/projects/ProjectInfo';
-import ProjectRelatedProjects from '../components/projects/ProjectRelatedProjects';
-import { SingleProjectProvider } from '../context/SingleProjectContext';
 import { motion } from 'framer-motion';
 
 import { blogs } from '../data/blogs.js';
@@ -20,7 +13,6 @@ const Blog = () => {
     const blog = blogs.blogs.find((blog) => blog.id === id);
 
     const [activeId, setActiveId] = useState(null);
-    const [lastActiveId, setLastActiveId] = useState(null);
     const headingRefs = useRef({});
 
 
@@ -34,13 +26,8 @@ const Blog = () => {
                     const activeId = visibleEntries[0].target.getAttribute('id');
                     if (activeId) {
                         setActiveId(activeId);
-                        setLastActiveId(activeId); // Update last active ID
-                        console.log(activeId + ' is active');
+                        // console.log(activeId + ' is active');
                     }
-                } else if (lastActiveId) {
-                    // If no headings are currently visible, retain the last active heading
-                    setActiveId(lastActiveId);
-                    console.log(lastActiveId + ' is active');
                 }
             },
             { rootMargin: '0px', threshold: 1.0 }
@@ -58,6 +45,11 @@ const Blog = () => {
         };
     }, []);
 
+
+    const [hoveredCardId, setHoveredCardId] = useState(null);
+
+
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -72,20 +64,23 @@ const Blog = () => {
 
 
             {/* Project Header */}
-            <div>
-                <p className="font-general-medium text-left text-3xl sm:text-4xl font-bold text-primary-dark dark:text-primary-light mt-14 sm:mt-20 mb-7">
+            <div className='ml-10'>
+                <p className="font-general-medium text-left text-evr-400 text-3xl sm:text-4xl font-bold text-primary-dark dark:text-primary-light mt-12 sm:mt-12 mb-2">
                     {blog.blogHeader[0].title}
+                </p>
+                <p className="font-general-regular text-left text-evr-400 text-md sm:text-md text-ternary-dark dark:text-ternary-light mb-5 ml-1">
+                    {blog.blogHeader[0].subtitle}
                 </p>
                 <div className="flex">
                     <div className="flex items-center mr-10">
                         <FiClock className="text-lg text-ternary-dark dark:text-ternary-light" />
-                        <span className="font-general-regular ml-2 leading-none text-primary-dark dark:text-primary-light">
+                        <span className="font-general-regular text-evr-400 ml-2 leading-none text-primary-dark dark:text-primary-light">
                             {blog.blogHeader[0].publishDate}
                         </span>
                     </div>
                     <div className="flex items-center">
                         <FiTag className="text-lg text-ternary-dark dark:text-ternary-light" />
-                        <span className="font-general-regular ml-2 leading-none text-primary-dark dark:text-primary-light">
+                        <span className="font-general-regular text-evr-400 ml-2 leading-none text-primary-dark dark:text-primary-light">
                             {blog.blogHeader[0].tags}
                         </span>
                     </div>
@@ -93,13 +88,13 @@ const Blog = () => {
             </div>
 
             {/* Project Info */}
-            <div className="block sm:flex gap-0 sm:gap-10 mt-12">
+            <div className="block sm:flex gap-0 sm:gap-10 mt-12 sm:ml-10">
                 <div className="w-full sm:w-1/5 text-left ml-0">
 
 
                     {/* show content using detail.headings */}
                     <div className='mb-7 hidden sm:block sticky top-10'>
-                        <p className="font-general-regular text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
+                        <p className="font-general-regular text-evr-400 text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
                             Content
                         </p>
 
@@ -107,9 +102,8 @@ const Blog = () => {
                             return (
                                 <div key={detail.id}>
                                     {detail.heading && <hr />}
-                                    <h3 className={`font-general-regular text-sm text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${activeId === `heading-${detail.heading}` ? 'font-bold text-evr-400' : ''}`}
+                                    <h3 className={`font-general-regular text-evr-500 text-sm text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${activeId === `heading-${detail.heading}` ? 'font-bold text-evr-400' : ''}`}
                                         onClick={() => {
-                                            // Scroll to the element when clicked
                                             const targetElement = document.getElementById(`heading-${detail.heading}`);
                                             if (targetElement) {
                                                 targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -126,13 +120,13 @@ const Blog = () => {
                 </div>
 
                 {/*  Single blog right section */}
-                <div className="w-full sm:w-2/3 text-left mt-10 sm:mt-0">
+                <div className="w-full sm:w-2/3 text-left mt-10 sm:mt-0 mx-10 px-10">
 
                     {blog.details.map((details) => {
                         return (
                             <div key={details.id} >
                                 {details.heading && (
-                                    <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
+                                    <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-evr-400 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
                                         {details.heading}
                                     </h3>
                                 )}
@@ -146,14 +140,13 @@ const Blog = () => {
                                 )}
 
 
-
                                 {details.code && (
                                     <SyntaxHighlighter language={details.code.language}>
                                         {details.code.code}
                                     </SyntaxHighlighter>
                                 )}
 
-                                <p className="text-evr-500 font-general-regular mb-2 text-md text-ternary-dark dark:text-ternary-light">
+                                <p className="text-evr-400 font-general-regular mb-6 text-md leading-loose">
                                     {details.details}
                                 </p>
 
@@ -172,6 +165,69 @@ const Blog = () => {
                                         <p className="mb-2">{details.quote}</p>
                                     </blockquote>
                                 )}
+
+                                {details.customSection && details.customSection.map((section, index) => (
+                                    <>
+                                        {section.type === 'video' && (
+                                            <div className="video-container">
+                                                <video controls src={section.url}></video>
+                                            </div>
+                                        )}
+                                        {section.type === 'imageGallery' && (
+                                            <div className="image-gallery">
+                                                {section.images.map((image, imgIndex) => (
+                                                    <img key={imgIndex} src={image.url} alt={image.alt} />
+                                                ))}
+                                            </div>
+                                        )}
+                                        {section.type === 'customHTML' && (
+                                            <div className="custom-html" dangerouslySetInnerHTML={{ __html: section.htmlContent }}></div>
+                                        )}
+                                        {/* {section.type === 'infoCardsWithImages' && (
+                                            <div className="grid md:grid-cols-2 gap-4 mb-10">
+                                                {details.customSection[0].cardInfo.map((card) => (
+                                                    <div className="group relative overflow-hidden border border-gray-400 rounded-md" key={card.id}>
+                                                        <img src={card.img} alt={card.title} className="w-full transition-all duration-300 h-4/5 hover:h-1/5" />
+                                                        <h2 className="text-left text-lg mt-3 ml-3 text-evr-400 transition-all duration-300">{card.title}</h2>
+                                                        <ul className="ml-10 list-disc transition-all duration-300 text-evr-400 transform group-hover:block hidden">
+                                                            {card.bullets.map((bullet, index) => (
+                                                                <li key={index}>{bullet}</li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )} */}
+
+
+                                        {section.type === 'infoCardsWithImages' && (
+                                            <div className="grid md:grid-cols-2 gap-4 mb-10" style={{ height: '40rem' }}>
+                                                {details.customSection[0].cardInfo.map((card) => (
+                                                    <div
+                                                        className="relative overflow-hidden border border-gray-400 rounded-md group"
+                                                        key={card.id}
+                                                        onMouseOver={() => setHoveredCardId(card.id)}
+                                                        onMouseOut={() => setHoveredCardId(null)}
+                                                    >
+                                                        <img
+                                                            src={card.img}
+                                                            alt={card.title}
+                                                            className={`w-full transition-all duration-300 ease-in-out ${hoveredCardId === card.id ? 'image-hovered' : 'image-normal'}`}
+                                                        />
+
+                                                        <h2 className="text-left text-lg mt-3 ml-3 text-evr-400 font-bold transition-all duration-300">{card.title}</h2>
+
+                                                        <ul className="absolute top-38 left-0 ml-10 list-disc transition-all duration-300 text-evr-400 transform group-hover:opacity-100 opacity-0">
+                                                            {card.bullets.map((bullet, index) => (
+                                                                <li key={index}>{bullet}</li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </>
+                                ))}
 
                             </div>
                         );

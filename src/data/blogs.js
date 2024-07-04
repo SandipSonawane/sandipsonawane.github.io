@@ -242,6 +242,129 @@ export const blogs = {
                     },
                 ],
             },
-        }
+        },
+        {
+            "id": "4",
+            "Image": Image3,
+            "blogHeader": [
+                {
+                    "title": "Trajectory based adherence prediction",
+                    "subtitle": "A new deep learning based approach which is something new and innovative!",
+                    "publishDate": "July 04, 2024",
+                    "tags": "Machine Learning / AI",
+                }
+            ],
+            "details": [
+                {
+                    "heading": "Introduction",
+                    "details": "Lorem ipsum dolor sit amet consectetur adipisicing elit. Vel rerum fuga ullam illo maxime, repudiandae architecto, libero veritatis atque ipsa ea iure! Qui, quis? Nisi ullam, unde, excepturi laudantium quas ex ratione et totam minima sequi quae fugit non optio quisquam ab autem animi error. Molestias, perspiciatis nemo distinctio rem eius suscipit iure cum dolore illo necessitatibus nobis sed veritatis! Deleniti recusandae debitis hic, non ratione minus doloremque nihil voluptatum earum! Nulla error eaque fuga perferendis temporibus, cumque aperiam dolorem adipisci praesentium quisquam deleniti dolore vero pariatur, eos voluptas iure laboriosam voluptatibus quaerat unde? Officiis cumque, dolorum fuga iusto soluta minima eos cupiditate, tempora quod corrupti maxime repellendus, ut reprehenderit sapiente consequatur reiciendis id voluptates commodi nobis earum ipsam officia."
+                },
+                {
+                    "customSection": [{
+                        "type": "infoCardsWithImages",
+                        "cardInfo": [
+                            {
+                                id: 1,
+                                title: '1. Historical Process',
+                                bullets: [
+                                    "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+                                    "Eius explicabo ab odio quisquam?",
+                                    "Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
+                                    "Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
+                                ],
+                                img: Image4,
+                            },
+                            {
+                                id: 2,
+                                title: '2. New Process',
+                                bullets: [
+                                    "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+                                    "Eius explicabo ab odio quisquam?",
+                                    "Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
+                                    "Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
+                                ],
+                                img: Image5,
+                            },
+                            {
+                                id: 3,
+                                title: '3. Streaming Process',
+                                bullets: [
+                                    "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+                                    "Eius explicabo ab odio quisquam?",
+                                    "Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
+                                    "Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
+                                    "Nostrum, commodi. Tempora asperiores architecto sit quae enim aperiam nemo eligendi, unde dolores omnis quia officiis laudantium tenetur molestiae quibusdam, magni consectetur temporibus."
+                                ],
+                                img: Image6,
+                            },
+                            {
+                                id: 4,
+                                title: '4. Performance Boost',
+                                bullets: [
+                                    "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+                                    "Eius explicabo ab odio quisquam?",
+                                    "Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
+                                    "Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
+                                    "Nostrum, commodi. Tempora asperiores architecto sit quae enim aperiam nemo eligendi, unde dolores omnis quia officiis laudantium tenetur molestiae quibusdam."
+                                ],
+                                img: Image3,
+                            },
+                        ],
+                            
+                    }],
+                    "details": "Lorem ipsum dolor sit amet consectetur adipisicing elit. Eius explicabo ab odio quisquam? Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi. Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae! Nostrum, commodi. Tempora asperiores architecto sit quae enim aperiam nemo eligendi, unde dolores omnis quia officiis laudantium tenetur molestiae quibusdam, magni consectetur temporibus. Explicabo necessitatibus nam dolorem, numquam corporis et accusamus rem ipsam perferendis! Adipisci, magni quas. Consectetur eaque omnis tempore enim deleniti ullam earum quas cum dicta, est a delectus nulla voluptate mollitia."
+                },
+                {
+                    "details": "Lorem ipsum dolor sit amet consectetur adipisicing elit. Eius explicabo ab odio quisquam? Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi. Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae! Nostrum, commodi. Tempora asperiores architecto sit quae enim aperiam nemo eligendi, unde dolores omnis quia officiis laudantium tenetur molestiae quibusdam, magni consectetur temporibus. Explicabo necessitatibus nam dolorem, numquam corporis et accusamus rem ipsam perferendis! Adipisci, magni quas. Consectetur eaque omnis tempore enim deleniti ullam earum quas cum dicta, est a delectus nulla voluptate mollitia."
+                },
+                {
+                    "heading": "What is a trajectory?",
+                    "details": "Lorem ipsum dolor sit amet consectetur adipisicing elit. Eius explicabo ab odio quisquam? Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi. Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae! Nostrum, commodi. Tempora asperiores architecto sit quae enim aperiam nemo eligendi, unde dolores omnis quia officiis laudantium tenetur molestiae quibusdam, magni consectetur temporibus. Explicabo necessitatibus nam dolorem, numquam corporis et accusamus rem ipsam perferendis! Adipisci, magni quas. Consectetur eaque omnis tempore enim deleniti ullam earum quas cum dicta."
+                },
+                {
+                    "heading": "Data Preprocessing",
+                    "details": "In this article, I am going to talk about some of the improvements in React Hooks. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."
+                },
+                {
+                    "image": Image4
+                },
+                {
+                    "heading": "Streaming",
+                    "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
+                },
+                {
+                    "image": Image4
+                },
+                {
+                    "heading": "Interpretation",
+                    "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
+                }
+            ],
+            RelatedBlogs: {
+                title: 'Related Blogs',
+                Blogs: [
+                    {
+                        id: 1,
+                        title: 'Mobile UI',
+                        img: Image4,
+                    },
+                    {
+                        id: 2,
+                        title: 'Web Application',
+                        img: Image5,
+                    },
+                    {
+                        id: 3,
+                        title: 'UI Design',
+                        img: Image6,
+                    },
+                    {
+                        id: 4,
+                        title: 'Kabul Mobile App UI',
+                        img: Image3,
+                    },
+                ],
+            },
+        },
     ]
 }
