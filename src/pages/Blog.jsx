@@ -201,10 +201,10 @@ const Blog = () => {
 
 
                                         {section.type === 'infoCardsWithImages' && (
-                                            <div className="grid md:grid-cols-2 gap-4 mb-10" style={{ height: '40rem' }}>
+                                            <div className="grid md:grid-cols-2 gap-6 mb-10" style={{ height: '40rem' }}>
                                                 {details.customSection[0].cardInfo.map((card) => (
                                                     <div
-                                                        className="relative overflow-hidden border border-gray-400 rounded-md group"
+                                                        className="relative overflow-hidden border border-gray-400 rounded-md group hover:scale-105 transition-all duration-300"
                                                         key={card.id}
                                                         onMouseOver={() => setHoveredCardId(card.id)}
                                                         onMouseOut={() => setHoveredCardId(null)}
