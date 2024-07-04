@@ -18,7 +18,9 @@ import React, { useState, useEffect, useRef } from 'react';
 const Blog = () => {
     const { id } = useParams();
     const blog = blogs.blogs.find((blog) => blog.id === id);
+
     const [activeId, setActiveId] = useState(null);
+    const [lastActiveId, setLastActiveId] = useState(null);
     const headingRefs = useRef({});
 
 
@@ -27,23 +29,28 @@ const Blog = () => {
             (entries) => {
                 const visibleEntries = entries.filter(entry => entry.isIntersecting)
                     .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-    
+
                 if (visibleEntries.length > 0 && visibleEntries[0].target) {
                     const activeId = visibleEntries[0].target.getAttribute('id');
                     if (activeId) {
                         setActiveId(activeId);
+                        setLastActiveId(activeId); // Update last active ID
                         console.log(activeId + ' is active');
                     }
+                } else if (lastActiveId) {
+                    // If no headings are currently visible, retain the last active heading
+                    setActiveId(lastActiveId);
+                    console.log(lastActiveId + ' is active');
                 }
             },
             { rootMargin: '0px', threshold: 1.0 }
         );
-    
+
         const refs = Object.values(headingRefs.current);
         refs.forEach((ref) => {
             if (ref) observer.observe(ref);
         });
-    
+
         return () => {
             refs.forEach((ref) => {
                 if (ref) observer.unobserve(ref);
@@ -87,7 +94,7 @@ const Blog = () => {
 
             {/* Project Info */}
             <div className="block sm:flex gap-0 sm:gap-10 mt-12">
-                <div className="w-full sm:w-1/5 text-left">
+                <div className="w-full sm:w-1/5 text-left ml-0">
 
 
                     {/* show content using detail.headings */}
@@ -101,13 +108,13 @@ const Blog = () => {
                                 <div key={detail.id}>
                                     {detail.heading && <hr />}
                                     <h3 className={`font-general-regular text-sm text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${activeId === `heading-${detail.heading}` ? 'font-bold text-evr-400' : ''}`}
-                                    onClick={() => {
-                                        // Scroll to the element when clicked
-                                        const targetElement = document.getElementById(`heading-${detail.heading}`);
-                                        if (targetElement) {
-                                            targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                        }
-                                    }}
+                                        onClick={() => {
+                                            // Scroll to the element when clicked
+                                            const targetElement = document.getElementById(`heading-${detail.heading}`);
+                                            if (targetElement) {
+                                                targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                            }
+                                        }}
                                     >
                                         {detail.heading}
                                     </h3>
@@ -124,9 +131,11 @@ const Blog = () => {
                     {blog.details.map((details) => {
                         return (
                             <div key={details.id} >
-                                <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
-                                    {details.heading}
-                                </h3>
+                                {details.heading && (
+                                    <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
+                                        {details.heading}
+                                    </h3>
+                                )}
 
                                 {details.image && (
                                     <img

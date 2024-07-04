@@ -171,7 +171,8 @@ export const blogs = {
                 },
                 {
                     "details": `When it comes to clinical utility, the evaluation depends to two components: number needed to screen and number needed to treat.
-                    Number needed to screen (NNS) is the number of patients that need to be screened to identify one "True Positive" patient. Number needed to treat (NNT) is the number of patients that need to be treated for one patient "to benefit". NNS depends on performance of the AI model and how well it is able to identify risky patients. The later depends upon intervention efficiency, not everyone the care management team reaches out takes action. The lower the NNS and NNT, the more clinically useful the AI solution is.`,
+                    Number needed to screen (NNS) is the number of patients that need to be screened to identify one "True Positive" patient. Number needed to treat (NNT) is the number of patients that need to be treated for one patient "to benefit". NNS depends on performance of the AI model and how well it is able to identify risky patients. The later depends upon intervention efficiency, not everyone the care management team reaches out takes action. The lower the NNS and NNT, the more clinically useful the AI solution is.
+                    `,
                 },
                 {
                     "details": `The feasibility of an AI solution is dependent on the resources available to implement it. This includes IT infrastructure, staffing, and training. The financial impact of an AI solution is also important to consider. While AI solutions have the potential to save money in the long run, they can be expensive to implement initially. It's important to weigh the costs and benefits of an AI solution before deciding to implement it.`
