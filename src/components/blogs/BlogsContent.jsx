@@ -1,14 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 
 import ImgInfoCards from './customContent/ImgInfoCards';
+import CustomContentHandler from './customContent/CustomContentHandler';
 
 
 const BlogsContent = ({ blog }) => {
     const [activeId, setActiveId] = useState(null);
     const headingRefs = useRef({});
-
-    const [hoveredCardId, setHoveredCardId] = useState(null);
 
 
     useEffect(() => {
@@ -94,39 +92,14 @@ const BlogsContent = ({ blog }) => {
                                 )}
 
 
-                                {details.code && (
-                                    <SyntaxHighlighter language={details.code.language}>
-                                        {details.code.code}
-                                    </SyntaxHighlighter>
-                                )}
 
                                 <p className="text-evr-400 font-general-regular mb-6 text-md leading-loose">
                                     {details.details}
                                 </p>
 
-                                {details.numerical_list && (
-                                    <ol className="list-decimal pl-4 mb-4 text-evr-500 font-general-regular text-md text-ternary-dark dark:text-ternary-light ml-8">
-                                        {details.numerical_list.map((item, index) => (
-                                            <li key={index}>
-                                                <strong>{item.bullet}</strong> {item.details}
-                                            </li>
-                                        ))}
-                                    </ol>
+                                {details.customSection && (
+                                    <CustomContentHandler details={details} />
                                 )}
-
-                                {details.quote && (
-                                    <blockquote className="mb-4 p-4 italic border-l-4 bg-evr-100 text-evr-500 border-evr-400 quote">
-                                        <p className="mb-2">{details.quote}</p>
-                                    </blockquote>
-                                )}
-
-                                {details.customSection && details.customSection.map((section, index) => (
-                                    <>
-                                        {section.type === 'infoCardsWithImages' && (
-                                            <ImgInfoCards cardInfo={details.customSection[0].cardInfo} />
-                                        )}
-                                    </>
-                                ))}
 
                             </div>
                         );

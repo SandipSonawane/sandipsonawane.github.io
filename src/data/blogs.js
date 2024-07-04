@@ -36,12 +36,18 @@ export const blogs = {
                 },
                 {
                     "heading": "Recent changes in React Hooks",
-                    "quote": "React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class.",
-                    "code": {
+                    "customSection": [{
+                        "type": "quote",
+                        "quote": "React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."
+                    }]},
+                {
+                    "details": "Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illonecessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.",
+
+                    "customSection": [{
+                        "type": "code",
                         "language": "jsx",
                         "code": "import React, { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount(count + 1)}>Increment</button>\n    </div>\n  );\n}"
-                    },
-                    "details": "Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illonecessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea."
+                    }],
                 },
                 {
                     "heading": "Improvements in React Hooks",
@@ -154,20 +160,23 @@ export const blogs = {
                     "heading": "3 Key Considerations",
                     "details": `                    
                     Not all AI solutions in healthcare are created equal. Here are 3 key questions to consider when building impactful ones:`,
-                    "numerical_list": [
-                        {
-                            "bullet": "Clinical Utility: ",
-                            "details": "Will the AI's predictions actually lead to better care and outcomes for patients?"
-                        },
-                        {
-                            "bullet": "Feasibility: ",
-                            "details": "Is there enough support (resources, IT, staffing) to actually implement the AI solution in a real-world healthcare setting?"
-                        },
-                        {
-                            "bullet": "Financial Impact: ",
-                            "details": "Overall, will the AI solution save money, or will it be a financial burden?"
-                        }
-                    ]
+                    "customSection": [{
+                        "type": "numerical_list",
+                        "numerical_list": [
+                            {
+                                "bullet": "Clinical Utility: ",
+                                "details": "Will the AI's predictions actually lead to better care and outcomes for patients?"
+                            },
+                            {
+                                "bullet": "Feasibility: ",
+                                "details": "Is there enough support (resources, IT, staffing) to actually implement the AI solution in a real-world healthcare setting?"
+                            },
+                            {
+                                "bullet": "Financial Impact: ",
+                                "details": "Overall, will the AI solution save money, or will it be a financial burden?"
+                            }
+                        ]
+                    }],
                 },
                 {
                     "details": `When it comes to clinical utility, the evaluation depends to two components: number needed to screen and number needed to treat.
@@ -310,7 +319,7 @@ export const blogs = {
                                 img: Image3,
                             },
                         ],
-                            
+
                     }],
                     "details": "Lorem ipsum dolor sit amet consectetur adipisicing elit. Eius explicabo ab odio quisquam? Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi. Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae! Nostrum, commodi. Tempora asperiores architecto sit quae enim aperiam nemo eligendi, unde dolores omnis quia officiis laudantium tenetur molestiae quibusdam, magni consectetur temporibus. Explicabo necessitatibus nam dolorem, numquam corporis et accusamus rem ipsam perferendis! Adipisci, magni quas. Consectetur eaque omnis tempore enim deleniti ullam earum quas cum dicta, est a delectus nulla voluptate mollitia."
                 },

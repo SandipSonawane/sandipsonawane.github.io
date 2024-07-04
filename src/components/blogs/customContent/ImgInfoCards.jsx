@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 
 const ImgInfoCards = ({ cardInfo }) => {
     const [hoveredCardId, setHoveredCardId] = useState(null);
+    console.log(cardInfo);
     return (
         <>
             <div className="grid md:grid-cols-2 gap-6 mb-10" style={{ height: '42rem' }}>
