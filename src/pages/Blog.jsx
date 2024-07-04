@@ -1,4 +1,3 @@
-import React from 'react';
 import { useParams } from 'react-router-dom';
 import { FiClock, FiTag } from 'react-icons/fi';
 
@@ -13,11 +12,44 @@ import { motion } from 'framer-motion';
 
 import { blogs } from '../data/blogs.js';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import React, { useState, useEffect, useRef } from 'react';
+
 
 const Blog = () => {
     const { id } = useParams();
     const blog = blogs.blogs.find((blog) => blog.id === id);
+    const [activeId, setActiveId] = useState(null);
+    const headingRefs = useRef({});
 
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const visibleEntries = entries.filter(entry => entry.isIntersecting)
+                    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+    
+                if (visibleEntries.length > 0 && visibleEntries[0].target) {
+                    const activeId = visibleEntries[0].target.getAttribute('id');
+                    if (activeId) {
+                        setActiveId(activeId);
+                        console.log(activeId + ' is active');
+                    }
+                }
+            },
+            { rootMargin: '0px', threshold: 1.0 }
+        );
+    
+        const refs = Object.values(headingRefs.current);
+        refs.forEach((ref) => {
+            if (ref) observer.observe(ref);
+        });
+    
+        return () => {
+            refs.forEach((ref) => {
+                if (ref) observer.unobserve(ref);
+            });
+        };
+    }, []);
 
     return (
         <motion.div
@@ -68,7 +100,15 @@ const Blog = () => {
                             return (
                                 <div key={detail.id}>
                                     {detail.heading && <hr />}
-                                    <h3 className="font-general-regular text-sm text-ternary-dark dark:text-ternary-light m-2">
+                                    <h3 className={`font-general-regular text-sm text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${activeId === `heading-${detail.heading}` ? 'font-bold text-evr-400' : ''}`}
+                                    onClick={() => {
+                                        // Scroll to the element when clicked
+                                        const targetElement = document.getElementById(`heading-${detail.heading}`);
+                                        if (targetElement) {
+                                            targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                        }
+                                    }}
+                                    >
                                         {detail.heading}
                                     </h3>
                                 </div>
@@ -83,8 +123,8 @@ const Blog = () => {
 
                     {blog.details.map((details) => {
                         return (
-                            <div key={details.id}>
-                                <h3 className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
+                            <div key={details.id} >
+                                <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-evr-500 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
                                     {details.heading}
                                 </h3>
 
