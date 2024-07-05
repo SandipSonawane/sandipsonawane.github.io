@@ -8,7 +8,6 @@ const BlogsContent = ({ blog }) => {
     const [activeId, setActiveId] = useState(null);
     const headingRefs = useRef({});
 
-
     useEffect(() => {
         const observer = new IntersectionObserver(
             (entries) => {
@@ -42,9 +41,7 @@ const BlogsContent = ({ blog }) => {
         <>
 
             <div className="block sm:flex gap-0 sm:gap-10 mt-12 sm:ml-10">
-
                 <div className="w-full sm:w-1/5 text-left ml-0">
-
 
                     <div className='mb-7 hidden sm:block sticky top-10'>
                         <p className="font-general-regular text-evr-400 text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
@@ -91,8 +88,6 @@ const BlogsContent = ({ blog }) => {
                                         className="w-auto block mx-auto rounded-md mb-5 shadow-lg" />
                                 )}
 
-
-
                                 <p className="text-evr-400 font-general-regular mb-6 text-md leading-loose">
                                     {details.details}
                                 </p>
@@ -109,6 +104,6 @@ const BlogsContent = ({ blog }) => {
         </>
 
     )
-}
+};
 
-export default BlogsContent
+export default BlogsContent;

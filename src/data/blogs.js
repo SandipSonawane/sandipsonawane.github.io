@@ -347,6 +347,14 @@ export const blogs = {
                 {
                     "heading": "Interpretation",
                     "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
+                },
+                {
+                    "heading": "Performance",
+                    "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
+                },
+                {
+                    "heading": "Conclusion",
+                    "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
                 }
             ],
             RelatedBlogs: {
