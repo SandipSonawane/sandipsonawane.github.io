@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaMLSide = () => {
+const ScrollamaMLSide = ({ messages }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
+
+    console.log(messages);
 
     useEffect(() => {
         const scroller = scrollama();
@@ -52,9 +54,9 @@ const ScrollamaMLSide = () => {
             <hr className='border-t-2 border-black my-4' />
             <h2 className='my-4'>Scrollama Message on Left Side: </h2>
 
-            <main id="main_side">
-                <section id="scrolly_side" className="relative grid grid-cols-[40%_60%] bg-blue-200 p-2">
-                    <article id="article_side" className="flex-1 relative pr-2 max-w-[100%]">
+            <main id="main_lside" className='w-full sm:w-[140%] sm:-mx-[20%]'>
+                <section id="scrolly_lside" className="relative grid grid-cols-[40%_60%] bg-blue-200 p-2">
+                    <article id="article_lside" className="flex-1 relative pr-2 max-w-[100%]">
                         {[...Array(4)].map((_, i) => (
                             <div
                                 ref={el => stepRefs.current[i] = el}
@@ -63,7 +65,7 @@ const ScrollamaMLSide = () => {
                                 key={i}
                             >
                                 <p className="text-center p-4 text-xl border-4 border-solid border-teal-800 bg-teal-400">
-                                    STEP {i + 1}
+                                    {messages[i]}
                                 </p>
                             </div>
                         ))}
@@ -71,7 +73,7 @@ const ScrollamaMLSide = () => {
 
                     <figure
                         ref={figureRef}
-                        id="figure_side"
+                        id="figure_lside"
                         className="sticky w-full m-0 bg-[#7caa31f8] z-0 transform translate-x-0 translate-y-0 translate-z-0"
                     >
                         <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-white">

@@ -1,10 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-import ImgInfoCards from './customContent/ImgInfoCards';
 import CustomContentHandler from './customContent/CustomContentHandler';
-import ScrollamaMLSide from './customContent/ScrollamaMLSide';
-import ScrollamaMRSide from './customContent/ScrollamaMRSide';
-import ScrollamaOverlay from './customContent/ScrollamaOverlay';
 
 
 const BlogsContent = ({ blog }) => {
@@ -102,10 +98,6 @@ const BlogsContent = ({ blog }) => {
                             </div>
                         );
                     })}
-
-                    <ScrollamaMLSide />
-                    <ScrollamaMRSide />
-                    <ScrollamaOverlay />
 
                 </div>
             </div>

@@ -39,7 +39,8 @@ export const blogs = {
                     "customSection": [{
                         "type": "quote",
                         "quote": "React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."
-                    }]},
+                    }]
+                },
                 {
                     "details": "Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illonecessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.",
 
@@ -349,13 +350,54 @@ export const blogs = {
                     "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
                 },
                 {
+                    "customSection": [{
+                        "type": "scrolly",
+                        "position": "left",
+                        "messages": [
+                            "Message 1: Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+                            "Message 2: Eius explicabo ab odio quisquam?",
+                            "Message 3: Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
+                            "Message 4: Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
+                        ],
+                    }
+                    ]
+                },
+                {
                     "heading": "Performance",
                     "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
                 },
                 {
+                    "customSection": [{
+                        "type": "scrolly",
+                        "position": "center",
+                        "messages": [
+                            "Message 1: Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+                            "Message 2: Eius explicabo ab odio quisquam?",
+                            "Message 3: Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
+                            "Message 4: Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
+                        ],
+                    }
+                    ]
+                },
+                {
                     "heading": "Conclusion",
                     "details": "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Quo dicta ut, debitis iure soluta eligendi qui ipsam cupiditate error quis doloribus animi quidem sint veritatis. Cupiditate ullam sequi harum iusto! Ut, possimus amet? Harum commodi cum consequuntur placeat, rem delectus dolorem. Ad dicta quam nisi modi nobis ipsum nostrum commodi blanditiis incidunt quidem, soluta sunt distinctio, cupiditate quaerat perferendis adipisci a quibusdam hic! Quisquam, sunt. Dolor maxime animi aliquam iure. Provident, laboriosam. Temporibus, delectus soluta."
-                }
+                },
+                {
+                    "customSection": [{
+                        "type": "scrolly",
+                        "position": "right",
+                        "messages": [
+                            "Message 1: Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+                            "Message 2: Eius explicabo ab odio quisquam?",
+                            "Message 3: Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
+                            "Message 4: Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
+                        ],
+                    }
+                    ]
+                },
+
+
             ],
             RelatedBlogs: {
                 title: 'Related Blogs',

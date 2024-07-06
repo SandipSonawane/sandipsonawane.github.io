@@ -1,6 +1,10 @@
 import React from 'react'
-import ImgInfoCards from './ImgInfoCards';
+
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import ImgInfoCards from './ImgInfoCards';
+import ScrollamaMLSide from './ScrollamaMLSide';
+import ScrollamaMRSide from './ScrollamaMRSide';
+import ScrollamaOverlay from './ScrollamaOverlay';
 
 const CustomContentHandler = ({ details }) => {
   // console.log(details);
@@ -32,6 +36,18 @@ const CustomContentHandler = ({ details }) => {
                 </li>
               ))}
             </ol>
+          )}
+
+          {customSection.type === 'scrolly' && customSection.position === 'left' && (
+            <ScrollamaMLSide messages={customSection.messages} />
+          )}
+
+          {customSection.type === 'scrolly' && customSection.position === 'center' && (
+            <ScrollamaOverlay messages={customSection.messages} />
+          )}
+
+          {customSection.type === 'scrolly' && customSection.position === 'right' && (
+            <ScrollamaMRSide messages={customSection.messages} />
           )}
         </>
       )

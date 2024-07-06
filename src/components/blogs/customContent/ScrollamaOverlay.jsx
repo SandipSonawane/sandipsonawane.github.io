@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaOverlay = () => {
+const ScrollamaOverlay = ({ messages }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
@@ -52,7 +52,7 @@ const ScrollamaOverlay = () => {
             <hr className='border-t-2 border-black my-4' />
             <h2 className='my-4'>Scrollama Overlay: </h2>
 
-            <main id="main_overlay">
+            <main id="main_overlay" className='w-full sm:w-[140%] sm:-mx-[20%]'>
                 <section id="scrolly_overlay" className="relative bg-blue-200 p-2">
                     <figure
                         ref={figureRef}
@@ -73,13 +73,11 @@ const ScrollamaOverlay = () => {
                                 key={i}
                             >
                                 <p className={`text-center p-4 text-xl border-4 border-solid border-evr-500 ${i === activeIndex ? 'bg-evr-200' : 'bg-[#3b3b3b]'}`}>
-                                    STEP {i + 1}
+                                    {messages[i]}
                                 </p>
                             </div>
                         ))}
                     </article>
-
-
                 </section>
             </main>
 

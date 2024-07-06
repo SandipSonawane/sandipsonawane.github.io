@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaMRSide = () => {
+const ScrollamaMRSide = ({ messages }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
@@ -52,8 +52,8 @@ const ScrollamaMRSide = () => {
             <hr className='border-t-2 border-black my-4' />
             <h2 className='my-4'>Scrollama Message on Right side: </h2>
 
-            <main id="main_side">
-                <section id="scrolly_side" className="relative grid grid-cols-[60%_40%] bg-blue-200 p-2">
+            <main id="main_rside" className='w-full sm:w-[140%] sm:-mx-[20%]'>
+                <section id="scrolly_rside" className="relative grid grid-cols-[60%_40%] bg-blue-200 p-2">
 
                     <figure
                         ref={figureRef}
@@ -65,7 +65,7 @@ const ScrollamaMRSide = () => {
                         </p>
                     </figure>
 
-                    <article id="article_side" className="flex-1 relative pr-2 max-w-[100%]">
+                    <article id="article_rside" className="flex-1 relative pr-2 max-w-[100%]">
                         {[...Array(4)].map((_, i) => (
                             <div
                                 ref={el => stepRefs.current[i] = el}
@@ -74,7 +74,7 @@ const ScrollamaMRSide = () => {
                                 key={i}
                             >
                                 <p className="text-center p-4 text-xl border-4 border-solid border-teal-800 bg-teal-400">
-                                    STEP {i + 1}
+                                    {messages[i]}
                                 </p>
                             </div>
                         ))}
