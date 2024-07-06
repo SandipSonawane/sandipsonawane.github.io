@@ -53,13 +53,13 @@ const ScrollamaOverlay = ({ messages }) => {
             <h2 className='my-4'>Scrollama Overlay: </h2>
 
             <main id="main_overlay" className='w-full sm:w-[140%] sm:-mx-[20%]'>
-                <section id="scrolly_overlay" className="relative bg-blue-200 p-2">
+                <section id="scrolly_overlay" className="relative p-2">
                     <figure
                         ref={figureRef}
                         id="figure_overlay"
-                        className="sticky left-0 w-full h-full bg-[#035C67] z-0 flex justify-center items-center"
+                        className="sticky left-0 w-full h-full z-0 flex justify-center items-center border"
                     >
-                        <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-white">
+                        <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-evr-500">
                             {activeIndex + 1}
                         </p>
                     </figure>
@@ -68,11 +68,11 @@ const ScrollamaOverlay = ({ messages }) => {
                         {[...Array(4)].map((_, i) => (
                             <div
                                 ref={el => stepRefs.current[i] = el}
-                                className={`step z-20 m-auto mb-8 text-black bg-black bg-opacity-20 ${i === activeIndex ? 'is-active' : ''}`}
+                                className={`step z-20 m-auto mb-8 text-black bg-black bg-opacity-0 ${i === activeIndex ? 'is-active' : ''}`}
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className={`text-center p-4 text-xl border-4 border-solid border-evr-500 ${i === activeIndex ? 'bg-evr-200' : 'bg-[#3b3b3b]'}`}>
+                                <p className={`sm:w-[50%] mx-auto text-center bg-white p-4 text-xl border-2 border-gray-400 text-evr-400 ${i === activeIndex ? '' : ''}`}>
                                     {messages[i]}
                                 </p>
                             </div>

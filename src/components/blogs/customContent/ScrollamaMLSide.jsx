@@ -54,17 +54,17 @@ const ScrollamaMLSide = ({ messages }) => {
             <hr className='border-t-2 border-black my-4' />
             <h2 className='my-4'>Scrollama Message on Left Side: </h2>
 
-            <main id="main_lside" className='w-full sm:w-[140%] sm:-mx-[20%]'>
-                <section id="scrolly_lside" className="relative grid grid-cols-[40%_60%] bg-blue-200 p-2">
+            <main id="main_lside" className='w-full sm:w-[140%] sm:-mx-[20%] border'>
+                <section id="scrolly_lside" className="relative grid grid-cols-[40%_60%] p-2">
                     <article id="article_lside" className="flex-1 relative pr-2 max-w-[100%]">
                         {[...Array(4)].map((_, i) => (
                             <div
                                 ref={el => stepRefs.current[i] = el}
-                                className={`step m-auto mb-8 bg-black bg-opacity-20 text-black border ${i === activeIndex ? 'is-active' : ''}`}
+                                className={`step m-auto mb-8 bg-black bg-opacity-0 text-black border ${i === activeIndex ? 'is-active' : ''}`}
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className="text-center p-4 text-xl border-4 border-solid border-teal-800 bg-teal-400">
+                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-evr-400 border-2 border-solid border-gray-400">
                                     {messages[i]}
                                 </p>
                             </div>
@@ -74,9 +74,9 @@ const ScrollamaMLSide = ({ messages }) => {
                     <figure
                         ref={figureRef}
                         id="figure_lside"
-                        className="sticky w-full m-0 bg-[#7caa31f8] z-0 transform translate-x-0 translate-y-0 translate-z-0"
+                        className="sticky w-full m-0 z-0 transform translate-x-0 translate-y-0 translate-z-0 border"
                     >
-                        <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-white">
+                        <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
                             {activeIndex + 1}
                         </p>
                     </figure>
