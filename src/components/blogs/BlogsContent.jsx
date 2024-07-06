@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 
 import ImgInfoCards from './customContent/ImgInfoCards';
 import CustomContentHandler from './customContent/CustomContentHandler';
-import ScrollamaDemo from './customContent/ScrollamaDemo';
-import ScrollamaJSDemo from './customContent/ScrollamaJSDemo';
+import ScrollamaMLSide from './customContent/ScrollamaMLSide';
+import ScrollamaMRSide from './customContent/ScrollamaMRSide';
+import ScrollamaOverlay from './customContent/ScrollamaOverlay';
+
 
 const BlogsContent = ({ blog }) => {
     const [activeId, setActiveId] = useState(null);
@@ -101,8 +103,10 @@ const BlogsContent = ({ blog }) => {
                         );
                     })}
 
-                    {/* <ScrollamaDemo /> */}
-                    <ScrollamaJSDemo />
+                    <ScrollamaMLSide />
+                    <ScrollamaMRSide />
+                    <ScrollamaOverlay />
+
                 </div>
             </div>
         </>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaJSDemo = () => {
+const ScrollamaMLSide = () => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
@@ -26,8 +26,10 @@ const ScrollamaJSDemo = () => {
             scroller.resize();
         };
 
-        const handleStepEnter = ({ index }) => {
+        // scrollama event handlers
+        const handleStepEnter = ({ index, direction }) => {
             setActiveIndex(index);
+            // console.log(index, direction);
         };
 
         scroller.setup({
@@ -47,8 +49,8 @@ const ScrollamaJSDemo = () => {
 
     return (
         <>
-            <hr className='border-t-2 border-black' />
-            <h1 className='text-evr-500 my-4'>Scrollama Test Begins Here</h1>
+            <hr className='border-t-2 border-black my-4' />
+            <h2 className='my-4'>Scrollama Message on Left Side: </h2>
 
             <main id="main_side">
                 <section id="scrolly_side" className="relative grid grid-cols-[40%_60%] bg-blue-200 p-2">
@@ -56,11 +58,11 @@ const ScrollamaJSDemo = () => {
                         {[...Array(4)].map((_, i) => (
                             <div
                                 ref={el => stepRefs.current[i] = el}
-                                className={`step m-auto mb-8 bg-teal-100 text-black border ${i === activeIndex ? 'is-active' : ''}`}
+                                className={`step m-auto mb-8 bg-black bg-opacity-20 text-black border ${i === activeIndex ? 'is-active' : ''}`}
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className="text-center p-4 text-xl border-4 border-solid border-blue-500 bg-teal-400">
+                                <p className="text-center p-4 text-xl border-4 border-solid border-teal-800 bg-teal-400">
                                     STEP {i + 1}
                                 </p>
                             </div>
@@ -78,8 +80,9 @@ const ScrollamaJSDemo = () => {
                     </figure>
                 </section>
             </main>
+
         </>
     );
 };
 
-export default ScrollamaJSDemo;
+export default ScrollamaMLSide;
