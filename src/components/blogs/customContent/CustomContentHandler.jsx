@@ -3,7 +3,7 @@ import ImgInfoCards from './ImgInfoCards';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 
 const CustomContentHandler = ({ details }) => {
-  console.log(details);
+  // console.log(details);
   return (
     <>
       {details.customSection.map((customSection, index) => (

@@ -4,6 +4,7 @@ import scrollama from "scrollama";
 
 const ScrollamaDemo = () => {
     const [currentStepIndex, setCurrentStepIndex] = useState(null);
+    const scroller = scrollama();
 
     // This callback fires when a Step hits the offset threshold. It receives the
     // data prop of the step, which in this demo stores the index of the step.

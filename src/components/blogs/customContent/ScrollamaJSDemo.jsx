@@ -1,0 +1,85 @@
+import React, { useEffect, useState, useRef } from 'react';
+import scrollama from 'scrollama';
+
+const ScrollamaJSDemo = () => {
+    const [activeIndex, setActiveIndex] = useState(0);
+    const figureRef = useRef(null);
+    const stepRefs = useRef([]);
+
+    useEffect(() => {
+        const scroller = scrollama();
+
+        const handleResize = () => {
+            const stepH = Math.floor(window.innerHeight * 0.75);
+            stepRefs.current.forEach(step => {
+                step.style.height = `${stepH}px`;
+            });
+
+            const figureHeight = window.innerHeight / 2;
+            const figureMarginTop = (window.innerHeight - figureHeight) / 3;
+
+            if (figureRef.current) {
+                figureRef.current.style.height = `${figureHeight}px`;
+                figureRef.current.style.top = `${figureMarginTop}px`;
+            }
+
+            scroller.resize();
+        };
+
+        const handleStepEnter = ({ index }) => {
+            setActiveIndex(index);
+        };
+
+        scroller.setup({
+            step: stepRefs.current,
+            offset: 0.33,
+            debug: false,
+        }).onStepEnter(handleStepEnter);
+
+        window.addEventListener('resize', handleResize);
+        handleResize();
+
+        return () => {
+            scroller.destroy();
+            window.removeEventListener('resize', handleResize);
+        };
+    }, []);
+
+    return (
+        <>
+            <hr className='border-t-2 border-black' />
+            <h1 className='text-evr-500 my-4'>Scrollama Test Begins Here</h1>
+
+            <main id="main_side">
+                <section id="scrolly_side" className="relative grid grid-cols-[40%_60%] bg-blue-200 p-2">
+                    <article id="article_side" className="flex-1 relative pr-2 max-w-[100%]">
+                        {[...Array(4)].map((_, i) => (
+                            <div
+                                ref={el => stepRefs.current[i] = el}
+                                className={`step m-auto mb-8 bg-teal-100 text-black border ${i === activeIndex ? 'is-active' : ''}`}
+                                data-step={i + 1}
+                                key={i}
+                            >
+                                <p className="text-center p-4 text-xl border-4 border-solid border-blue-500 bg-teal-400">
+                                    STEP {i + 1}
+                                </p>
+                            </div>
+                        ))}
+                    </article>
+
+                    <figure
+                        ref={figureRef}
+                        id="figure_side"
+                        className="sticky w-full m-0 bg-[#7caa31f8] z-0 transform translate-x-0 translate-y-0 translate-z-0"
+                    >
+                        <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-white">
+                            {activeIndex + 1}
+                        </p>
+                    </figure>
+                </section>
+            </main>
+        </>
+    );
+};
+
+export default ScrollamaJSDemo;

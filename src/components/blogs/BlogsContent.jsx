@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import ImgInfoCards from './customContent/ImgInfoCards';
 import CustomContentHandler from './customContent/CustomContentHandler';
 import ScrollamaDemo from './customContent/ScrollamaDemo';
+import ScrollamaJSDemo from './customContent/ScrollamaJSDemo';
 
 const BlogsContent = ({ blog }) => {
     const [activeId, setActiveId] = useState(null);
@@ -101,6 +102,7 @@ const BlogsContent = ({ blog }) => {
                     })}
 
                     {/* <ScrollamaDemo /> */}
+                    <ScrollamaJSDemo />
                 </div>
             </div>
         </>
