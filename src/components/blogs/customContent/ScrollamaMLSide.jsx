@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaMLSide = ({ messages, default_html, scrolly_events }) => {
+const ScrollamaMLSide = ({ messages, default_svg, scrolly_events }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
@@ -79,7 +79,7 @@ const ScrollamaMLSide = ({ messages, default_html, scrolly_events }) => {
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-evr-400 border-2 border-solid border-gray-400">
+                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-evr-400 border-2 border-solid border-gray-400 bg-white rounded-md ">
                                     {messages[i]}
                                 </p>
                             </div>
@@ -91,18 +91,42 @@ const ScrollamaMLSide = ({ messages, default_html, scrolly_events }) => {
                         id="figure_lside"
                         className="sticky w-full m-0 z-0 transform translate-x-0 translate-y-0 translate-z-0 border"
                     >
-                        <svg id="chart_lside"></svg>
+
+
+
+                        {/* <div >
+                            {
+                                activeIndex === 0 && (
+                                    default_svg
+                                        ? <div dangerouslySetInnerHTML={{ __html: default_svg }} />
+                                        :
+                                        <svg id="chart_lside">
+                                            {scrolly_events(activeIndex, 'initial', '#chart_lside')}
+                                        </svg>
+
+                                )
+                            }
+
+                        </div> */}
+
+                        <svg id="chart_lside">
+                            {
+                                activeIndex === 0 && (
+                                    default_svg
+                                        ? <div dangerouslySetInnerHTML={{ __html: default_svg }} />
+                                        : scrolly_events(activeIndex, 'initial', '#chart_lside')
+                                )
+                            }
+
+                        </svg>
+
+
+
                         {/* <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
                             {activeIndex + 1}
                         </p> */}
 
-                        {
-                            activeIndex === 0 && (
-                                default_html
-                                    ? <div dangerouslySetInnerHTML={{ __html: default_html }} />
-                                    : scrolly_events(activeIndex, 'initial', '#chart_lside')
-                            )
-                        }
+
 
                     </figure>
                 </section>

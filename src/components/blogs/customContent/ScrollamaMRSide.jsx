@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaMRSide = ({ messages, default_html, scrolly_events }) => {
+const ScrollamaMRSide = ({ messages, default_svg, scrolly_events }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
@@ -79,15 +79,18 @@ const ScrollamaMRSide = ({ messages, default_html, scrolly_events }) => {
                             {activeIndex + 1}
                         </p> */}
 
-                        <svg id="chart_rside" width="800" height="400"></svg>
+                        <svg id="chart_rside">
 
-                        {
-                            activeIndex === 0 && (
-                                default_html
-                                    ? <div dangerouslySetInnerHTML={{ __html: default_html }} />
-                                    : scrolly_events(activeIndex, 'initial', '#chart_rside')
-                            )
-                        }
+                            {
+                                activeIndex === 0 && (
+                                    default_svg
+                                        ? <div dangerouslySetInnerHTML={{ __html: default_svg }} />
+                                        : scrolly_events(activeIndex, 'initial', '#chart_rside')
+                                )
+                            }
+                        </svg>
+
+
 
                     </figure>
 
@@ -99,7 +102,7 @@ const ScrollamaMRSide = ({ messages, default_html, scrolly_events }) => {
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-evr-400 border-2 border-solid border-gray-400">
+                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-evr-400 border-2 border-solid border-gray-400 bg-white rounded-md ">
                                     {messages[i]}
                                 </p>
                             </div>

@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaOverlay = ({ messages, default_html, scrolly_events }) => {
+const ScrollamaOverlay = ({ messages, default_svg, scrolly_events }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
 
     // console.log(messages);
-    // console.log(default_view);
+    // console.log(default_svg);
 
     useEffect(() => {
         const scroller = scrollama();
@@ -18,8 +18,9 @@ const ScrollamaOverlay = ({ messages, default_html, scrolly_events }) => {
                 step.style.height = `${stepH}px`;
             });
 
-            const figureHeight = window.innerHeight / 2;
-            const figureMarginTop = (window.innerHeight - figureHeight) / 3;
+            const figureHeight = window.innerHeight / 1;
+            // const figureMarginTop = (window.innerHeight - figureHeight) / 20;
+            const figureMarginTop = 0;
 
             if (figureRef.current) {
                 figureRef.current.style.height = `${figureHeight}px`;
@@ -32,8 +33,14 @@ const ScrollamaOverlay = ({ messages, default_html, scrolly_events }) => {
         // scrollama event handlers
         const handleStepEnter = ({ index, direction }) => {
             // setActiveIndex(index);
-            // console.log(index, direction);
-            scrolly_events(index, direction, '#figure_overlay');
+            console.log(index, direction);
+            console.log('activeIndex: ', activeIndex);
+            // when index and direction is not null
+            if (index !== null && direction !== null) {
+                setActiveIndex(index);
+                scrolly_events(index, direction, '#chart_cside');
+            }
+        
         };
 
         scroller.setup({
@@ -51,6 +58,12 @@ const ScrollamaOverlay = ({ messages, default_html, scrolly_events }) => {
         };
     }, []);
 
+
+
+    useEffect(() => {
+        scrolly_events(0, 'initial', '#chart_cside');
+      }, []);
+
     return (
         <>
             <hr className='border-t-2 border-black my-4' />
@@ -65,13 +78,14 @@ const ScrollamaOverlay = ({ messages, default_html, scrolly_events }) => {
                     >
                         {/* <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-evr-500"> {activeIndex + 1} </p> */}
 
-                        {
-                            activeIndex === 0 && (
-                                default_html
-                                    ? <div dangerouslySetInnerHTML={{ __html: default_html }} />
-                                    : scrolly_events(activeIndex, 'initial', '#figure_overlay')
-                            )
-                        }
+
+                        <div id="chart_cside">
+                            {/* {
+
+                                scrolly_events(activeIndex, 'initial', '#chart_cside')
+
+                            } */}
+                        </div>
 
                     </figure>
 
@@ -83,7 +97,7 @@ const ScrollamaOverlay = ({ messages, default_html, scrolly_events }) => {
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className={`sm:w-[50%] mx-auto text-center bg-white p-4 text-xl border-2 border-gray-400 text-evr-400 ${i === activeIndex ? '' : ''}`}>
+                                <p className={`sm:w-[50%] mx-auto text-center bg-white p-4 text-md border-2 rounded-md border-gray-400 text-evr-400 ${i === activeIndex ? '' : ''}`}>
                                     {messages[i]}
                                 </p>
                             </div>

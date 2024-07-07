@@ -3,6 +3,8 @@ import * as d3 from 'd3';
 
 function createBarChart(data, selector) {
     // Select the SVG element
+
+    
     var svg = d3.select(selector);
     if (!svg.node()) {
         console.error("SVG element not found");
@@ -142,13 +144,19 @@ const scrolly_events_sl_1_blg4 = (index, direction, selector) => {
     if (direction === 'down' && index === 1) {
         console.log("index 1 down");
         var data = { "3months": 0.1, "6months": 0.5, "9months": 0.7, "12months": 0.8 };
-
+        console.log(selector)
         // Select the chart container using the selector
         var chartContainer = document.querySelector(selector);
 
         // Clear the chart container by removing its child elements
         while (chartContainer.firstChild) {
             chartContainer.removeChild(chartContainer.firstChild);
+        }
+
+        var svg = d3.select(selector);
+        if (!svg.node()) {
+            console.error("SVG element not found");
+            return;
         }
 
         return createBarChart(data, selector);
@@ -175,6 +183,7 @@ const scrolly_events_sl_1_blg4 = (index, direction, selector) => {
         while (chartContainer.firstChild) {
             chartContainer.removeChild(chartContainer.firstChild);
         }
+
 
         // set the dimensions and margins of the graph
         var margin = { top: 10, right: 30, bottom: 30, left: 60 },
