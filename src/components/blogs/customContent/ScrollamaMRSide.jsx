@@ -6,6 +6,20 @@ const ScrollamaMRSide = ({ messages, default_html, scrolly_events }) => {
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
 
+
+    // set width and height of the SVG
+    var figure = document.querySelector('figure');
+    var svg = document.querySelector('#chart_rside');
+
+    // Set the SVG width to match the figure's width
+    if (figure && svg) {
+        var figureWidth = figure.offsetWidth;
+        svg.setAttribute('width', figureWidth);
+        var figureHeight = figure.offsetHeight;
+        svg.setAttribute('height', figureHeight);
+    }
+
+
     useEffect(() => {
         const scroller = scrollama();
 
@@ -64,7 +78,7 @@ const ScrollamaMRSide = ({ messages, default_html, scrolly_events }) => {
                         {/* <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
                             {activeIndex + 1}
                         </p> */}
-                        
+
                         <svg id="chart_rside" width="800" height="400"></svg>
 
                         {

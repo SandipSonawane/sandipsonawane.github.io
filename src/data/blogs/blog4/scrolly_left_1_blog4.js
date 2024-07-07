@@ -162,6 +162,123 @@ const scrolly_events_sl_1_blg4 = (index, direction, selector) => {
     // --------------- index 2 down ---------------- //
     else if (direction === 'down' && index === 2) {
         console.log("index 2 down");
+
+        // Select the chart container using the selector
+        var chartContainer = document.querySelector(selector);
+        // get width and height of the SVG
+        // set width and height of the SVG
+        var figure = document.querySelector('figure');
+        var totalWidth = figure.offsetWidth;
+        var totalHeight = figure.offsetHeight;
+
+        // Clear the chart container by removing its child elements
+        while (chartContainer.firstChild) {
+            chartContainer.removeChild(chartContainer.firstChild);
+        }
+
+        // set the dimensions and margins of the graph
+        var margin = { top: 10, right: 30, bottom: 30, left: 60 },
+            width = totalWidth - margin.left - margin.right,
+            height = totalHeight - margin.top - margin.bottom;
+
+        // append the svg object to the body of the page
+        var svg = d3.select(selector)
+            .append("svg")
+            .attr("width", width + margin.left + margin.right)
+            .attr("height", height + margin.top + margin.bottom)
+            .append("g")
+            .attr("transform",
+                "translate(" + margin.left + "," + margin.top + ")");
+
+
+        var data = [
+            { "GrLivArea": 1710, "SalePrice": 208500 },
+            { "GrLivArea": 1262, "SalePrice": 181500 },
+            { "GrLivArea": 1786, "SalePrice": 223500 },
+            { "GrLivArea": 1717, "SalePrice": 140000 },
+            { "GrLivArea": 2198, "SalePrice": 250000 },
+            { "GrLivArea": 1362, "SalePrice": 143000 },
+            { "GrLivArea": 1694, "SalePrice": 307000 },
+            { "GrLivArea": 2090, "SalePrice": 200000 },
+            { "GrLivArea": 1774, "SalePrice": 129900 },
+            { "GrLivArea": 1077, "SalePrice": 118000 },
+            { "GrLivArea": 1040, "SalePrice": 129500 },
+            { "GrLivArea": 2324, "SalePrice": 345000 },
+            { "GrLivArea": 912, "SalePrice": 144000 },
+            { "GrLivArea": 1494, "SalePrice": 279500 },
+            { "GrLivArea": 1253, "SalePrice": 157000 },
+            { "GrLivArea": 854, "SalePrice": 132000 },
+            { "GrLivArea": 1004, "SalePrice": 149000 },
+            { "GrLivArea": 1296, "SalePrice": 90000 },
+            { "GrLivArea": 1114, "SalePrice": 159000 },
+            { "GrLivArea": 1339, "SalePrice": 139000 },
+            { "GrLivArea": 2376, "SalePrice": 325300 },
+            { "GrLivArea": 1108, "SalePrice": 139400 },
+            { "GrLivArea": 1795, "SalePrice": 230000 },
+            { "GrLivArea": 1060, "SalePrice": 129900 },
+            { "GrLivArea": 1600, "SalePrice": 154000 },
+            { "GrLivArea": 900, "SalePrice": 256300 },
+            { "GrLivArea": 1704, "SalePrice": 134800 },
+            { "GrLivArea": 1600, "SalePrice": 306000 },
+            { "GrLivArea": 520, "SalePrice": 92000 },
+            { "GrLivArea": 1317, "SalePrice": 110000 },
+            { "GrLivArea": 1228, "SalePrice": 179900 },
+            { "GrLivArea": 1234, "SalePrice": 120500 },
+            { "GrLivArea": 1700, "SalePrice": 394432 },
+            { "GrLivArea": 1561, "SalePrice": 136000 },
+            { "GrLivArea": 2452, "SalePrice": 377426 },
+            { "GrLivArea": 1097, "SalePrice": 214000 },
+            { "GrLivArea": 1297, "SalePrice": 78000 },
+            { "GrLivArea": 1057, "SalePrice": 119500 },
+            { "GrLivArea": 1152, "SalePrice": 145000 },
+            { "GrLivArea": 1324, "SalePrice": 153000 },
+            { "GrLivArea": 1328, "SalePrice": 109000 },
+            { "GrLivArea": 1358, "SalePrice": 82000 },
+            { "GrLivArea": 2713, "SalePrice": 160000 },
+            { "GrLivArea": 2259, "SalePrice": 170000 },
+            { "GrLivArea": 896, "SalePrice": 144000 },
+            { "GrLivArea": 1632, "SalePrice": 130250 },
+            { "GrLivArea": 1547, "SalePrice": 141000 },
+            { "GrLivArea": 1844, "SalePrice": 319900 },
+            { "GrLivArea": 1855, "SalePrice": 239686 },
+            { "GrLivArea": 894, "SalePrice": 154300 },
+            { "GrLivArea": 1936, "SalePrice": 311872 },
+            { "GrLivArea": 1236, "SalePrice": 167240 },
+            { "GrLivArea": 1452, "SalePrice": 204750 },
+            { "GrLivArea": 1968, "SalePrice": 200000 },
+        ];
+
+        // Add X axis
+        var x = d3.scaleLinear()
+            .domain([0, 4000])
+            .range([0, width]);
+        svg.append("g")
+            .attr("transform", "translate(0," + height + ")")
+            .call(d3.axisBottom(x));
+
+        // Add Y axis
+        var y = d3.scaleLinear()
+            .domain([0, 500000])
+            .range([height, 0]);
+        svg.append("g")
+            .call(d3.axisLeft(y));
+
+        // Add dots
+        svg.append('g')
+            .selectAll("dot")
+            .data(data)
+            .enter()
+            .append("circle")
+            .attr("r", 3)
+            .style("fill", "#69b3a2")
+            .attr("cx", function () { return Math.random() * width; })
+            .transition()
+            .duration(3000)
+            .attr("cx", function (d) { return x(d.GrLivArea); })
+            .attr("cy", function (d) { return y(d.SalePrice); })
+            .transition()
+            .duration(1000)
+            .attr("r", 4);
     }
 
     // --------------- index 2 up ---------------- //

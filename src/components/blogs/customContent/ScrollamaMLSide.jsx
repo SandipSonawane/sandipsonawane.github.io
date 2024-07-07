@@ -8,6 +8,20 @@ const ScrollamaMLSide = ({ messages, default_html, scrolly_events }) => {
 
     // console.log(messages);
 
+
+    // set width and height of the SVG
+    var figure = document.querySelector('figure');
+    var svg = document.querySelector('#chart_lside');
+
+    // Set the SVG width to match the figure's width
+    if (figure && svg) {
+        var figureWidth = figure.offsetWidth;
+        svg.setAttribute('width', figureWidth);
+        var figureHeight = figure.offsetHeight;
+        svg.setAttribute('height', figureHeight);
+    }
+
+
     useEffect(() => {
         const scroller = scrollama();
 
@@ -77,7 +91,7 @@ const ScrollamaMLSide = ({ messages, default_html, scrolly_events }) => {
                         id="figure_lside"
                         className="sticky w-full m-0 z-0 transform translate-x-0 translate-y-0 translate-z-0 border"
                     >
-                        <svg id="chart_lside" width="800" height="400"></svg>
+                        <svg id="chart_lside"></svg>
                         {/* <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
                             {activeIndex + 1}
                         </p> */}
