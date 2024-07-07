@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaOverlay = ({ messages, default_view }) => {
+const ScrollamaOverlay = ({ messages, default_html, scrolly_events }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
@@ -31,8 +31,9 @@ const ScrollamaOverlay = ({ messages, default_view }) => {
 
         // scrollama event handlers
         const handleStepEnter = ({ index, direction }) => {
-            setActiveIndex(index);
+            // setActiveIndex(index);
             // console.log(index, direction);
+            scrolly_events(index, direction, '#figure_overlay');
         };
 
         scroller.setup({
@@ -64,14 +65,13 @@ const ScrollamaOverlay = ({ messages, default_view }) => {
                     >
                         {/* <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-evr-500"> {activeIndex + 1} </p> */}
 
-                        {/* show default view when activeIndex is 0 */}
-                        {activeIndex === 0 ? (
-                            <div dangerouslySetInnerHTML={{ __html: default_view }} />
-                        ) : (
-                            <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-evr-500">
-                                {activeIndex + 1}
-                            </p>
-                        )}
+                        {
+                            activeIndex === 0 && (
+                                default_html
+                                    ? <div dangerouslySetInnerHTML={{ __html: default_html }} />
+                                    : scrolly_events(activeIndex, 'initial', '#figure_overlay')
+                            )
+                        }
 
                     </figure>
 

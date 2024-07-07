@@ -1,12 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaMLSide = ({ messages }) => {
+const ScrollamaMLSide = ({ messages, default_html, scrolly_events }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
 
-    console.log(messages);
+    // console.log(messages);
 
     useEffect(() => {
         const scroller = scrollama();
@@ -32,6 +32,7 @@ const ScrollamaMLSide = ({ messages }) => {
         const handleStepEnter = ({ index, direction }) => {
             setActiveIndex(index);
             // console.log(index, direction);
+            scrolly_events(index, direction, '#chart_lside');
         };
 
         scroller.setup({
@@ -76,9 +77,19 @@ const ScrollamaMLSide = ({ messages }) => {
                         id="figure_lside"
                         className="sticky w-full m-0 z-0 transform translate-x-0 translate-y-0 translate-z-0 border"
                     >
-                        <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
+                        <svg id="chart_lside" width="800" height="400"></svg>
+                        {/* <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
                             {activeIndex + 1}
-                        </p>
+                        </p> */}
+
+                        {
+                            activeIndex === 0 && (
+                                default_html
+                                    ? <div dangerouslySetInnerHTML={{ __html: default_html }} />
+                                    : scrolly_events(activeIndex, 'initial', '#chart_lside')
+                            )
+                        }
+
                     </figure>
                 </section>
             </main>

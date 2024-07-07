@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaMRSide = ({ messages }) => {
+const ScrollamaMRSide = ({ messages, default_html, scrolly_events }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
@@ -30,6 +30,7 @@ const ScrollamaMRSide = ({ messages }) => {
         const handleStepEnter = ({ index, direction }) => {
             setActiveIndex(index);
             // console.log(index, direction);
+            scrolly_events(index, direction, '#chart_rside');
         };
 
         scroller.setup({
@@ -60,9 +61,20 @@ const ScrollamaMRSide = ({ messages }) => {
                         id="figure_side"
                         className="sticky w-full m-0 z-0 transform translate-x-0 translate-y-0 translate-z-0 border"
                     >
-                        <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
+                        {/* <p className="text-center p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl font-extrabold text-evr-500">
                             {activeIndex + 1}
-                        </p>
+                        </p> */}
+                        
+                        <svg id="chart_rside" width="800" height="400"></svg>
+
+                        {
+                            activeIndex === 0 && (
+                                default_html
+                                    ? <div dangerouslySetInnerHTML={{ __html: default_html }} />
+                                    : scrolly_events(activeIndex, 'initial', '#chart_rside')
+                            )
+                        }
+
                     </figure>
 
                     <article id="article_rside" className="flex-1 relative pr-2 max-w-[100%]">

@@ -39,15 +39,15 @@ const CustomContentHandler = ({ details }) => {
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'left' && (
-            <ScrollamaMLSide messages={customSection.messages} />
+            <ScrollamaMLSide messages={customSection.messages} default_html= {customSection.default_html} scrolly_events= {customSection.scrolly_events} />
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'center' && (
-            <ScrollamaOverlay messages={customSection.messages} default_view= {customSection.default_view}/>
+            <ScrollamaOverlay messages={customSection.messages} default_html= {customSection.default_html} scrolly_events= {customSection.scrolly_events}/>
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'right' && (
-            <ScrollamaMRSide messages={customSection.messages} />
+            <ScrollamaMRSide messages={customSection.messages} default_html= {customSection.default_html} scrolly_events= {customSection.scrolly_events} />
           )}
         </>
       )
