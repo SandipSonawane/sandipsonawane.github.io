@@ -1,10 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import scrollama from 'scrollama';
 
-const ScrollamaOverlay = ({ messages }) => {
+const ScrollamaOverlay = ({ messages, default_view }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const figureRef = useRef(null);
     const stepRefs = useRef([]);
+
+    // console.log(messages);
+    // console.log(default_view);
 
     useEffect(() => {
         const scroller = scrollama();
@@ -59,9 +62,17 @@ const ScrollamaOverlay = ({ messages }) => {
                         id="figure_overlay"
                         className="sticky left-0 w-full h-full z-0 flex justify-center items-center border"
                     >
-                        <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-evr-500">
-                            {activeIndex + 1}
-                        </p>
+                        {/* <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-evr-500"> {activeIndex + 1} </p> */}
+
+                        {/* show default view when activeIndex is 0 */}
+                        {activeIndex === 0 ? (
+                            <div dangerouslySetInnerHTML={{ __html: default_view }} />
+                        ) : (
+                            <p className="text-center p-4 top-1/2 left-1/2 text-8xl font-extrabold text-evr-500">
+                                {activeIndex + 1}
+                            </p>
+                        )}
+
                     </figure>
 
                     <article id="article_overlay" className="relative max-w-[100%]">

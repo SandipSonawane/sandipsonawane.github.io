@@ -5,7 +5,7 @@ import Image5 from '../images/web-project-1.jpg';
 import Image6 from '../images/ui-project-2.jpg';
 // import Image7 from '..../images/post-image-01.png';
 import Image8 from '../images/reactHooks.jpg';
-
+import default_view_scrolly_center_blog4 from '../data/blogs/blog4/scrolly_handlers_center_blog_4.js';
 
 
 export const blogs = {
@@ -376,6 +376,7 @@ export const blogs = {
                             "Message 3: Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi.",
                             "Message 4: Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae!",
                         ],
+                        "default_view": default_view_scrolly_center_blog4
                     }
                     ]
                 },

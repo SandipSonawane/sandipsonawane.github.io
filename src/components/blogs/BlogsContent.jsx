@@ -50,7 +50,7 @@ const BlogsContent = ({ blog }) => {
                         {blog.details.map((detail) => {
                             return (
                                 <div key={detail.id}>
-                                    {detail.heading && <hr />}
+                                    {detail.heading && <hr className='w-[70%] ml-0 border-gray-300' />}
                                     <h3 className={`font-general-regular text-evr-500 text-md text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${activeId === `heading-${detail.heading}` ? 'font-bold underline text-evr-400' : ''}`}
                                         onClick={() => {
                                             const targetElement = document.getElementById(`heading-${detail.heading}`);

@@ -43,7 +43,7 @@ const CustomContentHandler = ({ details }) => {
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'center' && (
-            <ScrollamaOverlay messages={customSection.messages} />
+            <ScrollamaOverlay messages={customSection.messages} default_view= {customSection.default_view}/>
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'right' && (
