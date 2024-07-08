@@ -62,6 +62,10 @@ const ScrollamaMRSide = ({ messages, default_svg, scrolly_events }) => {
         };
     }, []);
 
+    useEffect(() => {
+        scrolly_events(0, 'initial', '#chart_rside');
+      }, []);
+
     return (
         <>
             <hr className='border-t-2 border-black my-4' />
@@ -81,13 +85,14 @@ const ScrollamaMRSide = ({ messages, default_svg, scrolly_events }) => {
 
                         <svg id="chart_rside">
 
-                            {
+                            {/* {
                                 activeIndex === 0 && (
                                     default_svg
                                         ? <div dangerouslySetInnerHTML={{ __html: default_svg }} />
                                         : scrolly_events(activeIndex, 'initial', '#chart_rside')
                                 )
-                            }
+                            } */}
+                            
                         </svg>
 
 

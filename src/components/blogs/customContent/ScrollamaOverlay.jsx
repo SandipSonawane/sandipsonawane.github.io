@@ -33,8 +33,8 @@ const ScrollamaOverlay = ({ messages, default_svg, scrolly_events }) => {
         // scrollama event handlers
         const handleStepEnter = ({ index, direction }) => {
             // setActiveIndex(index);
-            console.log(index, direction);
-            console.log('activeIndex: ', activeIndex);
+            // console.log(index, direction);
+            // console.log('activeIndex: ', activeIndex);
             // when index and direction is not null
             if (index !== null && direction !== null) {
                 setActiveIndex(index);

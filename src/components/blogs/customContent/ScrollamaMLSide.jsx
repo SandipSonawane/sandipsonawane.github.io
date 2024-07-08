@@ -64,6 +64,11 @@ const ScrollamaMLSide = ({ messages, default_svg, scrolly_events }) => {
         };
     }, []);
 
+    useEffect(() => {
+        scrolly_events(0, 'initial', '#chart_lside');
+      }, []);
+
+
     return (
         <>
             <hr className='border-t-2 border-black my-4' />
@@ -94,29 +99,13 @@ const ScrollamaMLSide = ({ messages, default_svg, scrolly_events }) => {
 
 
 
-                        {/* <div >
-                            {
-                                activeIndex === 0 && (
-                                    default_svg
-                                        ? <div dangerouslySetInnerHTML={{ __html: default_svg }} />
-                                        :
-                                        <svg id="chart_lside">
-                                            {scrolly_events(activeIndex, 'initial', '#chart_lside')}
-                                        </svg>
-
-                                )
-                            }
-
-                        </div> */}
-
                         <svg id="chart_lside">
-                            {
-                                activeIndex === 0 && (
-                                    default_svg
-                                        ? <div dangerouslySetInnerHTML={{ __html: default_svg }} />
-                                        : scrolly_events(activeIndex, 'initial', '#chart_lside')
-                                )
-                            }
+
+                            {/* {
+
+                                scrolly_events(activeIndex, 'initial', '#chart_lside')
+
+                            } */}
 
                         </svg>
 

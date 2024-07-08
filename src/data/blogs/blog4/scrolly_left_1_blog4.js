@@ -1,19 +1,19 @@
 import React from 'react';
 import * as d3 from 'd3';
 
-function createBarChart(data, selector) {
+function createBarChart(data, selector, svg) {
     // Select the SVG element
 
-    
-    var svg = d3.select(selector);
-    if (!svg.node()) {
-        console.error("SVG element not found");
-        return; // Exit if SVG wasn't found
-    }
-    var svg = d3.select(selector),
-        margin = { top: 50, right: 20, bottom: 50, left: 80 },
-        width = +svg.attr("width") - margin.left - margin.right,
-        height = +svg.attr("height") - margin.top - margin.bottom;
+    // Define margins
+    var margin = { top: 50, right: 20, bottom: 50, left: 80 };
+
+    // Get the original width and height from the SVG attributes
+    var originalWidth = +svg.attr("width");
+    var originalHeight = +svg.attr("height");
+
+    // Calculate the width and height considering the margins
+    var width = originalWidth - margin.left - margin.right;
+    var height = originalHeight - margin.top - margin.bottom;
 
 
     // set svg width to width of parent div
@@ -76,6 +76,7 @@ function createBarChart(data, selector) {
         .style("font-size", "18px")
         .text("Performance");
 
+
     // Create the bars
     var bars = g.selectAll(".bar")
         .data(dataArray)
@@ -91,7 +92,7 @@ function createBarChart(data, selector) {
         .duration(1000)
         .delay(function (d, i) { return i * 100; })
         .attr("y", function (d) { return y(d.performance); })
-        .attr("height", function (d) { return height - y(d.performance); });
+        .attr("height", function (d) { return Math.max(0, height - y(d.performance)); });
 
     var totalDuration = 1000 + data.length * 100;
     // Add the final value at the top of each bar after the transitions have completed
@@ -111,22 +112,42 @@ function createBarChart(data, selector) {
 };
 
 
-// const default_view_html_sc_1_blg4 = ReactDOMServer.renderToString(<default_view_sc_1_blg4 />);
-// console.log(default_view_html_sc_1_blg4);
 
 // Assuming response, main, fill_color, stroke_width, data_init, and data_lines are passed as parameters
 const scrolly_events_sl_1_blg4 = (index, direction, selector) => {
 
+    let element = document.querySelector('#figure_lside');
+    let width_figure = element.clientWidth;
+    let height_figure = element.clientHeight;
+
     // default view
     if (index === 0 && direction === 'initial') {
         var data = { "3months": 0.76, "6months": 0.75, "9months": 0.77, "12months": 0.78 };
-        return createBarChart(data, selector);
+
+        // default view
+        if (d3.select(selector).select("svg").empty()) {
+            // console.log("svg does not exist");
+
+            // Proceed to create the SVG with these dimensions
+            let svg = d3.select(selector).append('svg')
+                .attr('width', width_figure)
+                .attr('height', height_figure);
+            return createBarChart(data, selector, svg);
+
+        } else {
+            // console.log("svg exists");
+        }
+    } else {
+        // console.log("initial view not triggered");
     }
+
+
 
     // --------------- index 0 down ---------------- //
     if (direction === 'down' && index === 0) {
-        console.log("index 0 down");
-        var svg = d3.select(selector);
+        // console.log("index 0 down");
+        let svg = d3.select(selector).select("svg");
+
         if (!svg.node()) {
             console.error("SVG element not found");
             return;
@@ -137,14 +158,15 @@ const scrolly_events_sl_1_blg4 = (index, direction, selector) => {
     }
     // --------------- index 0 up ---------------- //
     else if (direction === 'up' && index === 0) {
-        console.log("index 0 up");
+        // console.log("index 0 up");
+        let svg = d3.select(selector).select("svg");
     }
 
     // --------------- index 1 down ---------------- //
     if (direction === 'down' && index === 1) {
-        console.log("index 1 down");
-        var data = { "3months": 0.1, "6months": 0.5, "9months": 0.7, "12months": 0.8 };
-        console.log(selector)
+        // console.log("index 1 down");
+
+        // console.log(selector)
         // Select the chart container using the selector
         var chartContainer = document.querySelector(selector);
 
@@ -153,48 +175,41 @@ const scrolly_events_sl_1_blg4 = (index, direction, selector) => {
             chartContainer.removeChild(chartContainer.firstChild);
         }
 
-        var svg = d3.select(selector);
-        if (!svg.node()) {
-            console.error("SVG element not found");
-            return;
-        }
+        // Proceed to create the SVG with these dimensions
+        let svg = d3.select(selector).append('svg')
+            .attr('width', width_figure)
+            .attr('height', height_figure);
+        var data = { "3months": 0.1, "6months": 0.5, "9months": 0.7, "12months": 0.8 };
 
-        return createBarChart(data, selector);
+
+        return createBarChart(data, selector, svg);
     }
 
     // --------------- index 1 up ---------------- //
     else if (direction === 'up' && index === 1) {
-        console.log("index 1 up");
+        // console.log("index 1 up");
+        let svg = d3.select(selector).select("svg");
     }
 
     // --------------- index 2 down ---------------- //
     else if (direction === 'down' && index === 2) {
-        console.log("index 2 down");
+        // console.log("index 2 down");
 
-        // Select the chart container using the selector
-        var chartContainer = document.querySelector(selector);
-        // get width and height of the SVG
-        // set width and height of the SVG
-        var figure = document.querySelector('figure');
-        var totalWidth = figure.offsetWidth;
-        var totalHeight = figure.offsetHeight;
+        // empty the svg
+        d3.select(selector).select("svg").remove();
 
-        // Clear the chart container by removing its child elements
-        while (chartContainer.firstChild) {
-            chartContainer.removeChild(chartContainer.firstChild);
-        }
+        // Define margins
+        var margin = { top: 10, right: 30, bottom: 30, left: 80 };
+
+        // Calculate the width and height considering the margins
+        var width = width_figure - margin.left - margin.right;
+        var height = height_figure - margin.top - margin.bottom;
 
 
-        // set the dimensions and margins of the graph
-        var margin = { top: 10, right: 30, bottom: 30, left: 60 },
-            width = totalWidth - margin.left - margin.right,
-            height = totalHeight - margin.top - margin.bottom;
-
-        // append the svg object to the body of the page
-        var svg = d3.select(selector)
-            .append("svg")
-            .attr("width", width + margin.left + margin.right)
-            .attr("height", height + margin.top + margin.bottom)
+        // Proceed to create the SVG with these dimensions
+        let svg = d3.select(selector).append('svg')
+            .attr('width', width + margin.left + margin.right)
+            .attr('height', height + margin.top + margin.bottom)
             .append("g")
             .attr("transform",
                 "translate(" + margin.left + "," + margin.top + ")");
@@ -292,16 +307,16 @@ const scrolly_events_sl_1_blg4 = (index, direction, selector) => {
 
     // --------------- index 2 up ---------------- //
     else if (direction === 'up' && index === 2) {
-        console.log("index 2 up");
+        // console.log("index 2 up");
     }
     // --------------- index 3 down ---------------- //
     else if (direction === 'down' && index === 3) {
-        console.log("index 3 down");
+        // console.log("index 3 down");
     }
 
     // --------------- index 3 up ---------------- //
     else if (direction === 'up' && index === 3) {
-        console.log("index 3 up");
+        // console.log("index 3 up");
     }
 };
 

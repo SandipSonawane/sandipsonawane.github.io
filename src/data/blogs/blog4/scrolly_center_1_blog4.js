@@ -38,6 +38,9 @@ function initDataLines() {
 // Assuming response, main, fill_color, stroke_width, data_init, and data_lines are passed as parameters
 const scrolly_events_sc_1_blg4 = (index, direction, selector) => {
 
+    let element = document.querySelector('#figure_overlay');
+    let width_figure = element.clientWidth;
+    let height_figure = element.clientHeight;
 
 
     // default view
@@ -45,16 +48,14 @@ const scrolly_events_sc_1_blg4 = (index, direction, selector) => {
 
         //  check if the svg element exists
         if (d3.select(selector).select("svg").empty()) {
-            console.log("svg does not exist");
+            // console.log("svg does not exist");
 
-            let element = document.querySelector('#figure_overlay');
-            let width = element.clientWidth;
-            let height = element.clientHeight;
+
 
             // Proceed to create the SVG with these dimensions
             let svg = d3.select(selector).append('svg')
-                .attr('width', width) // Set dynamic or fallback width
-                .attr('height', height) // Set dynamic or fallback height
+                .attr('width', width_figure) // Set dynamic or fallback width
+                .attr('height', height_figure) // Set dynamic or fallback height
                 .attr('viewBox', '0 0 7329 3000')
                 .attr('fill', 'none')
                 .attr('id', 'traj')
@@ -235,7 +236,7 @@ const scrolly_events_sc_1_blg4 = (index, direction, selector) => {
         } else {
 
 
-            console.log("svg exists");
+            // console.log("svg exists");
         }
 
 
