@@ -27,6 +27,12 @@ function createBarChart(data, selector, svg) {
     var xAxis = d3.axisBottom(x),
         yAxis = d3.axisLeft(y);
 
+    // fill svg with white color
+    svg.append("rect")
+        .attr("width", "100%")
+        .attr("height", "100%")
+        .attr("fill", "white");
+        
     // Append a 'g' element in which to place the bars
     var g = svg.append("g")
         .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
