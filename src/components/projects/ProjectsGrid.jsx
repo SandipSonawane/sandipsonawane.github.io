@@ -28,7 +28,7 @@ const ProjectsGrid = ({ location = 'blogs' }) => {
 		Blogs = projects;
 	};
 
-	console.log(Blogs.length);
+	// console.log(Blogs.length);
 
 	return (
 		<section className="py-5 sm:py-10 mt-5 sm:mt-10">
@@ -117,7 +117,7 @@ const ProjectsGrid = ({ location = 'blogs' }) => {
 					? selectProjectsByCategory.map((project) => (
 						<ProjectSingle
 							title={project.blogHeader[0].title}
-							category={project.category}
+							category={project.blogHeader[0].tags}
 							image={project.Image}
 							id={project.id}
 							key={project.id}
@@ -127,7 +127,7 @@ const ProjectsGrid = ({ location = 'blogs' }) => {
 						? searchProjectsByTitle.map((project) => (
 							<ProjectSingle
 								title={project.blogHeader[0].title}
-								category={project.category}
+								category={project.blogHeader[0].tags}
 								image={project.Image}
 								id={project.id}
 								key={project.id}
@@ -136,7 +136,7 @@ const ProjectsGrid = ({ location = 'blogs' }) => {
 						: Blogs.map((project) => (
 							<ProjectSingle
 								title={project.blogHeader[0].title}
-								category={project.category}
+								category={project.blogHeader[0].tags}
 								image={project.Image}
 								id={project.id}
 								key={project.id}

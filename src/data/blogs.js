@@ -19,7 +19,6 @@ export const blogs = {
         {
             "id": "1",
             "Image": Image4,
-            "category": "UI / Frontend",
             "blogHeader": [
                 {
                     "title": "React Hooks and its features",
@@ -97,7 +96,6 @@ export const blogs = {
         {
             "id": "2",
             "Image": Image3,
-            "category": "Mobile / Frontend",
             "blogHeader": [
                 {
                     "title": "React Native vs Flutter",
@@ -158,7 +156,6 @@ export const blogs = {
         {
             "id": "3",
             "Image": Image5,
-            "category": "Machine Learning / AI",
             "blogHeader": [
                 {
                     "title": "Thinking Beyond Predictions in Healthcare",
@@ -270,7 +267,6 @@ export const blogs = {
         {
             "id": "4",
             "Image": Image3,
-            "category": "Machine Learning / AI",
             "blogHeader": [
                 {
                     "title": "Trajectory based adherence prediction",
@@ -453,10 +449,10 @@ export const blogs = {
         {
             "id": "5",
             "Image": Image6,
-            "category": "Cloud",
             "blogHeader": [
                 {
                     "title": "AWS lambda and its features",
+                    "subtitle": "A serverless computing service provided by Amazon as a part of the Amazon Web Services",
                     "publishDate": "July 13, 2024",
                     "tags": "Cloud",
                 }

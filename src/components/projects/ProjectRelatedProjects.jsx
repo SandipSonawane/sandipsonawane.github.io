@@ -22,7 +22,7 @@ const ProjectRelatedProjects = () => {
 						// />
 						<ProjectSingle
 							title={project.title}
-							category={project.category}
+							category={project.blogHeader[0].tags}
 							image={project.img}
 							id={project.id}
 							alt={project.title}

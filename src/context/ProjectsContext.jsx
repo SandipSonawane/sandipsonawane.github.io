@@ -6,7 +6,7 @@ import { blogs } from '../data/blogs.js';
 export const ProjectsContext = createContext();
 
 const projectsData = blogs.blogs;
-console.log(projectsData);
+// console.log(projectsData);
 
 // Create the projects context provider
 export const ProjectsProvider = (props) => {
@@ -27,9 +27,15 @@ export const ProjectsProvider = (props) => {
 	});
 
 	// Select projects by project category
+	// const selectProjectsByCategory = projects.filter((item) => {
+	// 	let category =
+	// 		item.category.charAt(0).toUpperCase() + item.category.slice(1);
+	// 	return category.includes(selectProject);
+	// });
+
 	const selectProjectsByCategory = projects.filter((item) => {
 		let category =
-			item.category.charAt(0).toUpperCase() + item.category.slice(1);
+			item.blogHeader[0].tags.charAt(0).toUpperCase() + item.blogHeader[0].tags.slice(1);
 		return category.includes(selectProject);
 	});
 
