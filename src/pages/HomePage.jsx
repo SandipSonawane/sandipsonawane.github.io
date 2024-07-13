@@ -2,6 +2,7 @@ import React from 'react';
 import ProjectsGrid from '../components/projects/ProjectsGrid';
 import { ProjectsProvider } from '../context/ProjectsContext';
 import { Link } from 'react-router-dom';
+import { BlogsProvider } from '../context/BlogsContext';
 
 const HomePage = () => {
     return (
@@ -23,6 +24,11 @@ const HomePage = () => {
 				</Link>
 			</div>
 
+            {/* <BlogsProvider>
+                <div className="container mx-auto">
+                    <ProjectsGrid />
+                </div>
+            </BlogsProvider> */}
 
         </>
     )

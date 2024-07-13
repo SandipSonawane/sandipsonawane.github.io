@@ -10,6 +10,7 @@ import Image8 from '../images/reactHooks.jpg';
 import { scrolly_events_sc_1_blg4 } from './blogs/blog4/scrolly_center_1_blog4.js';
 import { scrolly_events_sl_1_blg4 } from './blogs/blog4/scrolly_left_1_blog4.js';
 import { scrolly_events_sr_1_blg4 } from './blogs/blog4/scrolly_right_1_blog4.js';
+import BarChart from './blogs/blog4/BarChart.jsx';
 
 
 
@@ -17,7 +18,8 @@ export const blogs = {
     "blogs": [
         {
             "id": "1",
-            "Image": Image3,
+            "Image": Image4,
+            "category": "UI / Frontend",
             "blogHeader": [
                 {
                     "title": "React Hooks and its features",
@@ -95,6 +97,7 @@ export const blogs = {
         {
             "id": "2",
             "Image": Image3,
+            "category": "Mobile / Frontend",
             "blogHeader": [
                 {
                     "title": "React Native vs Flutter",
@@ -154,7 +157,8 @@ export const blogs = {
 
         {
             "id": "3",
-            "Image": Image3,
+            "Image": Image5,
+            "category": "Machine Learning / AI",
             "blogHeader": [
                 {
                     "title": "Thinking Beyond Predictions in Healthcare",
@@ -266,6 +270,7 @@ export const blogs = {
         {
             "id": "4",
             "Image": Image3,
+            "category": "Machine Learning / AI",
             "blogHeader": [
                 {
                     "title": "Trajectory based adherence prediction",
@@ -340,6 +345,13 @@ export const blogs = {
                 {
                     "heading": "What is a trajectory?",
                     "details": "Lorem ipsum dolor sit amet consectetur adipisicing elit. Eius explicabo ab odio quisquam? Impedit incidunt voluptas eum, quos soluta perferendis commodi aut excepturi. Quos velit temporibus, illo, eligendi amet dolorem, molestias ipsa rerum dicta repellat vitae! Nostrum, commodi. Tempora asperiores architecto sit quae enim aperiam nemo eligendi, unde dolores omnis quia officiis laudantium tenetur molestiae quibusdam, magni consectetur temporibus. Explicabo necessitatibus nam dolorem, numquam corporis et accusamus rem ipsam perferendis! Adipisci, magni quas. Consectetur eaque omnis tempore enim deleniti ullam earum quas cum dicta."
+                },
+                {
+                    "customSection": [{
+                        "type": "custom_component",
+                        "component": BarChart
+                    }
+                    ]
                 },
                 {
                     "heading": "Data Preprocessing",

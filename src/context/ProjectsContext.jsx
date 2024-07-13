@@ -1,8 +1,12 @@
 import { useState, createContext } from 'react';
-import { projectsData } from '../data/projects';
+// import { projectsData } from '../data/projects';
+import { blogs } from '../data/blogs.js';
 
 // Create projects context
 export const ProjectsContext = createContext();
+
+const projectsData = blogs.blogs;
+console.log(projectsData);
 
 // Create the projects context provider
 export const ProjectsProvider = (props) => {
@@ -12,7 +16,7 @@ export const ProjectsProvider = (props) => {
 
 	// Search projects by project title
 	const searchProjectsByTitle = projects.filter((item) => {
-		const result = item.title
+		const result = item.blogHeader[0].title
 			.toLowerCase()
 			.includes(searchProject.toLowerCase())
 			? item

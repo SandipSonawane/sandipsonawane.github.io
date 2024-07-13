@@ -1,10 +1,13 @@
-const selectOptions = [
-	'Web Application',
-	'Mobile Application',
-	'UI/UX Design',
-	'Branding',
-	'Web Application / Mobile Application',
-];
+import {blogs} from '../../data/blogs.js';
+
+// const selectOptions = [
+// 	'UI / Frontend',
+// 	'Mobile / Frontend',
+// 	'Machine Learning / AI',
+// ];
+
+const blogsData = blogs.blogs;
+const selectOptions = [...new Set(blogsData.flatMap(blog => blog.blogHeader[0].tags))];
 
 const ProjectsFilter = ({ setSelectProject }) => {
 	return (

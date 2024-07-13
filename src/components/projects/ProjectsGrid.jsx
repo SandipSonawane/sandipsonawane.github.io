@@ -97,9 +97,9 @@ const ProjectsGrid = () => {
 				{selectProject
 					? selectProjectsByCategory.map((project) => (
 						<ProjectSingle
-							title={project.title}
+							title={project.blogHeader[0].title}
 							category={project.category}
-							image={project.img}
+							image={project.Image}
 							id={project.id}
 							key={project.id}
 						/>
@@ -107,18 +107,18 @@ const ProjectsGrid = () => {
 					: searchProject
 						? searchProjectsByTitle.map((project) => (
 							<ProjectSingle
-								title={project.title}
+								title={project.blogHeader[0].title}
 								category={project.category}
-								image={project.img}
+								image={project.Image}
 								id={project.id}
 								key={project.id}
 							/>
 						))
 						: projects.map((project) => (
 							<ProjectSingle
-								title={project.title}
+								title={project.blogHeader[0].title}
 								category={project.category}
-								image={project.img}
+								image={project.Image}
 								id={project.id}
 								key={project.id}
 							/>

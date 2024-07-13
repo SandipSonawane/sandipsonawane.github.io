@@ -49,6 +49,10 @@ const CustomContentHandler = ({ details }) => {
           {customSection.type === 'scrolly' && customSection.position === 'right' && (
             <ScrollamaMRSide messages={customSection.messages} default_svg= {customSection.default_svg} scrolly_events= {customSection.scrolly_events} />
           )}
+
+          {customSection.type === 'custom_component' && (
+            <customSection.component data={[21,51,51,53,50,50,50,50,35,78,87,27,12,15,75,72]} />
+          )}
         </>
       )
       )}
