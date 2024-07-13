@@ -36,7 +36,7 @@ const Navbar = () => {
                                     </NavLink>
 
                                     <NavLink
-                                        to="/jobs"
+                                        to="/blogs"
                                         className={linkClass}
                                     >Blogs
                                     </NavLink>

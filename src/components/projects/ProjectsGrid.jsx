@@ -4,7 +4,7 @@ import ProjectSingle from './ProjectSingle';
 import { ProjectsContext } from '../../context/ProjectsContext';
 import ProjectsFilter from './ProjectsFilter';
 
-const ProjectsGrid = () => {
+const ProjectsGrid = ({ location = 'blogs' }) => {
 	const {
 		projects,
 		searchProject,
@@ -15,28 +15,46 @@ const ProjectsGrid = () => {
 		selectProjectsByCategory,
 	} = useContext(ProjectsContext);
 
+	let Blogs;
+	if (location !== 'blogs') {
+		projects.sort((a, b) => {
+			const dateA = new Date(a.blogHeader[0].publishDate);
+			const dateB = new Date(b.blogHeader[0].publishDate);
+			return dateB - dateA;
+		});
+		Blogs = projects.slice(0, 4); // Assuming `projects` can be reassigned
+	}
+	else {
+		Blogs = projects;
+	};
+
+	console.log(Blogs.length);
+
 	return (
 		<section className="py-5 sm:py-10 mt-5 sm:mt-10">
+
 			<div className="text-center">
 				<p className="font-general-medium text-2xl sm:text-4xl mb-1 text-ternary-dark dark:text-ternary-light">
-					My Blogs
+					{location === 'blogs' ? 'My Blogs' : 'My Recent Blogs'}
 				</p>
 			</div>
 
-			<div className="mt-10 sm:mt-16">
-				<h3
-					className="font-general-regular 
+			{location === 'blogs' && (
+
+				<div className="mt-10 sm:mt-16">
+					<h3
+						className="font-general-regular 
                         text-center text-secondary-dark
                         dark:text-ternary-light
                         text-md
                         sm:text-xl
                         mb-3
                         "
-				>
-					Search blogs by title or filter by category
-				</h3>
-				<div
-					className="
+					>
+						Search blogs by title or filter by category
+					</h3>
+					<div
+						className="
                         flex
                         justify-between
                         border-b border-primary-light
@@ -44,10 +62,10 @@ const ProjectsGrid = () => {
                         pb-3
                         gap-3
                         "
-				>
-					<div className="flex justify-between gap-2">
-						<span
-							className="
+					>
+						<div className="flex justify-between gap-2">
+							<span
+								className="
                                 hidden
                                 sm:block
                                 bg-primary-light
@@ -57,14 +75,14 @@ const ProjectsGrid = () => {
                                 rounded-xl
                                 cursor-pointer
                                 "
-						>
-							<FiSearch className="text-ternary-dark dark:text-ternary-light w-5 h-5"></FiSearch>
-						</span>
-						<input
-							onChange={(e) => {
-								setSearchProject(e.target.value);
-							}}
-							className="font-general-medium 
+							>
+								<FiSearch className="text-ternary-dark dark:text-ternary-light w-5 h-5"></FiSearch>
+							</span>
+							<input
+								onChange={(e) => {
+									setSearchProject(e.target.value);
+								}}
+								className="font-general-medium 
                                 pl-3
                                 pr-1
                                 sm:px-4
@@ -80,20 +98,21 @@ const ProjectsGrid = () => {
                                 text-primary-dark
                                 dark:text-ternary-light
                                 "
-							id="name"
-							name="name"
-							type="search"
-							required=""
-							placeholder="Search Blogs"
-							aria-label="Name"
-						/>
+								id="name"
+								name="name"
+								type="search"
+								required=""
+								placeholder="Search Blogs"
+								aria-label="Name"
+							/>
+						</div>
+
+						<ProjectsFilter setSelectProject={setSelectProject} />
 					</div>
-
-					<ProjectsFilter setSelectProject={setSelectProject} />
 				</div>
-			</div>
+			)}
 
-			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mt-6 sm:gap-10">
+			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mt-12 sm:gap-10">
 				{selectProject
 					? selectProjectsByCategory.map((project) => (
 						<ProjectSingle
@@ -114,7 +133,7 @@ const ProjectsGrid = () => {
 								key={project.id}
 							/>
 						))
-						: projects.map((project) => (
+						: Blogs.map((project) => (
 							<ProjectSingle
 								title={project.blogHeader[0].title}
 								category={project.category}

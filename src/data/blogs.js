@@ -450,5 +450,74 @@ export const blogs = {
                 ],
             },
         },
+        {
+            "id": "5",
+            "Image": Image6,
+            "category": "Cloud",
+            "blogHeader": [
+                {
+                    "title": "AWS lambda and its features",
+                    "publishDate": "July 13, 2024",
+                    "tags": "Cloud",
+                }
+            ],
+            "details": [
+                {
+                    "heading": "Introduction",
+                    "details": "In this article, I am going to talk about AWS Lambda. AWS Lambda is a serverless computing service provided by Amazon as a part of the Amazon Web Services. It is a compute service that lets you run code without provisioning or managing servers. In this article, I am going to talk about the different features of AWS Lambda and how you can use it in your projects."
+                },
+                {
+                    "heading": "Why AWS Lambda?",
+                    "details": "In the past, we used to write code and deploy it on servers. But with the introduction of AWS Lambda, we can now run code without provisioning or managing servers. This makes our code cleaner and easier to read."
+                },
+                {
+                    "heading": "Different features of AWS Lambda",
+                    "details": "There are different features of AWS Lambda. Some of the most commonly used features of AWS Lambda are scalability, cost-effectiveness, and ease of use. In this article, I am going to talk about these features in detail."
+                },
+                {
+                    "heading": "Recent changes in AWS Lambda",
+                    "details": "AWS Lambda is a serverless computing service provided by Amazon as a part of the Amazon Web Services. It is a compute service that lets you run code without provisioning or managing servers."
+                },
+                {
+                    "details": "Lorem ipsum dolor, sit amet consectetur adipisicing elit. Nihil vel illum asperiores dignissimos cumque quibusdam et fugiat voluptatem nobis suscipit explicabo, eaque consequatur nesciunt, fugit eligendi corporis laudantium adipisci soluta? Lorem ipsum, dolor sit amet consectetur adipisicing elit. Incidunt totam dolorum, ducimus obcaecati, voluptas facilis molestias nobis ut quam natus similique inventore excepturi optio ipsa deleniti fugit illo. Unde, amet! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum illonecessitatibus perspiciatis! Aperiam perferendis labore temporibus, eos culpa corporis recusandae quas, fuga voluptatibus nesciunt odit libero tenetur neque consequatur ea.",
+
+                    "customSection": [{
+                        "type": "code",
+                        "language": "jsx",
+                        "code": "import React, { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount(count + 1)}>Increment</button>\n    </div>\n  );\n}"
+                    }],
+                },
+                {
+                    "heading": "Improvements in AWS Lambda",
+                    "details": "In this article, I am going to talk about some of the improvements in AWS Lambda. AWS Lambda is a serverless computing service provided by Amazon as a part of the Amazon Web Services. It is a compute service that lets you run code without provisioning or managing servers."
+                }
+            ],
+            
+            RelatedBlogs: {
+                title: 'Related Blogs',
+                Blogs: [
+                    {
+                        id: 1,
+                        title: 'Mobile UI',
+                        img: Image4,
+                    },
+                    {
+                        id: 2,
+                        title: 'Web Application',
+                        img: Image5,
+                    },
+                    {
+                        id: 3,
+                        title: 'UI Design',
+                        img: Image6,
+                    },
+                    {
+                        id: 4,
+                        title: 'Kabul Mobile App UI',
+                        img: Image3,
+                    },
+                ],
+            },
+        }
     ]
 }
