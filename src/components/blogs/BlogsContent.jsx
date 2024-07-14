@@ -72,7 +72,7 @@ const BlogsContent = ({ blog }) => {
 
                     {blog.details.map((details) => {
                         return (
-                            <div key={details.id} >
+                            <div key={details.id} className='relative' >
                                 {details.heading && (
                                     <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-black text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
                                         {details.heading}

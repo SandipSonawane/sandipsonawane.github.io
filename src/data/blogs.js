@@ -53,8 +53,8 @@ export const blogs = {
 
                     "customSection": [{
                         "type": "code",
-                        "language": "jsx",
-                        "code": "import React, { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount(count + 1)}>Increment</button>\n    </div>\n  );\n}"
+                        "language": "python",
+                        "code": "for i in range(10):\n    print(i) \nprint('Hello World') \nprint('Goodbye World')",
                     }],
                 },
                 {
@@ -492,13 +492,20 @@ export const blogs = {
                     "customSection": [{
                         "type": "code",
                         "language": "jsx",
-                        "code": "import React, { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount(count + 1)}>Increment</button>\n    </div>\n  );\n}"
+                        "code": "import React, { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount(count + 1)}>Increment</button>\n    </div>\n  );\n};"
                     }],
                 },
                 {
                     "heading": "Improvements in AWS Lambda",
                     "details": "In this article, I am going to talk about some of the improvements in AWS Lambda. AWS Lambda is a serverless computing service provided by Amazon as a part of the Amazon Web Services. It is a compute service that lets you run code without provisioning or managing servers."
-                }
+                },
+                {
+                    "customSection": [{
+                        "type": "code",
+                        "language": "jsx",
+                        "code": "import React, { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount(count + 1)}>Increment</button>\n    </div>\n  );\n};"
+                    }]
+                },
             ],
 
             RelatedBlogs: {

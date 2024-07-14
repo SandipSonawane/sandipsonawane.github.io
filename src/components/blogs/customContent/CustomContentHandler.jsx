@@ -1,13 +1,23 @@
-import React from 'react'
+import React, { useState } from 'react'
 
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import ImgInfoCards from './ImgInfoCards';
 import ScrollamaMLSide from './ScrollamaMLSide';
 import ScrollamaMRSide from './ScrollamaMRSide';
 import ScrollamaOverlay from './ScrollamaOverlay';
+import { atomDark, vscDarkPlus, base16AteliersulphurpoolLight, vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { MdDarkMode, MdLightMode } from 'react-icons/md';
 
 const CustomContentHandler = ({ details }) => {
   // console.log(details);
+  const [theme, setTheme] = useState('vscDarkPlus');
+
+  const toggleTheme = () => {
+    setTheme((currentTheme) => (currentTheme === 'vscDarkPlus' ? 'base16AteliersulphurpoolLight' : 'vscDarkPlus'));
+  };
+
+  const currentStyle = theme === 'vscDarkPlus' ? vscDarkPlus : base16AteliersulphurpoolLight;
+
   return (
     <>
       {details.customSection.map((customSection, index) => (
@@ -17,9 +27,15 @@ const CustomContentHandler = ({ details }) => {
           )}
 
           {customSection.type === 'code' && (
-            <SyntaxHighlighter language={customSection.language}>
-              {customSection.code}
-            </SyntaxHighlighter>
+            <>
+              <button onClick={toggleTheme} className='absolute top-50 right-4 z-10 mt-3'>
+                {theme === 'vscDarkPlus' ? <MdDarkMode style={{ color: 'white' }} /> : <MdLightMode />}
+
+              </button>
+              <SyntaxHighlighter language={customSection.language} style={currentStyle}>
+                {customSection.code}
+              </SyntaxHighlighter>
+            </>
           )}
 
           {customSection.type === 'quote' && (
@@ -39,19 +55,19 @@ const CustomContentHandler = ({ details }) => {
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'left' && (
-            <ScrollamaMLSide messages={customSection.messages} default_svg= {customSection.default_svg} scrolly_events= {customSection.scrolly_events} />
+            <ScrollamaMLSide messages={customSection.messages} default_svg={customSection.default_svg} scrolly_events={customSection.scrolly_events} />
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'center' && (
-            <ScrollamaOverlay messages={customSection.messages} default_svg= {customSection.default_svg} scrolly_events= {customSection.scrolly_events}/>
+            <ScrollamaOverlay messages={customSection.messages} default_svg={customSection.default_svg} scrolly_events={customSection.scrolly_events} />
           )}
 
           {customSection.type === 'scrolly' && customSection.position === 'right' && (
-            <ScrollamaMRSide messages={customSection.messages} default_svg= {customSection.default_svg} scrolly_events= {customSection.scrolly_events} />
+            <ScrollamaMRSide messages={customSection.messages} default_svg={customSection.default_svg} scrolly_events={customSection.scrolly_events} />
           )}
 
           {customSection.type === 'custom_component' && (
-            <customSection.component data={[21,51,51,53,50,50,50,50,35,78,87,27,12,15,75,72]} />
+            <customSection.component data={[21, 51, 51, 53, 50, 50, 50, 50, 35, 78, 87, 27, 12, 15, 75, 72]} />
           )}
         </>
       )
