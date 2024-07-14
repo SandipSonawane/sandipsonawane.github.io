@@ -42,25 +42,16 @@ const ProjectsGrid = ({ location = 'blogs' }) => {
 			{location === 'blogs' && (
 
 				<div className="mt-10 sm:mt-16">
-					<h3
-						className="font-general-regular 
-                        text-center text-secondary-dark
-                        dark:text-ternary-light
-                        text-md
-                        sm:text-xl
-                        mb-3
-                        "
-					>
-						Search blogs by title or filter by category
-					</h3>
+					
 					<div
 						className="
                         flex
-                        justify-between
+                        justify-center
                         border-b border-primary-light
                         dark:border-secondary-dark
                         pb-3
-                        gap-3
+                        gap-10
+						my-5
                         "
 					>
 						<div className="flex justify-between gap-2">
@@ -68,7 +59,7 @@ const ProjectsGrid = ({ location = 'blogs' }) => {
 								className="
                                 hidden
                                 sm:block
-                                bg-primary-light
+                                bg-gray-200
                                 dark:bg-ternary-dark
                                 p-2.5
                                 shadow-sm

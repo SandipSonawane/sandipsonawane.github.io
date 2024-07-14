@@ -28,8 +28,8 @@ const RelatedBlogs = ({ relatedBlogs }) => {
                       {blg.title}
                     </p>
                     {/* <span className="text-lg text-ternary-dark dark:text-ternary-light">
-                                            {blg.category}
-                                        </span> */}
+                      {blg.tags}
+                    </span> */}
                   </div>
                 </div>
               </Link>

@@ -12,12 +12,12 @@ const ProjectSingle = ({ title, category, image, id }) => {
 				delay: 0.15,
 			}}
 		>
-			<Link to={`/blogs/${id}`} aria-label="Single Project">
-				<div className="rounded-xl shadow-lg hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-secondary-light dark:bg-ternary-dark">
+			<Link to={`/blogs/${id}`} aria-label="Single Project" onClick={() => window.scrollTo(0, 0)}>
+				<div className="rounded-xl shadow-md hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-gray-50 bg-secondary-light dark:bg-ternary-dark">
 					<div>
 						<img
 							src={image}
-							className="rounded-t-xl border-none h-40 md:h-52 w-full object-cover"
+							className="rounded-t-xl border-none h-36 md:h-40 w-full object-cover"
 							alt="Single Project"
 						/>
 					</div>

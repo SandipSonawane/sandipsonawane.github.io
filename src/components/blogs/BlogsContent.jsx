@@ -43,7 +43,7 @@ const BlogsContent = ({ blog }) => {
                 <div className="w-full sm:w-1/5 text-left ml-0">
 
                     <div className='mb-7 hidden sm:block sticky top-10'>
-                        <p className="font-general-regular text-evr-400 text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
+                        <p className="font-general-regular text-black text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
                             Content
                         </p>
 
@@ -51,7 +51,7 @@ const BlogsContent = ({ blog }) => {
                             return (
                                 <div key={detail.id}>
                                     {detail.heading && <hr className='w-[70%] ml-0 border-gray-300' />}
-                                    <h3 className={`font-general-regular text-evr-500 text-md text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${activeId === `heading-${detail.heading}` ? 'font-bold underline text-evr-400' : ''}`}
+                                    <h3 className={`font-general-regular text-black text-md text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${activeId === `heading-${detail.heading}` ? 'font-bold underline text-black' : ''}`}
                                         onClick={() => {
                                             const targetElement = document.getElementById(`heading-${detail.heading}`);
                                             if (targetElement) {
@@ -74,20 +74,25 @@ const BlogsContent = ({ blog }) => {
                         return (
                             <div key={details.id} >
                                 {details.heading && (
-                                    <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-evr-400 font-general-regular text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
+                                    <h3 id={`heading-${details.heading}`} ref={(el) => (headingRefs.current[`heading-${details.heading}`] = el)} className="text-black text-primary-dark dark:text-primary-light text-xl font-bold mb-4 mt-4">
                                         {details.heading}
                                     </h3>
                                 )}
 
                                 {details.image && (
-                                    <img
-                                        src={details.image}
-                                        alt={details.heading}
-                                        style={{ maxHeight: '60vh' }}
-                                        className="w-auto block mx-auto rounded-md mb-5 shadow-lg" />
+                                    <>
+                                        <img
+                                            src={details.image}
+                                            alt={details.description}
+                                            style={{ maxHeight: '60vh' }}
+                                            className="w-auto block mx-auto rounded-md mb-4 shadow-lg" />
+                                        <h3 className="text-center text-gray-500 text-primary-dark dark:text-primary-light text-md font-semi-bold mb-4 mt-0">
+                                            {details.description}
+                                        </h3>
+                                    </>
                                 )}
 
-                                <p className="text-evr-400 font-general-regular mb-6 text-md leading-loose">
+                                <p className="text-black mb-6 text-md leading-loose">
                                     {details.details}
                                 </p>
 

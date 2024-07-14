@@ -38,13 +38,14 @@ export const blogs = {
                 {
                     "heading": "Different types of React Hooks",
                     "image": Image8,
+                    "description": 'An image showing different types of React Hooks',
                     "details": "There are different types of React Hooks. Some of the most commonly used React Hooks are useState, useEffect, useContext, and useReducer. In this article, I am going to talk about these hooks in detail."
                 },
                 {
                     "heading": "Recent changes in React Hooks",
                     "customSection": [{
                         "type": "quote",
-                        "quote": "React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."
+                        "quote": `"React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."`
                     }]
                 },
                 {
@@ -67,28 +68,27 @@ export const blogs = {
                 Blogs: [
                     {
                         id: 1,
-                        title: 'Mobile UI',
+                        title: 'React Native vs Flutter',
                         img: Image4,
+                        tags: 'UI / Frontend',
                     },
                     {
                         id: 2,
-                        title: 'Web Application',
+                        title: 'AWS lambda and its features',
                         img: Image5,
+                        tags: 'Cloud',
                     },
                     {
                         id: 3,
-                        title: 'UI Design',
+                        title: 'Thinking Beyond Predictions in Healthcare',
                         img: Image6,
+                        tags: 'Machine Learning / AI',
                     },
                     {
                         id: 4,
-                        title: 'Kabul Mobile App UI',
+                        title: 'Trajectory based adherence prediction',
                         img: Image3,
-                    },
-                    {
-                        id: 4,
-                        title: 'Kabul Mobile App UI',
-                        img: Image7,
+                        tags: 'Machine Learning / AI',
                     },
                 ],
             },
@@ -131,23 +131,27 @@ export const blogs = {
                 Blogs: [
                     {
                         id: 1,
-                        title: 'Mobile UI',
+                        title: 'React Native vs Flutter',
                         img: Image4,
+                        tags: 'UI / Frontend',
                     },
                     {
                         id: 2,
-                        title: 'Web Application',
+                        title: 'AWS lambda and its features',
                         img: Image5,
+                        tags: 'Cloud',
                     },
                     {
                         id: 3,
-                        title: 'UI Design',
+                        title: 'Thinking Beyond Predictions in Healthcare',
                         img: Image6,
+                        tags: 'Machine Learning / AI',
                     },
                     {
                         id: 4,
-                        title: 'Kabul Mobile App UI',
+                        title: 'Trajectory based adherence prediction',
                         img: Image3,
+                        tags: 'Machine Learning / AI',
                     },
                 ],
             },
@@ -243,23 +247,27 @@ export const blogs = {
                 Blogs: [
                     {
                         id: 1,
-                        title: 'Mobile UI',
+                        title: 'React Native vs Flutter',
                         img: Image4,
+                        tags: 'UI / Frontend',
                     },
                     {
                         id: 2,
-                        title: 'Web Application',
+                        title: 'AWS lambda and its features',
                         img: Image5,
+                        tags: 'Cloud',
                     },
                     {
                         id: 3,
-                        title: 'UI Design',
+                        title: 'Thinking Beyond Predictions in Healthcare',
                         img: Image6,
+                        tags: 'Machine Learning / AI',
                     },
                     {
                         id: 4,
-                        title: 'Kabul Mobile App UI',
+                        title: 'Trajectory based adherence prediction',
                         img: Image3,
+                        tags: 'Machine Learning / AI',
                     },
                 ],
             },
@@ -425,23 +433,27 @@ export const blogs = {
                 Blogs: [
                     {
                         id: 1,
-                        title: 'Mobile UI',
+                        title: 'React Native vs Flutter',
                         img: Image4,
+                        tags: 'UI / Frontend',
                     },
                     {
                         id: 2,
-                        title: 'Web Application',
+                        title: 'AWS lambda and its features',
                         img: Image5,
+                        tags: 'Cloud',
                     },
                     {
                         id: 3,
-                        title: 'UI Design',
+                        title: 'Thinking Beyond Predictions in Healthcare',
                         img: Image6,
+                        tags: 'Machine Learning / AI',
                     },
                     {
                         id: 4,
-                        title: 'Kabul Mobile App UI',
+                        title: 'Trajectory based adherence prediction',
                         img: Image3,
+                        tags: 'Machine Learning / AI',
                     },
                 ],
             },
@@ -488,29 +500,33 @@ export const blogs = {
                     "details": "In this article, I am going to talk about some of the improvements in AWS Lambda. AWS Lambda is a serverless computing service provided by Amazon as a part of the Amazon Web Services. It is a compute service that lets you run code without provisioning or managing servers."
                 }
             ],
-            
+
             RelatedBlogs: {
                 title: 'Related Blogs',
                 Blogs: [
                     {
                         id: 1,
-                        title: 'Mobile UI',
+                        title: 'React Native vs Flutter',
                         img: Image4,
+                        tags: 'UI / Frontend',
                     },
                     {
                         id: 2,
-                        title: 'Web Application',
+                        title: 'AWS lambda and its features',
                         img: Image5,
+                        tags: 'Cloud',
                     },
                     {
                         id: 3,
-                        title: 'UI Design',
+                        title: 'Thinking Beyond Predictions in Healthcare',
                         img: Image6,
+                        tags: 'Machine Learning / AI',
                     },
                     {
                         id: 4,
-                        title: 'Kabul Mobile App UI',
+                        title: 'Trajectory based adherence prediction',
                         img: Image3,
+                        tags: 'Machine Learning / AI',
                     },
                 ],
             },
