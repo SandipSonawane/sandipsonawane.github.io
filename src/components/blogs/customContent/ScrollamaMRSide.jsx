@@ -107,7 +107,7 @@ const ScrollamaMRSide = ({ messages, default_svg, scrolly_events }) => {
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-evr-400 border-2 border-solid border-gray-400 bg-white rounded-md ">
+                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-black border-2 border-solid border-gray-400 bg-white rounded-md ">
                                     {messages[i]}
                                 </p>
                             </div>

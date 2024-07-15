@@ -97,7 +97,7 @@ const ScrollamaOverlay = ({ messages, default_svg, scrolly_events }) => {
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className={`sm:w-[50%] mx-auto text-center bg-white p-4 text-md border-2 rounded-md border-gray-400 text-evr-400 ${i === activeIndex ? '' : ''}`}>
+                                <p className={`sm:w-[50%] mx-auto text-center bg-white p-4 text-md border-2 rounded-md border-gray-400 text-black ${i === activeIndex ? '' : ''}`}>
                                     {messages[i]}
                                 </p>
                             </div>
