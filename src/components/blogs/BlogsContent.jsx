@@ -38,7 +38,7 @@ const BlogsContent = ({ blog }) => {
 
   return (
     <>
-      <div className="block sm:flex gap-0 sm:gap-10 mt-12 sm:ml-10">
+      <div className="block sm:flex gap-0 sm:gap-10 mt-12 md:ml-10">
         <div className="w-full sm:w-1/5 text-left ml-0">
           <div className="mb-7 hidden sm:block sticky top-10">
             <p className="font-general-regular text-black text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
@@ -77,7 +77,7 @@ const BlogsContent = ({ blog }) => {
           </div>
         </div>
 
-        <div className="w-full sm:w-2/3 text-left mt-10 sm:mt-0 mx-10 px-10">
+        <div className="w-full sm:w-2/3 text-left mt-10 sm:mt-0 md:mx-10 px-4">
           {blog.details.map((details) => {
             return (
               <div key={details.id} className="relative">

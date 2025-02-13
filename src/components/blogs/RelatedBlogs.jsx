@@ -1,6 +1,5 @@
-import React from 'react'
-import { Link } from 'react-router-dom';
-
+import React from "react";
+import { Link } from "react-router-dom";
 
 const RelatedBlogs = ({ relatedBlogs }) => {
   return (
@@ -10,12 +9,11 @@ const RelatedBlogs = ({ relatedBlogs }) => {
           {relatedBlogs.title}
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-10">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 ">
           {relatedBlogs.Blogs.map((blg) => {
             return (
-
               <Link to={`/blogs/${blg.id}`} aria-label="Single Project">
-                <div className="rounded-xl shadow-lg hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-secondary-light dark:bg-ternary-dark">
+                <div className="rounded-xl shadow-lg hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-secondary-light dark:bg-ternary-dark mx-2">
                   <div>
                     <img
                       src={blg.img}
@@ -38,7 +36,7 @@ const RelatedBlogs = ({ relatedBlogs }) => {
         </div>
       </div>
     </>
-  )
-}
+  );
+};
 
-export default RelatedBlogs
+export default RelatedBlogs;
