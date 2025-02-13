@@ -63,7 +63,7 @@ const Navbar = () => {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth="2"
-                        d="M4 8h16M4 16h16"
+                        d="M4 5h16M4 12h16M4 19h16"
                       />
                     </svg>
                   )}
