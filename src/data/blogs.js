@@ -357,6 +357,7 @@ export const blogs = {
                     }
                     ]
                 },
+
                 {
                     "heading": "Data Preprocessing",
                     "details": "In this article, I am going to talk about some of the improvements in React Hooks. React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."
@@ -506,6 +507,108 @@ export const blogs = {
                         "code": "import React, { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount(count + 1)}>Increment</button>\n    </div>\n  );\n};"
                     }]
                 },
+                {
+                    "heading": "Conclusion",
+                    "details": "In this article, I have discussed how AWS Lambda is a serverless computing service provided by Amazon as a part of the Amazon Web Services. It is a compute service that lets you run code without provisioning or managing servers. AWS Lambda is a great way to simplify your code and make it more readable."
+                },
+            ],
+
+            RelatedBlogs: {
+                title: 'Related Blogs',
+                Blogs: [
+                    {
+                        id: 1,
+                        title: 'React Native vs Flutter',
+                        img: Image4,
+                        tags: 'UI / Frontend',
+                    },
+                    {
+                        id: 2,
+                        title: 'AWS lambda and its features',
+                        img: Image5,
+                        tags: 'Cloud',
+                    },
+                    {
+                        id: 3,
+                        title: 'Thinking Beyond Predictions in Healthcare',
+                        img: Image6,
+                        tags: 'Machine Learning / AI',
+                    },
+                    {
+                        id: 4,
+                        title: 'Trajectory based adherence prediction',
+                        img: Image3,
+                        tags: 'Machine Learning / AI',
+                    },
+                ],
+            },
+        },
+        {
+            "id": "6",
+            "Image": Image7,
+            "blogHeader": [
+                {
+                    "title": "Attention Mechanism in Large Language Models",
+                    // "subtitle": "A new deep learning based approach which is something new and innovative!",
+                    "publishDate": "July 15, 2024",
+                    "tags": "Machine Learning / AI",
+                }
+            ],
+            "details": [
+                {
+                    "heading": "Introduction",
+                    "details": "Attention mechanism is a key component of large language models.The self-attention mechanism in transformers enables models to concentrate on significant segments of the input data, akin to the human ability to focus on specific elements within a conversation or visual scene. In this article, I am going to explain how attention mechanism works and why it is important in large language models."
+                },
+                {
+                    "heading": "Word Embeddings",
+                    "details": `Word embeddings are a fundamental component of large language models (LLMs). They are continuous vector representations of words or tokens that capture their semantic meanings in a high-dimensional space.
+
+                    Each word in the vocabulary is mapped to a unique vector in a high-dimensional space. These vectors are essentially lists of numbers that represent the word’s meaning in a way that the model can understand and process. 
+                    `
+                },
+                {
+                    "details": "Word embeddings capture relationships between words. For example, words with similar meanings (like “king” and “queen”) will have vectors that are close to each other in this high-dimensional space. This helps the model understand and generate text that is contextually relevant. During the training of an LLM, the model learns these embeddings by analyzing large amounts of text data. This process helps the model to understand the nuances of language, such as synonyms, analogies, and even some grammatical rules. In a natural language, same words can have different meanings based on a context. Simple word embeddings fail to take care of such nuance, and hence, we need attention mechanism."
+                },
+                {
+                    "details": "There are two types of attention mechanisms: self-attention and multi-headed attention. Let's discuss them in detail."
+                },
+                {
+                    "heading": "Self Attention",
+                    "details": "Attention mechanism is important in large language models because it allows the model to focus on specific parts of the input sequence when generating the output. This helps the model generate more accurate and coherent outputs. Attention mechanism is also important for tasks like machine translation, where the model needs to focus on specific parts of the input sequence when generating the output sequence."
+                },
+                {
+                    "heading": "Query, Key, and Value",
+                    "details": "In self-attention mechanism, the input sequence is transformed into three vectors: query, key, and value. These concepts are analogous to retrival systems.",
+                    "customSection": [{
+                        "type": "bulleted_list",
+                        "bulleted_list": [
+                            {
+                                "bullet": "Query: ",
+                                "details": "The key vector is used to calculate the attention weights, which determine how much each word in the input sequence contributes to the output. When we search for a video on YouTube, the search query is the query vector."
+                            },
+                            {
+                                "bullet": "Key: ",
+                                "details": "The key vector is used to calculate the attention weights, which determine how much each word in the input sequence contributes to the output. When we search for a video on YouTube, the search query is the query vector."
+                            },
+                            {
+                                "bullet": "Value: ",
+                                "details": "The value vector is used to generate the output sequence. When we search for a video on YouTube, the search results are the value vector."
+                            }
+
+                           
+                        ]
+                    }],
+                },
+                {
+                    "details": "These vectors are then used to calculate the attention weights, which determine how much each word in the input sequence contributes to the output. The attention weights are then used to generate the output sequence."
+                },
+                {
+
+                },
+                {
+                    "heading": "Conclusion",
+                    "details": "In this article, I have explained what attention mechanism is and how it works in large language models. Attention mechanism is a key component of large language models like GPT-3 and BERT, and it allows the model to focus on specific parts of the input sequence when generating the output. Attention mechanism is important for tasks like machine translation, where the model needs to focus on specific parts of the input sequence when generating the output sequence."
+                }
             ],
 
             RelatedBlogs: {

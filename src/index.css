@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 body {
-  background-color: #f3f4f6;
-  @apply text-evr-500;
+  background-color: #f9fafb;
+  @apply text-black;
 }
 
 .image-normal {

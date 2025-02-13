@@ -54,6 +54,16 @@ const CustomContentHandler = ({ details }) => {
             </ol>
           )}
 
+          {customSection.type === 'bulleted_list' && (
+            <ul className="list-disc pl-4 mb-4 text-black font-general-regular text-md text-ternary-dark dark:text-ternary-light ml-8">
+              {customSection.bulleted_list.map((item, index) => (
+                <li key={index}>
+                  <strong>{item.bullet}</strong> {item.details}
+                </li>
+              ))}
+            </ul>
+          )}
+
           {customSection.type === 'scrolly' && customSection.position === 'left' && (
             <ScrollamaMLSide messages={customSection.messages} default_svg={customSection.default_svg} scrolly_events={customSection.scrolly_events} />
           )}

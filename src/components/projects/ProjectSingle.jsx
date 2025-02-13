@@ -13,7 +13,7 @@ const ProjectSingle = ({ title, category, image, id }) => {
 			}}
 		>
 			<Link to={`/blogs/${id}`} aria-label="Single Project" onClick={() => window.scrollTo(0, 0)}>
-				<div className="rounded-xl shadow-md hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-gray-50 bg-secondary-light dark:bg-ternary-dark">
+				<div className="rounded-xl shadow-md hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-white bg-secondary-light dark:bg-ternary-dark">
 					<div>
 						<img
 							src={image}
@@ -22,10 +22,10 @@ const ProjectSingle = ({ title, category, image, id }) => {
 						/>
 					</div>
 					<div className="text-center px-4 py-6">
-						<p className="font-general-medium text-lg md:text-xl text-ternary-dark dark:text-ternary-light mb-2">
+						<p className="font-general-medium text-lg md:text-lg text-ternary-dark dark:text-ternary-light mb-2">
 							{title}
 						</p>
-						<span className="text-lg text-ternary-dark dark:text-ternary-light">
+						<span className="text-md text-ternary-dark dark:text-ternary-light">
 							{category}
 						</span>
 					</div>
@@ -36,3 +36,5 @@ const ProjectSingle = ({ title, category, image, id }) => {
 };
 
 export default ProjectSingle;
+
+
