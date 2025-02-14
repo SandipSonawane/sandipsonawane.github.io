@@ -30,7 +30,7 @@ const Blog = () => {
             <BlogsHeader header={blog.blogHeader} />
             <BlogsContent blog={blog} />
             <RelatedBlogs relatedBlogs={blog.RelatedBlogs} />
-
+            
         </motion.div>
     );
 };

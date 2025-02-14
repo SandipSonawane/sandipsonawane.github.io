@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import myLogo from '../assets/img/logo_Sandip.png';
-import { NavLink } from 'react-router-dom';
+import React, { useState } from "react";
+import myLogo from "../assets/img/logo_Sandip.png";
+import { NavLink } from "react-router-dom";
 
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -23,7 +23,7 @@ const Navbar = () => {
                   alt="Logo"
                 />
                 <span className="hidden md:block text-black text-2xl font-bold ml-2">
-                  Sandip | TechTalks
+                  Sandip | TechScribe
                 </span>
               </NavLink>
               {/* Hamburger menu for mobile */}
@@ -33,7 +33,9 @@ const Navbar = () => {
                   className="inline-flex items-center justify-center p-2 rounded-md text-black hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white border border-gray-400"
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 >
-                  <span className="sr-only">{mobileMenuOpen ? 'Close main menu' : 'Open main menu'}</span>
+                  <span className="sr-only">
+                    {mobileMenuOpen ? "Close main menu" : "Open main menu"}
+                  </span>
                   {mobileMenuOpen ? (
                     <svg
                       className="block h-6 w-6"
@@ -90,16 +92,32 @@ const Navbar = () => {
         {/* Mobile nav links */}
         {mobileMenuOpen && (
           <div className="md:hidden flex flex-col gap-2 px-2 pt-2 pb-3">
-            <NavLink to="/" className={linkClass} onClick={() => setMobileMenuOpen(false)}>
+            <NavLink
+              to="/"
+              className={linkClass}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Home
             </NavLink>
-            <NavLink to="/blogs" className={linkClass} onClick={() => setMobileMenuOpen(false)}>
+            <NavLink
+              to="/blogs"
+              className={linkClass}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Blogs
             </NavLink>
-            <NavLink to="/add-job" className={linkClass} onClick={() => setMobileMenuOpen(false)}>
+            <NavLink
+              to="/add-job"
+              className={linkClass}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Contact
             </NavLink>
-            <NavLink to="/add-job-2" className={linkClass} onClick={() => setMobileMenuOpen(false)}>
+            <NavLink
+              to="/add-job-2"
+              className={linkClass}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               About Me
             </NavLink>
           </div>

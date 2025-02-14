@@ -119,6 +119,7 @@ const BlogsContent = ({ blog }) => {
           })}
         </div>
       </div>
+
     </>
   );
 };
