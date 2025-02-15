@@ -13,8 +13,6 @@ const Blog = () => {
   const blog = blogs.find((b) => String(b.id) === id);
   const contentRef = useRef(null);
 
-  console.log(blog);
-
   if (!blog) return <p>Blog not found</p>;
   
   return (

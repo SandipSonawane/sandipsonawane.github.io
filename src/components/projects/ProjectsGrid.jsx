@@ -18,8 +18,8 @@ const ProjectsGrid = ({ location = "blogs" }) => {
   let Blogs;
   if (location !== "blogs") {
     projects.sort((a, b) => {
-      const dateA = new Date(a.blogHeader[0].publishDate);
-      const dateB = new Date(b.blogHeader[0].publishDate);
+      const dateA = new Date(a.meta.publishDate);
+      const dateB = new Date(b.meta.publishDate);
       return dateB - dateA;
     });
     Blogs = projects.slice(0, 4); // Assuming `projects` can be reassigned
@@ -28,7 +28,7 @@ const ProjectsGrid = ({ location = "blogs" }) => {
   }
 
   // console.log(Blogs.length);
-
+  console.log(selectProjectsByCategory[0].meta.image);
   return (
     <section className="py-5 sm:py-10 mt-5 sm:mt-10">
       <div className="text-center">
@@ -104,30 +104,30 @@ const ProjectsGrid = ({ location = "blogs" }) => {
         {selectProject
           ? selectProjectsByCategory.map((project) => (
               <ProjectSingle
-                title={project.blogHeader[0].title}
-                category={project.blogHeader[0].tags}
-                image={project.Image}
-                id={project.id}
-                key={project.id}
+                title={project.meta.title}
+                category={project.meta.tags}
+                image={project.meta.image}
+                id={project.meta.id}
+                key={project.meta.id}
               />
             ))
           : searchProject
           ? searchProjectsByTitle.map((project) => (
               <ProjectSingle
-                title={project.blogHeader[0].title}
-                category={project.blogHeader[0].tags}
-                image={project.Image}
-                id={project.id}
-                key={project.id}
+                title={project.meta.title}
+                category={project.meta.tags}
+                image={project.meta.image}
+                id={project.meta.id}
+                key={project.meta.id}
               />
             ))
           : Blogs.map((project) => (
               <ProjectSingle
-                title={project.blogHeader[0].title}
-                category={project.blogHeader[0].tags}
-                image={project.Image}
-                id={project.id}
-                key={project.id}
+                title={project.meta.title}
+                category={project.meta.tags}
+                image={project.meta.image}
+                id={project.meta.id}
+                key={project.meta.id}
               />
             ))}
       </div>

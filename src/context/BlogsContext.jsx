@@ -1,9 +1,10 @@
 import { useState, createContext } from 'react';
-import { blogs } from '../data/blogs.js'; // Use blogs instead of projectsData
+// import { blogs } from '../data/blogs.js';
+import blogs from "../blogs";
 
 // since blogs.blogs is an array of objects, extract the array of objects
-const blogsData = blogs.blogs;
-console.log(blogsData);
+// const blogsData = blogs.blogs;
+const blogsData = blogs;
 
 // Create blogs context
 export const BlogsContext = createContext();
@@ -16,7 +17,7 @@ export const BlogsProvider = (props) => {
 
     // Search blogs by blog title
     const searchBlogsByTitle = blogsData.filter((item) => {
-        const result = item.blogHeader[0].title // Adjusted to access title within blogHeader
+        const result = item.meta.title // Adjusted to access title within blogHeader
             .toLowerCase()
             .includes(searchBlog.toLowerCase())
             ? item

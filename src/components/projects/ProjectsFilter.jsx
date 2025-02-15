@@ -1,4 +1,6 @@
-import {blogs} from '../../data/blogs.js';
+// import {blogs} from '../../data/blogs.js';
+import blogs from "../../blogs";
+//
 
 // const selectOptions = [
 // 	'UI / Frontend',
@@ -6,16 +8,17 @@ import {blogs} from '../../data/blogs.js';
 // 	'Machine Learning / AI',
 // ];
 
-const blogsData = blogs.blogs;
-const selectOptions = [...new Set(blogsData.flatMap(blog => blog.blogHeader[0].tags))];
+// const blogsData = blogs.blogs;
+const blogsData = blogs;
+const selectOptions = [...new Set(blogsData.flatMap((blog) => blog.meta.tags))];
 
 const ProjectsFilter = ({ setSelectProject }) => {
-	return (
-		<select
-			onChange={(e) => {
-				setSelectProject(e.target.value);
-			}}
-			className="font-general-medium 
+  return (
+    <select
+      onChange={(e) => {
+        setSelectProject(e.target.value);
+      }}
+      className="font-general-medium 
                 px-4
                 sm:px-6
                 py-2
@@ -30,18 +33,18 @@ const ProjectsFilter = ({ setSelectProject }) => {
                 text-primary-dark
                 dark:text-ternary-light
             "
-		>
-			<option value={setSelectProject} className="text-sm sm:text-md">
-				All Blogs
-			</option>
+    >
+      <option value={setSelectProject} className="text-sm sm:text-md">
+        All Blogs
+      </option>
 
-			{selectOptions.map((option) => (
-				<option className="text-normal sm:text-md" key={option}>
-					{option}
-				</option>
-			))}
-		</select>
-	);
+      {selectOptions.map((option) => (
+        <option className="text-normal sm:text-md" key={option}>
+          {option}
+        </option>
+      ))}
+    </select>
+  );
 };
 
 export default ProjectsFilter;
