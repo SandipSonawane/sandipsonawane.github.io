@@ -458,7 +458,7 @@ export const blogs = {
           details:
             "These vectors are then used to calculate the attention weights, which determine how much each word in the input sequence contributes to the output. The attention weights are then used to generate the output sequence.",
         },
-        {},
+        
         {
           heading: "Conclusion",
           details:

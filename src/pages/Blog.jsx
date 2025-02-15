@@ -1,38 +1,40 @@
-import { useParams } from 'react-router-dom';
-import { FiClock, FiTag } from 'react-icons/fi';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import React, { useRef } from "react";
+import { useParams } from "react-router-dom";
+import blogs from "../blogs";
+import { MDXProvider } from "@mdx-js/react";
+import BlogsHeader from "../components/blogs/BlogsHeader";
+import RelatedBlogs from "../components/blogs/RelatedBlogs";
+import BlogsContent from "../components/blogs/BlogsContent";
 
-import { blogs } from '../data/blogs.js';
-import React, { useState, useEffect, useRef } from 'react';
-import BlogsHeader from '../components/blogs/BlogsHeader';
-import BlogsContent from '../components/blogs/BlogsContent';
-import RelatedBlogs from '../components/blogs/RelatedBlogs';
+
 
 const Blog = () => {
-    const { id } = useParams();
-    const blog = blogs.blogs.find((blog) => blog.id === id);
+  const { id } = useParams();
+  const blog = blogs.find((b) => String(b.id) === id);
+  const contentRef = useRef(null);
 
+  console.log(blog);
 
-    return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, delay: 1 }}
-            transition={{
-                ease: 'easeInOut',
-                duration: 0.6,
-                delay: 0.15,
-            }}
-            className="container mx-auto mt-5 sm:mt-10"
+  if (!blog) return <p>Blog not found</p>;
+  
+  return (
+    <div className="container mx-auto mt-5 sm:mt-10">
+      <BlogsHeader header={blog.meta} />
+
+      <div className="block sm:flex gap-0 sm:gap-10 mt-12 md:ml-10">
+        <BlogsContent contentRef={contentRef} />
+        <div
+          className="w-full sm:w-2/3 text-left mt-10 sm:mt-0 md:mx-10 px-4 mdx-content"
+          ref={contentRef}
         >
-
-
-            <BlogsHeader header={blog.blogHeader} />
-            <BlogsContent blog={blog} />
-            <RelatedBlogs relatedBlogs={blog.RelatedBlogs} />
-            
-        </motion.div>
-    );
+          <MDXProvider>
+            <blog.Component />
+          </MDXProvider>
+        </div>
+      </div>
+      {/* <RelatedBlogs relatedBlogs={blog.meta.relatedBlogs} /> */}
+    </div>
+  );
 };
 
 export default Blog;

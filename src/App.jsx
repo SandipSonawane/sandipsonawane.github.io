@@ -12,13 +12,12 @@
 
 //     <Route path='/' element={<MainLayout />}>
 //       <Route index element={<HomePage />} />
-      
+
 //       <Route path='/blogs' element={<Blogs />} />
 //       <Route path='/blogs/:id' element={<Blog />} />
 //       <Route path='*' element={<NotFoundPage />} />
 
 //     </Route>
-
 
 //   )
 // );
@@ -29,21 +28,26 @@
 
 // export default App;
 
-import { Route, createHashRouter, createRoutesFromElements, RouterProvider } from 'react-router-dom';
-import './App.css';
-import HomePage from './pages/HomePage';
-import MainLayout from './layouts/MainLayout';
-import Blogs from './pages/Blogs';
-import NotFoundPage from './pages/NotFoundPage';
-import Blog from './pages/Blog';
+import {
+  Route,
+  createHashRouter,
+  createRoutesFromElements,
+  RouterProvider,
+} from "react-router-dom";
+import "./App.css";
+import HomePage from "./pages/HomePage";
+import MainLayout from "./layouts/MainLayout";
+import Blogs from "./pages/Blogs";
+import NotFoundPage from "./pages/NotFoundPage";
+import Blog from "./pages/Blog";
 
 const router = createHashRouter(
   createRoutesFromElements(
-    <Route path='/' element={<MainLayout />}>
+    <Route path="/" element={<MainLayout />}>
       <Route index element={<HomePage />} />
-      <Route path='/blogs' element={<Blogs />} />
-      <Route path='/blogs/:id' element={<Blog />} />
-      <Route path='*' element={<NotFoundPage />} />
+      <Route path="/blogs" element={<Blogs />} />
+      <Route path="/blogs/:id" element={<Blog />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Route>
   )
 );
@@ -53,6 +57,3 @@ const App = () => {
 };
 
 export default App;
-
-
-
