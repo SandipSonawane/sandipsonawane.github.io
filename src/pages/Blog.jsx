@@ -6,15 +6,13 @@ import BlogsHeader from "../components/blogs/BlogsHeader";
 import RelatedBlogs from "../components/blogs/RelatedBlogs";
 import BlogsContent from "../components/blogs/BlogsContent";
 
-
-
 const Blog = () => {
   const { id } = useParams();
   const blog = blogs.find((b) => String(b.id) === id);
   const contentRef = useRef(null);
 
   if (!blog) return <p>Blog not found</p>;
-  
+
   return (
     <div className="container mx-auto mt-5 sm:mt-10">
       <BlogsHeader header={blog.meta} />
@@ -30,7 +28,7 @@ const Blog = () => {
           </MDXProvider>
         </div>
       </div>
-      {/* <RelatedBlogs relatedBlogs={blog.meta.relatedBlogs} /> */}
+      <RelatedBlogs relatedBlogs={blog.meta.RelatedBlogs} />
     </div>
   );
 };

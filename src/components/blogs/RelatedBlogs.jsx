@@ -2,6 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 const RelatedBlogs = ({ relatedBlogs }) => {
+  console.log(relatedBlogs);
+  
   return (
     <>
       <div className="mt-10 mb-10 md:mb-24 pt-10 sm:pt-14 sm:mt-20 border-t-2 border-primary-light dark:border-secondary-dark">

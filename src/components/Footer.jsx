@@ -1,24 +1,35 @@
-import React from 'react'
-import logo from '../assets/img/logo_Sandip.png'
+import React from "react";
+import logo from "../assets/img/logo_Sandip.png";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faLinkedin, faGithub } from "@fortawesome/free-brands-svg-icons";
 
 const Footer = () => {
-    return (
-        <>
-            <footer className="bg-evr-100 text-black">
-                <div className="container mx-auto py-20">
-                    <div className="flex flex-col items-center justify-center space-y-4">
-                        <img src={logo} alt="logo" className="w-20 rounded-full" />
-                        <p className="text-center">Follow me on</p>
-                        <div className="flex space-x-4">
-                            <a href="#" className="text-black">Facebook</a>
-                            <a href="#" className="text-black">Twitter</a>
-                            <a href="#" className="text-black">Instagram</a>
-                        </div>
-                    </div>
-                </div>
-            </footer>
-        </>
-    )
+  return (
+    <>
+      <footer className="bg-evr-100 text-black">
+        <div className="container mx-auto py-20">
+          <div className="flex flex-col items-center justify-center space-y-4">
+            <img src={logo} alt="logo" className="w-20 rounded-full" />
+            <p className="text-center">Follow me on</p>
+            <div className="flex space-x-4">
+              <a
+                href="https://www.linkedin.com/in/sandip-sonawane-32b759ba/"
+                className="text-black"
+              >
+                <FontAwesomeIcon icon={faLinkedin} size="lg" />
+              </a>
+              <a
+                href="https://github.com/SandipSonawane"
+                className="text-black"
+              >
+                <FontAwesomeIcon icon={faGithub} size="lg" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </>
+  );
 };
 
 export default Footer;

@@ -1,8 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-// image: "/images/post-image-01.png",
 
-import postImage01 from "../../images/post-image-01.png";
 
 const ProjectSingle = ({ title, category, image, id }) => {
 	console.log(image);

@@ -1,7 +1,6 @@
 import MdxHeadings from "../../components/blogs/customContent/MdxHeadings";
 import CustomContentHandler from "../../components/blogs/customContent/CustomContentHandler";
 import reactHooks from "./reactHooks.jpg";
-import postImage01 from "../../images/post-image-01.png";
 
 export const frontmatter = {
     id: "1",
@@ -10,6 +9,31 @@ export const frontmatter = {
     publishDate: "July 15, 2024",
     tags: "Machine Learning / AI",
     image: reactHooks,
+    RelatedBlogs: {
+        title: "Related Blogs",
+        Blogs: [
+            {
+                id: 1,
+                title: "React Native vs Flutter",
+                img: reactHooks,
+            },
+            {
+                id: 2,
+                title: "AWS lambda and its features",
+                img: reactHooks,
+            },
+            {
+                id: 3,
+                title: "Thinking Beyond Predictions in Healthcare",
+                img: reactHooks,
+            },
+            {
+                id: 4,
+                title: "Trajectory based adherence prediction",
+                img: reactHooks,
+            },
+        ],
+    },
 };
 
 <MdxHeadings text="Introduction" />
