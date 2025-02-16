@@ -28,7 +28,9 @@ const Blog = () => {
           </MDXProvider>
         </div>
       </div>
-      <RelatedBlogs relatedBlogs={blog.meta.RelatedBlogs} />
+      {blog.meta.RelatedBlogs && (
+        <RelatedBlogs relatedBlogs={blog.meta.RelatedBlogs} />
+      )}
     </div>
   );
 };

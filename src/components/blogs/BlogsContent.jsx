@@ -1,10 +1,10 @@
-import React, { useState, useLayoutEffect } from "react";
+import React, { useState, useLayoutEffect, useEffect } from "react";
 
 const BlogsContent = ({ contentRef }) => {
   const [headings, setHeadings] = useState([]);
   const [activeId, setActiveId] = useState(null);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     function initHeadings() {
       const container = contentRef.current;
       if (!container) {

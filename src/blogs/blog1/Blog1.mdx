@@ -4,112 +4,63 @@ import LatexRender from "../../components/blogs/customContent/LatexRender";
 import Quote from "../../components/blogs/customContent/Quote";
 import CodeBlock from "../../components/blogs/customContent/CodeBlock";
 import BulletedList from "../../components/blogs/customContent/BulletedList";
+import NumberedList from "../../components/blogs/customContent/NumberedList";
+import Image from "../../components/blogs/customContent/Image";
 
-import reactHooks from "./reactHooks.jpg";
-
+import postImage from "./developer.svg";
+import wordleImg from "./wordle.png";
 
 export const frontmatter = {
     id: "1",
-    title: "Attention Mechanism in Large Language Models",
+    title: "Understanding LLM Architecture",
     subtitle: "Deep dive into attention mechanism.",
-    publishDate: "July 15, 2024",
+    publishDate: "Feb 16, 2025",
     tags: "Machine Learning / AI",
-    image: reactHooks,
-    RelatedBlogs: {
-        title: "Related Blogs",
-        Blogs: [
-            {
-                id: 1,
-                title: "React Native vs Flutter",
-                img: reactHooks,
-            },
-            {
-                id: 2,
-                title: "AWS lambda and its features",
-                img: reactHooks,
-            },
-            {
-                id: 3,
-                title: "Thinking Beyond Predictions in Healthcare",
-                img: reactHooks,
-            },
-            {
-                id: 4,
-                title: "Trajectory based adherence prediction",
-                img: reactHooks,
-            },
-        ],
-    },
+    image: postImage
 };
 
-<MdxHeadings text="Introduction" />
+<MdxHeadings text="Introduction" level = {4} />
+
+LLMs are revolutionizing AI, propelling advancements across industries. Their capacity to comprehend, produce, and engage with human language fosters innovation, establishing them as vital in contemporary technology. The swift expansion and integration of LLMs highlight their significance and prospective influence. Understanding the architecture of LLMs is crucial to grasp their functionality and potential applications.
 
 
-<LatexRender latex="\sqrt{a^2 + b^2}" />
+<MdxHeadings text="How LLMs Work?" level = {4}/>
+
+The large language models (LLMs) consist of two phases: training and application. 
 
 
-Attention mechanism is a key component of large language models.The self-attention mechanism in transformers enables models to concentrate on significant segments of the input data, akin to the human ability to focus on specific elements within a conversation or visual scene. In this article, I am going to explain how attention mechanism works and why it is important in large language models.
+<MdxHeadings text="1. Training Phase" level = {5}/>
 
-<br />
-
-<MdxHeadings text="Word Embeddings" />
-
-Word embeddings are a fundamental component of large language models (LLMs). They are continuous vector representations of words or tokens that capture their semantic meanings in a high-dimensional space. Each word in the vocabulary is mapped to a unique vector in a high-dimensional space. These vectors are essentially lists of numbers that represent the word’s meaning in a way that the model can understand and process.
-
-<br />
-Word embeddings capture relationships between words. For example, words with similar meanings (like “king” and “queen”) will have vectors that are close to each other in this high-dimensional space. This helps the model understand and generate text that is contextually relevant. During the training of an LLM, the model learns these embeddings by analyzing large amounts of text data. This process helps the model to understand the nuances of language, such as synonyms, analogies, and even some grammatical rules. In a natural language, same words can have different meanings based on a context. Simple word embeddings fail to take care of such nuance, and hence, we need attention mechanism.
-
-<br />
-
-There are two types of attention mechanisms: self-attention and multi-headed attention. Let's discuss them in detail.
-
-<MdxHeadings text="Self Attention" />
-
-Attention mechanism is important in large language models because it allows the model to focus on specific parts of the input sequence when generating the output. This helps the model generate more accurate and coherent outputs. Attention mechanism is also important for tasks like machine translation, where the model needs to focus on specific parts of the input sequence when generating the output sequence.
-
-<img src={reactHooks} alt="React Hooks" />
-An image showing different types of React Hooks
-
-<MdxHeadings text="Query, Key, and Value" />
-
-In self-attention mechanism, the input sequence is transformed into three vectors: query, key, and value. These concepts are analogous to retrival systems.
+LLMs undergo a training process that includes:
 
 
-<BulletedList listItems={[
-  {
-    bullet: "Query: ",
-    details:
-      "The key vector is used to calculate the attention weights, which determine how much each word in the input sequence contributes to the output. When we search for a video on YouTube, the search query is the query vector.",
-  },
-  {
-    bullet: "Key: ",
-    details:
-      "The key vector is used to calculate the attention weights, which determine how much each word in the input sequence contributes to the output. When we search for a video on YouTube, the search query is the query vector.",
-  },
-  {
-    bullet: "Value: ",
-    details:
-      "The value vector is used to generate the output sequence. When we search for a video on YouTube, the search results are the value vector.",
-  }
+<NumberedList listItems={[
+    ["Data Collection", "Gathering extensive text data from diverse sources like books, articles, and websites."],
+    ["Preprocessing", "Cleaning and converting the text into a trainable format through tokenization (splitting text into tokens."],
+    ["Model Architecture", "Selecting a neural network architecture, often a transformer, optimized for sequential data processing."],
+    ["Training", "The model learns by predicting the next word in a sequence, adjusting its predictions to match the actual text using backpropagation and optimization techniques."],
+    ["Fine-Tuning", "Refining the pre-trained model on specific datasets to enhance performance on targeted tasks."],
 ]} />
 
-<Quote text="React Hooks are a new addition in React 16.8 that lets you use state and other React features without writing a class."/>
+<MdxHeadings text="2. Application Phase" level = {5}/>
+
+LLMs are applied through these steps:
+
+<NumberedList listItems={[
+    ["Input", "Receiving a text prompt as input."],
+    ["Inference", "Generating a continuation of the text based on learned patterns, utilizing latent space."],
+    ["Output", "Providing the generated text as the output, thus completing the user's prompt."],
+]} />
+
+<MdxHeadings text="Understanding LLM Architecture?" level = {4}/>
+
+LLMs function by predicting the next logical element in a sequence, akin to completing a Wordle puzzle where each piece of information enhances subsequent predictions. Prompts provide the context, guiding the model to establish a statistical framework for predicting subsequent elements and generating the desired output.
+
+{/* <img src={wordleImg} alt="Wordle" className="my-2 justify-center mx-auto h-[10%]" /> */}
+
+<Image image={wordleImg} alt="New York Times- Wordle" />
 
 
 
-<CustomContentHandler 
-details = {
-    {
-        customSection: [
-            {
-              type: "code",
-              language: "python",
-              code: `for i in range(10):\n    print(i) \nprint('Hello World') \nprint('Goodbye World')`,
-            },
-          ]
-    }
-}
 
-
-/>
-
+<hr className="my-12" />

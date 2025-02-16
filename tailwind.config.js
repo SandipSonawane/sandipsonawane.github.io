@@ -11,7 +11,7 @@ export default {
         sans: ['Roboto', 'sans-serif'],
       },
       colors: {
-        'evr': {
+        'myc': {
           100: '#edebe7',
           200: '#3effc0',
           300: '#008f83',
