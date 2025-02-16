@@ -64,7 +64,7 @@ const BlogsContent = ({ contentRef }) => {
         </p>
         {headings.map((heading) => (
           <div key={heading.id}>
-            <hr className="w-[70%] ml-0 border-gray-300" />
+            <hr className="w-[85%] ml-0 border-gray-300" />
             <h3
               className={`font-general-regular text-black text-md text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${
                 activeId === heading.id ? "font-bold underline text-black" : ""

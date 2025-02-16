@@ -5,10 +5,11 @@ import Quote from "../../components/blogs/customContent/Quote";
 import CodeBlock from "../../components/blogs/customContent/CodeBlock";
 import BulletedList from "../../components/blogs/customContent/BulletedList";
 import NumberedList from "../../components/blogs/customContent/NumberedList";
-import Image from "../../components/blogs/customContent/Image";
+import ImageCenter from "../../components/blogs/customContent/ImageCenter";
 
-import postImage from "./developer.svg";
+import postImage from "./TitleImage.jpeg";
 import wordleImg from "./wordle.png";
+import latentSpaceImg from "./latentSpace.png";
 
 export const frontmatter = {
     id: "1",
@@ -22,7 +23,6 @@ export const frontmatter = {
 <MdxHeadings text="Introduction" level = {4} />
 
 LLMs are revolutionizing AI, propelling advancements across industries. Their capacity to comprehend, produce, and engage with human language fosters innovation, establishing them as vital in contemporary technology. The swift expansion and integration of LLMs highlight their significance and prospective influence. Understanding the architecture of LLMs is crucial to grasp their functionality and potential applications.
-
 
 <MdxHeadings text="How LLMs Work?" level = {4}/>
 
@@ -52,15 +52,56 @@ LLMs are applied through these steps:
     ["Output", "Providing the generated text as the output, thus completing the user's prompt."],
 ]} />
 
-<MdxHeadings text="Understanding LLM Architecture?" level = {4}/>
+<MdxHeadings text="LLMs: Predicting the Next Word" level = {4}/>
 
 LLMs function by predicting the next logical element in a sequence, akin to completing a Wordle puzzle where each piece of information enhances subsequent predictions. Prompts provide the context, guiding the model to establish a statistical framework for predicting subsequent elements and generating the desired output.
 
-{/* <img src={wordleImg} alt="Wordle" className="my-2 justify-center mx-auto h-[10%]" /> */}
 
-<Image image={wordleImg} alt="New York Times- Wordle" />
+<ImageCenter image={wordleImg} alt="New York Times- Wordle" />
+
+The Wordle game exemplifies the predictive nature of LLMs. Players deduce the hidden word by guessing and receiving feedback on the correctness of their predictions. Similarly, LLMs predict the next word in a sequence based on the preceding context, refining their predictions with each input. This iterative process enables LLMs to generate coherent and contextually relevant text, mirroring human language comprehension.
+
+<MdxHeadings text="Transformers" level = {4}/>
+Transformers are a special kind of neural network that came about in 2017. They were created to overcome the shortcomings of older neural networks, especially when dealing with long sequences of information and doing things in parallel. Unlike regular neural networks, which give a predictable output for a given input, transformers add an element of probability to their outputs.
+
+<br/>
+ With transformers, the goal is usually to guess the next logical piece in a sequence – kind of like playing Wordle! When generating words, the transformer produces a list of probabilities for each word in its vocabulary, representing how likely each word is to be the next one. The word with the highest probability is typically chosen. However, to add some creativity or variability, we can adjust the "temperature," which influences the randomness of the selection. 
+
+<BulletedList listItems={[
+    [ "high temperature",
+        "If the temperature is high, the model will be more likely to choose less probable words, leading to more creative outputs."
+        ],
+    [
+        "low temperature",
+        "If the temperature is low, the model will stick to the most probable words, resulting in more predictable outputs."
+        ]
+    ]} />
+This temperature adjustment allows us to control the balance between creativity and predictability in the model's outputs.
 
 
+<MdxHeadings text="Embedding" level = {4}/>
+
+Embedding is a crucial concept in transformers. It involves converting words into vectors that the model can understand. These vectors are representations of the words in a high-dimensional space, where similar words are closer together. This proximity allows the model to understand the relationships between words and generate contextually relevant text.
+
+<br/>
+At its core, an embedding is a dense vector of real numbers in a high-dimensional space. Words with similar meanings have similar embeddings, which helps the model understand the context of the text. For example, the words "king" and "queen" would have embeddings that are close together, reflecting their similar meanings. These embeddings not only capture the meaning of words but also the relationships between them. This relationship allows the model to generate text that is not only contextually relevant but also grammatically correct.
 
 
-<hr className="my-12" />
+<MdxHeadings text="Latent Space" level = {4}/>
+
+Latent space is a critical component of LLMs. It is also referred as **embedding space**. During training, the latent space condenses input data into a high-dimensional space. The latent space is where the model learns to understand the nuances of language and generate text that mirrors human language comprehension. It is also a key component of autoencoders. An **autoencoder** is a type of neural network that learns to compress and decompress data, with the latent space serving as the compressed representation of the input data.
+
+<ImageCenter image={latentSpaceImg} alt="" referenceLink="https://www.i2tutorials.com/explain-the-terms-latent-space-representation/" referenceTitle="i2Tutorials" />
+
+As shown in the diagram, the key components shown are encoder, latent space, and decoder. Each of them are explained below:
+
+<BulletedList listItems={[
+    [ "Encoder", "Compresses the input image into a compressed latent embedding space. It is trained to retain important features while discarding irrelevant ones."],
+    [ "Latent Space", "A compressed representation of the input data, containing only the most salient features."],
+    [ "Decoder", "Reconstructs the image from the latent space, using the compressed information to recreate the original input with minimal loss of information."],
+]} />
+
+It is possible to get N similar images from the latent space using nearest neighbors. The latent space is a high-dimensional space where similar images are close to each other. This allows the model to generate new images by sampling from the latent space. The latent space is a critical component of generative models like variational autoencoders (VAEs) and generative adversarial networks (GANs), which can generate new images, music, and text by sampling from the latent space.
+
+<br/>
+The high-dimensional latent space can be visualized in a lower-dimensional space using dimensionality reduction techniques like t-SNE (t-distributed stochastic neighbor embedding). This visualization helps us understand the relationships between different data points in the latent space and identify clusters of similar data points.
