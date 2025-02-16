@@ -2,8 +2,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 const RelatedBlogs = ({ relatedBlogs }) => {
-  console.log(relatedBlogs);
-  
   return (
     <>
       <div className="mt-10 mb-10 md:mb-24 pt-10 sm:pt-14 sm:mt-20 border-t-2 border-primary-light dark:border-secondary-dark">
@@ -12,29 +10,28 @@ const RelatedBlogs = ({ relatedBlogs }) => {
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 ">
-          {relatedBlogs.Blogs.map((blg) => {
-            return (
-              <Link to={`/blogs/${blg.id}`} aria-label="Single Project">
-                <div className="rounded-xl shadow-lg hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-secondary-light dark:bg-ternary-dark mx-2">
-                  <div>
-                    <img
-                      src={blg.img}
-                      className="rounded-t-xl border-none h-40 md:h-52 w-full object-cover"
-                      alt="Single Project"
-                    />
-                  </div>
-                  <div className="text-center px-4 py-6">
-                    <p className="font-general-medium text-lg md:text-xl text-ternary-dark dark:text-ternary-light mb-2">
-                      {blg.title}
-                    </p>
-                    {/* <span className="text-lg text-ternary-dark dark:text-ternary-light">
-                      {blg.tags}
-                    </span> */}
-                  </div>
+          {relatedBlogs.Blogs.map((blg) => (
+            <Link
+              to={`/blogs/${blg.id}`}
+              aria-label="Single Project"
+              key={blg.id} // Add the key prop here
+            >
+              <div className="rounded-xl shadow-lg hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-secondary-light dark:bg-ternary-dark mx-2">
+                <div>
+                  <img
+                    src={blg.img}
+                    className="rounded-t-xl border-none h-40 md:h-52 w-full object-cover"
+                    alt="Single Project"
+                  />
                 </div>
-              </Link>
-            );
-          })}
+                <div className="text-center px-4 py-6">
+                  <p className="font-general-medium text-lg md:text-xl text-ternary-dark dark:text-ternary-light mb-2">
+                    {blg.title}
+                  </p>
+                </div>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </>

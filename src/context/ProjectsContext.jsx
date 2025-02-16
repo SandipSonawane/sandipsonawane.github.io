@@ -9,7 +9,6 @@ export const ProjectsContext = createContext();
 
 // const projectsData = blogs.blogs;
 const projectsData = blogs;
-console.log(projectsData);
 
 // Create the projects context provider
 export const ProjectsProvider = (props) => {

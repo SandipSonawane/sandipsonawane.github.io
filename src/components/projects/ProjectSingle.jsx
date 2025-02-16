@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 
 
 const ProjectSingle = ({ title, category, image, id }) => {
-	console.log(image);
   return (
     <motion.div
       initial={{ opacity: 0 }}

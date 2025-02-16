@@ -30,7 +30,7 @@ const CustomContentHandler = ({ details }) => {
   return (
     <div className="relative">
       {details.customSection.map((customSection, index) => (
-        <>
+        <React.Fragment key={index}>
           {customSection.type === "infoCardsWithImages" && (
             <ImgInfoCards cardInfo={customSection.cardInfo} />
           )}
@@ -116,7 +116,7 @@ const CustomContentHandler = ({ details }) => {
               ]}
             />
           )}
-        </>
+        </React.Fragment>
       ))}
     </div>
   );

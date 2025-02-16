@@ -28,7 +28,6 @@ const ProjectsGrid = ({ location = "blogs" }) => {
   }
 
   // console.log(Blogs.length);
-  console.log(selectProjectsByCategory[0].meta.image);
   return (
     <section className="py-5 sm:py-10 mt-5 sm:mt-10">
       <div className="text-center">
