@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-
 const ProjectSingle = ({ title, category, image, id }) => {
   return (
     <motion.div
@@ -30,9 +29,10 @@ const ProjectSingle = ({ title, category, image, id }) => {
             <p className="font-general-medium text-lg md:text-lg text-ternary-dark dark:text-ternary-light mb-2">
               {title}
             </p>
-            <span className="text-md text-ternary-dark dark:text-ternary-light">
+            {/* <span className="text-md text-ternary-dark dark:text-ternary-light">
               {category}
-            </span>
+            </span> */}
+            <div className="badge badge-primary badge-outline">{category}</div>
           </div>
         </div>
       </Link>

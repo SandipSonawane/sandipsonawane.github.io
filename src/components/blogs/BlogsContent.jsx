@@ -58,14 +58,14 @@ const BlogsContent = ({ contentRef }) => {
 
   return (
     <div className="w-full sm:w-1/5 text-left ml-0">
-      <div className="mb-7 hidden sm:block sticky top-10">
-        <p className="font-general-regular text-black text-2xl font-semibold text-ternary-dark dark:text-ternary-light mb-2">
-          Content
+      <div className="mb-0 hidden sm:block sticky top-5">
+        <p className="font-general-regular text-black text-xl font-semibold text-ternary-dark dark:text-ternary-light mb-3">
+          Outline
         </p>
         {headings.map((heading) => (
           <div key={heading.id}>
             <hr className="w-[85%] ml-0 border-gray-300" />
-            <h3
+            {/* <h3
               className={`font-general-regular text-black text-md text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer ${
                 activeId === heading.id ? "font-bold underline text-black" : ""
               }`}
@@ -80,7 +80,58 @@ const BlogsContent = ({ contentRef }) => {
               }}
             >
               {heading.text}
-            </h3>
+            </h3> */}
+
+            {activeId === heading.id ? (
+              <blockquote className="w-[85%] mb-0 p-2 border-l-4 bg-gray-100 text-black border-black quote">
+                <p
+                  className={`font-normal text-black text-md text-ternary-dark dark:text-ternary-light ml-1 hover:cursor-pointer`}
+                  onClick={() => {
+                    const targetElement = document.getElementById(heading.id);
+                    if (targetElement) {
+                      targetElement.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    }
+                  }}
+                >
+                  {heading.text}
+                </p>
+              </blockquote>
+            ) : (
+              //   <h3
+              //     className={`font-general-regular text-black text-md text-ternary-dark dark:text-ternary-light m-2 hover:cursor-pointer`}
+              //     onClick={() => {
+              //       const targetElement = document.getElementById(heading.id);
+              //       if (targetElement) {
+              //         targetElement.scrollIntoView({
+              //           behavior: "smooth",
+              //           block: "start",
+              //         });
+              //       }
+              //     }}
+              //   >
+              //     {heading.text}
+              //   </h3>
+
+              <blockquote className="w-[85%] mb-0 p-2 border-l-4 bg-gray-50 text-black border-gray quote">
+                <p
+                  className={`font-normal text-black text-md text-ternary-dark dark:text-ternary-light ml-1 hover:cursor-pointer`}
+                  onClick={() => {
+                    const targetElement = document.getElementById(heading.id);
+                    if (targetElement) {
+                      targetElement.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    }
+                  }}
+                >
+                  {heading.text}
+                </p>
+              </blockquote>
+            )}
           </div>
         ))}
       </div>
