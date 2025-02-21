@@ -8,7 +8,9 @@ const Quote = ({ text, borderColor }) => {
       className={`mb-4 p-4 italic border-l-4 bg-gray-100 text-black ${borderC} quote`}
     >
       <p className="mb-2">{text}</p>
+      
     </blockquote>
+
   );
 };
 

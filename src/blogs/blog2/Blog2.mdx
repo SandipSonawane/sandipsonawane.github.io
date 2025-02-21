@@ -1,41 +1,96 @@
-import postImage from "./developer.svg";
+import MdxHeadings from "../../components/blogs/customContent/MdxHeadings";
+import CustomContentHandler from "../../components/blogs/customContent/CustomContentHandler";
+import LatexRender from "../../components/blogs/customContent/LatexRender";
+import Quote from "../../components/blogs/customContent/Quote";
+import CodeBlock from "../../components/blogs/customContent/CodeBlock";
+import BulletedList from "../../components/blogs/customContent/BulletedList";
+import NumberedList from "../../components/blogs/customContent/NumberedList";
+import ImageCenter from "../../components/blogs/customContent/ImageCenter";
+import Collapsible from "../../components/blogs/customContent/Collapsible";
+
+import postImage from "./TitleImage.jpeg";
 
 export const frontmatter = {
     id: "2",
-    title: "2 Attention Mechanism in LLMs",
-    subtitle: "Deep dive into attention mechanism.",
-    publishDate: "July 30, 2024",
+    title: "Enterprise Gen AI Strategy",
+    subtitle: "Impact of generative AI on enterprises, its current applications, and future predictions.",
+    publishDate: "Feb 21, 2025",
     tags: "Machine Learning / AI",
-    image: postImage,
-    RelatedBlogs: {
-        title: "Related Blogs",
-        Blogs: [
-            {
-                id: 1,
-                title: "React Native vs Flutter",
-                img: postImage,
-            },
-            {
-                id: 2,
-                title: "AWS lambda and its features",
-                img: postImage,
-            },
-            {
-                id: 3,
-                title: "Thinking Beyond Predictions in Healthcare",
-                img: postImage,
-            },
-            {
-                id: 4,
-                title: "Trajectory based adherence prediction",
-                img: postImage,
-            },
-        ],
-    },
+    image: postImage
 };
 
-# Introduction
+<MdxHeadings text="Introduction" level={4} />
 
-Attention mechanism is a key component...
+Generative AI is rapidly changing how we create, reason, and interact with technology. From generating text and images to demonstrating reasoning skills, generative AI's potential is vast. This blog post explores the impact of generative AI on enterprises, its current applications, and future predictions.
 
-// Add markdown and custom JSX as needed
+
+
+<MdxHeadings text="Generative AI and the Enterprise" level={4} />
+
+Enterprises are increasingly adopting generative AI, leading to significant changes in budgets and strategies. A study by Wang & Xu (2024) identified 16 key shifts, including skyrocketing AI budgets, reallocation of investments from traditional IT to AI, and a growing interest in open-source solutions for control and customization. While ROI is still being refined, companies are primarily customizing models through fine-tuning rather than building from scratch, with cloud services remaining influential in model purchasing decisions. Here are the 16 Essential Takeaways:
+
+<Collapsible title={"16 key Takeaways"} content={
+<NumberedList listItems={[
+  ["Generative AI budgets skyrocketing", "Companies are increasing their spending on generative AI initiatives. Leaders are shifting funds from existing budgets to AI-related software and IT."],
+  ["Reallocation of investments", "Traditional IT investments are being redirected towards AI projects, indicating a strategic shift in priorities."],
+  ["ROI is still an art and a science", "Measuring the return on investment (ROI) for generative AI remains challenging. It requires both creative approaches and rigorous analysis."],
+  ["Building internally", "Many companies are hesitant to rely solely on commercial AI platforms and prefer to develop their own internal solutions, driving up the demand for AI talent."],
+  ["A multi-model future", "The AI landscape is likely to involve a variety of models with distinct strengths rather than a single dominant model."],
+  ["Open source is booming", "Open-source AI technologies are gaining popularity, offering flexibility and community-driven innovation."],
+  ["Control and customization over cost", "Companies prioritize control and customization over merely choosing the cheapest open-source option."],
+  ["Desire for control", "Concerns about sensitive data and security drive the need for greater control over AI systems."],
+  ["Fine-tuning over building from scratch", "Customizing existing foundation models through fine-tuning is preferred over the riskier, resource-intensive process of building new models."],
+  ["Cloud influence", "Cloud platforms continue to play a significant role in purchasing and deploying AI models."],
+  ["Early-to-market features", "Being first to market with new AI-powered features remains a valued competitive edge."],
+  ["Convergence of model performance", "Many companies are achieving similar benchmark results, akin to the convergence seen with operating systems."],
+  ["Optimizing for optionality", "Enterprises seek flexible AI solutions that adapt to changing needs and explore different options."],
+  ["Building apps, for now", "For now, building proprietary AI-powered applications is favored over off-the-shelf solutions due to concerns about vendor lock-in, privacy, and IP."],
+  ["Internal vs. external use cases", "There is a higher comfort level with internal AI applications compared to external-facing ones."],
+  ["Projected spending", "Enterprises are projected to spend $5 billion on generative AI in 2024."]
+]} />
+
+}/>
+
+
+
+<MdxHeadings text="Real-World Impact: Klarna's Success Story" level={4} />
+
+Klarna, a financial services company, integrated AI agents into its customer service with remarkable results:
+
+<BulletedList listItems={[
+  ["Handles 2.3 million conversations", "Covers two-thirds of Klarna's customer service chats."],
+  ["Performs work of 700 full-time agents", "Efficiently manages customer inquiries."],
+  ["Maintains customer satisfaction", "Ratings are on par with those managed by human agents."],
+  ["Reduces repeat inquiries by 25%", "Higher accuracy cuts down on repeated contacts."],
+  ["Resolves issues in under 2 minutes", "A significant improvement over the previous average of 11 minutes."],
+  ["Operates 24/7 in 23 markets", "Communicates in over 35 languages."],
+  ["Generates an estimated $40 million profit", "Impactful results achieved in 2024."]
+]} />
+
+
+<MdxHeadings text="Caveats and Challenges" level={4} />
+
+Despite the rapid adoption and excitement surrounding generative AI, several significant caveats and challenges remain that enterprises must address:
+
+<BulletedList listItems={[
+  ["Return on Investment (ROI) Uncertainty", "While investments in generative AI are substantial, the ROI is still a major concern for many organizations. It's difficult to definitively quantify the benefits and attribute them directly to AI initiatives, making it challenging to justify the expenditures."],
+  ["User Disillusionment", "The initial excitement generated by impressive demos can often lead to user disillusionment when the actual product experience falls short. This can stem from unrealistic expectations, limitations in the technology, or difficulties in integrating AI into existing workflows."],
+  ["Retention and Engagement", "AI-first companies are lagging behind AI incumbents in user retention and engagement. AI incumbents (YouTube, Instagram, TikTok) outperform AI-first companies (ChatGPT, Runway) in one-month retention, DAU, and MAU, suggesting that sustaining long-term user engagement is a challenge."],
+  ["Infrastructure Uncertainty", "There is uncertainty as to who the winners will be when it comes to infrastructure."],
+  ["Low Precision", "Many companies are intolerant of low precision and cannot deploy unless the answers are accurate."]
+]} />
+
+<MdxHeadings text="The Unpredictable Ascent of AI and Emerging Trends" level={4} />
+
+Historically, the adoption of new technologies has often been swift and unpredictable. Just as with the rise of smartphone apps or earlier web platforms, it remains challenging to predict the definitive long-term winners in the generative AI space. The landscape is dynamic, with new players and innovations constantly emerging. However, one clear and undeniable thread remains: AI's influence on cutting costs, accelerating results, and fundamentally reshaping business models is beyond question. Regardless of which specific companies or platforms ultimately dominate, the transformative impact of AI is already being felt across industries.
+Looking ahead, several key trends are emerging that will likely shape the future of generative AI:
+
+<NumberedList listItems={[
+  ["Agentic Reasoning", "AI applications are evolving beyond simple task execution to exhibit agentic reasoning capabilities. This means they will be able to autonomously create plans, break down complex goals into smaller tasks, and then execute those tasks, potentially leveraging multiple Large Language Models (LLMs) for different aspects of the process. This trend has the potential to unlock new levels of automation and efficiency, but also raises concerns about precision, trustworthiness, and control."],
+  ["Prototyping in Production", "Companies are increasingly experimenting with generative AI internally, using real-world projects and data to refine their applications. This \"prototyping in production\" approach allows for rapid iteration and the identification of promising use cases that can then be brought to market. This trend suggests a move away from purely theoretical research towards practical application and commercialization."],
+  ["Reliability and Robustness", "As generative AI moves beyond experimental applications, there will be an increased focus on ensuring reliability and robustness. Many companies, particularly those in highly regulated or safety-critical industries, are intolerant of low precision or inaccurate outputs. This demand for accuracy will drive the development of new techniques and approaches to improve the reliability of AI systems, opening up new domains for adoption."]
+]} />
+
+<MdxHeadings text="Conclusion" level={4} />
+
+Generative AI is transforming industries by reducing costs, improving efficiency, and enabling new capabilities. While challenges such as ROI and user retention persist, the potential for growth and innovation is immense. As enterprises continue to explore and implement generative AI solutions, we can expect to see further advancements and widespread adoption across various sectors.
