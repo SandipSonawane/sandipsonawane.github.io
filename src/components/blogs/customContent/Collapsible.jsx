@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-const Collapsible = ({ title, content }) => {
+const Collapsible = ({ title, content, initialOpen = false }) => {
   // const [isOpen, setIsOpen] = useState(false);
 
   // const toggleOpen = () => {
@@ -20,7 +20,7 @@ const Collapsible = ({ title, content }) => {
     // </div>
 
     <div className="bg-base-200 collapse collapse-plus my-2 mx-auto">
-      <input type="checkbox" className="peer" />
+      <input type="checkbox" className="peer" defaultChecked={initialOpen} />
       <div className="collapse-title bg-gray-200 text-black-content font-bold">
         {title}
       </div>
