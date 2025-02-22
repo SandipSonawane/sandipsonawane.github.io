@@ -29,7 +29,7 @@ const ProjectsGrid = ({ location = "blogs" }) => {
 
   // console.log(Blogs.length);
   return (
-    <section className="py-5 sm:py-10 mt-5 sm:mt-10">
+    <section className="py-4 sm:py-6 mt-0 sm:mt-6">
       <div className="text-center">
         <p className="font-general-medium text-2xl sm:text-4xl mb-1 text-ternary-dark dark:text-ternary-light">
           {location === "blogs" ? "My Blogs" : "My Recent Blogs"}
@@ -38,16 +38,18 @@ const ProjectsGrid = ({ location = "blogs" }) => {
 
       {/* Show Filter when on blogs page */}
       {location === "blogs" && (
-        <div className="mt-10 sm:mt-16">
+        <div className="mt-6 sm:mt-12">
           <div
             className="
                         flex
                         justify-center
                         border-b border-primary-light
                         dark:border-secondary-dark
-                        pb-3
-                        gap-10
-						my-5
+                        pb-5
+                        sm:pb-10
+                        gap-2
+                        md:gap-5
+						            my-5
                         "
           >
             <div className="flex justify-between gap-2">
@@ -61,6 +63,7 @@ const ProjectsGrid = ({ location = "blogs" }) => {
                                 shadow-sm
                                 rounded-xl
                                 cursor-pointer
+                                
                                 "
               >
                 <FiSearch className="text-ternary-dark dark:text-ternary-light w-5 h-5"></FiSearch>

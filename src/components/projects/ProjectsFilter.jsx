@@ -18,9 +18,9 @@ const ProjectsFilter = ({ setSelectProject }) => {
       onChange={(e) => {
         setSelectProject(e.target.value);
       }}
-      className="font-general-medium 
-                px-4
-                sm:px-6
+      className="mr-1 font-general-medium 
+                px-2
+                sm:px-4
                 py-2
                 border
                 dark:border-secondary-dark
@@ -31,7 +31,7 @@ const ProjectsFilter = ({ setSelectProject }) => {
                 bg-secondary-light
                 dark:bg-ternary-dark
                 text-primary-dark
-                dark:text-ternary-light
+                dark:text-ternary-light 
             "
     >
       <option value={setSelectProject} className="text-sm sm:text-md">

@@ -1,7 +1,36 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
+// Available badge colors (using DaisyUI color names)
+const availableColors = [
+  "primary",
+  "secondary",
+  "accent",
+  "info",
+  "success",
+  "warning",
+  "error",
+];
+
+// Global mapping that stores which category gets which color
+const categoryColorMapping = {};
+
+// Helper function that assigns a color to a category if not already mapped.
+// It uses the availableColors array in a cyclic fashion.
+const getCategoryColor = (category) => {
+  if (!categoryColorMapping[category]) {
+    const currentMappingCount = Object.keys(categoryColorMapping).length;
+    categoryColorMapping[category] =
+      availableColors[currentMappingCount % availableColors.length];
+  }
+  return categoryColorMapping[category];
+};
+
 const ProjectSingle = ({ title, category, image, id }) => {
+  // Get the dynamic badge color for this category.
+  const badgeColor = getCategoryColor(category);
+  const badgeClass = `badge badge-${badgeColor} badge-outline text-xs`;
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -29,12 +58,7 @@ const ProjectSingle = ({ title, category, image, id }) => {
             <p className="font-general-medium text-md md:text-md text-ternary-dark dark:text-ternary-light mb-2">
               {title}
             </p>
-            {/* <span className="text-md text-ternary-dark dark:text-ternary-light">
-              {category}
-            </span> */}
-            <div className="badge badge-primary badge-outline text-xs">
-              {category}
-            </div>
+            <div className={badgeClass}>{category}</div>
           </div>
         </div>
       </Link>
