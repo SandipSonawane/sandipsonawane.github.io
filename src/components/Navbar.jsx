@@ -22,7 +22,7 @@ const Navbar = () => {
                   src={myLogo}
                   alt="Logo"
                 />
-                <span className="hidden md:block text-black text-2xl font-bold ml-2">
+                <span className="hidden md:block text-black text-2xl font-bold ml-2 font-mulish">
                   Sandip | TechScribe
                 </span>
               </NavLink>

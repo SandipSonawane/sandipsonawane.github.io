@@ -21,7 +21,7 @@ const Collapsible = ({ title, content, initialOpen = false }) => {
 
     <div className="bg-base-200 collapse collapse-plus my-2 mx-auto">
       <input type="checkbox" className="peer" defaultChecked={initialOpen} />
-      <div className="collapse-title bg-gray-200 text-black-content font-bold">
+      <div className="collapse-title bg-gray-200 text-black-content font-bold ">
         {title}
       </div>
       <div className="collapse-content bg-gray-200 text-black-content">

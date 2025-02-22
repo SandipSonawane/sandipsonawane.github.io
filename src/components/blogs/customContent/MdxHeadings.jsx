@@ -16,7 +16,7 @@ const CustomHeading = ({ text, level = 4 }) => {
     <>
       <Tag
         id={`heading-${text}`}
-        className={`text-black text-primary-dark dark:text-primary-light font-bold ${sizeClass}`}
+        className={`font-mulish text-black text-primary-dark dark:text-primary-light font-bold ${sizeClass}`}
       >
         {text}
       </Tag>

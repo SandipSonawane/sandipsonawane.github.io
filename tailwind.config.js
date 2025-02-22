@@ -8,7 +8,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Roboto', 'sans-serif'],
+        // sans: ['Mulish', 'Roboto', 'sans-serif'], // Mulish is now the default
+        mulish: ['Mulish', 'sans-serif'], // You can also use 'font-mulish'
       },
       colors: {
         'myc': {
