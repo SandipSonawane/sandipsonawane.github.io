@@ -1,75 +1,117 @@
-// filepath: /c:/Users/Sandi/Stats MS/My Projects/react-test-blog-website/my-react-blog-website/src/blogs/Blog1/TransformerArchitecture.jsx
 import React, { useState, useRef } from "react";
 import TransformerArchitecturePng from "./transformerArchitecture.webp";
+import {
+    InputEmbeddingSvg,
+    InputEmbeddingModal,
+  } from "./transformer_components/InputEmbedding";
 
 const TransformerArchitecture = () => {
-  const [isInputBoxHovered, setIsInputBoxHovered] = useState(false);
-  const hoverTimeoutRef = useRef(null);
-
-  const handleMouseEnterInputBox = () => {
-    setIsInputBoxHovered(true);
-    hoverTimeoutRef.current = setTimeout(() => {
-      const modalCheckbox = document.getElementById("my_modal_3");
-      if (modalCheckbox) {
-        modalCheckbox.checked = true;
-      }
-    }, 1000);
-  };
-
-  const handleMouseLeaveInputBox = () => {
-    setIsInputBoxHovered(false);
-    // if (hoverTimeoutRef.current) {
-    //   clearTimeout(hoverTimeoutRef.current);
-    //   hoverTimeoutRef.current = null;
-    // }
-    // const modalCheckbox = document.getElementById("my_modal_3");
-    // if (modalCheckbox) {
-    //   modalCheckbox.checked = false;
-    // }
-  };
-
   const svgDoc = (
     <svg
-      width="460"
-      height="637"
-      viewBox="0 0 460 637"
+      width="444"
+      height="621"
+      viewBox="0 0 444 621"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       xmlnsXlink="http://www.w3.org/1999/xlink"
       style={{ position: "absolute", top: 0, left: 0 }}
       fillOpacity="0"
     >
-      <g id="Group 1">
-        <g
-          id="input-embedding-box"
-          onMouseEnter={handleMouseEnterInputBox}
-          onMouseLeave={handleMouseLeaveInputBox}
-        >
+      <g id="Group 1" filter="url(#filter0_d_1_10)">
+        <g id="image 2" filter="url(#filter1_ddd_1_10)">
+          <rect x="6" y="4" width="432" height="608.484" rx="4" fill="white" />
           <rect
-            id="Shape"
-            x="91"
-            y="498"
-            width="136"
-            height="112"
-            rx="6"
-            fill={isInputBoxHovered ? "blue" : "white"}
-            fillOpacity="0.1"
-            stroke="blue"
-            strokeWidth="2"
+            x="6"
+            y="4"
+            width="432"
+            height="608.484"
+            rx="4"
+            fill="url(#pattern0_1_10)"
+          />
+        </g>
+        <circle
+          id="positionalEmbeddingInputs"
+          cx="115"
+          cy="467"
+          r="15"
+          fill="#D9D9D9"
+          fill-opacity="0.03"
+          stroke="#4E49E5"
+          stroke-width="2"
+        />
+        <circle
+          id="positionalEmbeddingOutputs"
+          cx="329"
+          cy="469"
+          r="15"
+          fill="#D9D9D9"
+          fill-opacity="0.03"
+          stroke="#4E49E5"
+          stroke-width="2"
+        />
+        <InputEmbeddingSvg />
+        <g id="multiHeadAttention">
+          <rect
+            id="Shape_2"
+            x="107.409"
+            y="365.14"
+            width="89.8792"
+            height="37.0851"
+            rx="3"
+            fill="white"
+            fill-opacity="0.03"
+            stroke="#4E49E5"
+            stroke-width="2"
+            stroke-linecap="round"
           />
         </g>
       </g>
       <defs>
         <filter
-          id="filter0_ddd_1_10"
+          id="filter0_d_1_10"
+          x="2"
+          y="4"
+          width="440"
+          height="616.484"
+          filterUnits="userSpaceOnUse"
+          color-interpolation-filters="sRGB"
+        >
+          <feFlood flood-opacity="0" result="BackgroundImageFix" />
+          <feColorMatrix
+            in="SourceAlpha"
+            type="matrix"
+            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
+            result="hardAlpha"
+          />
+          <feOffset dy="4" />
+          <feGaussianBlur stdDeviation="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix
+            type="matrix"
+            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"
+          />
+          <feBlend
+            mode="normal"
+            in2="BackgroundImageFix"
+            result="effect1_dropShadow_1_10"
+          />
+          <feBlend
+            mode="normal"
+            in="SourceGraphic"
+            in2="effect1_dropShadow_1_10"
+            result="shape"
+          />
+        </filter>
+        <filter
+          id="filter1_ddd_1_10"
           x="0"
           y="0"
-          width="460"
-          height="636.484"
+          width="444"
+          height="620.484"
           filterUnits="userSpaceOnUse"
-          colorInterpolationFilters="sRGB"
+          color-interpolation-filters="sRGB"
         >
-          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feFlood flood-opacity="0" result="BackgroundImageFix" />
           <feColorMatrix
             in="SourceAlpha"
             type="matrix"
@@ -140,7 +182,7 @@ const TransformerArchitecture = () => {
           height="1"
         >
           <use
-            xlinkHref="#image0_1_10"
+            xlink:href="#image0_1_10"
             transform="scale(0.00137552 0.000976562)"
           />
         </pattern>
@@ -154,7 +196,7 @@ const TransformerArchitecture = () => {
         Transformer Architecture
       </h1>
       <div className="justify-center items-center flex flex-col">
-        <div style={{ position: "relative", width: "460px", height: "637px" }}>
+        <div style={{ position: "relative", width: "444px", height: "615px" }}>
           <img
             src={TransformerArchitecturePng}
             alt="Transformer Architecture"
@@ -170,21 +212,7 @@ const TransformerArchitecture = () => {
           {svgDoc}
         </div>
 
-        {/* The button to open modal */}
-        {/* <label htmlFor="my_modal_3" className="btn">
-          open modal
-        </label> */}
-
-        <input type="checkbox" id="my_modal_3" className="modal-toggle" />
-        <div className="modal" role="dialog">
-          <div className="modal-box w-full md:w-3/5 max-w-none">
-            <h3 className="text-lg font-bold">Hello!</h3>
-            <p className="py-4">This modal works with a hidden checkbox!</p>
-          </div>
-          <label className="modal-backdrop" htmlFor="my_modal_3">
-            Close
-          </label>
-        </div>
+        <InputEmbeddingModal />
       </div>
     </>
   );

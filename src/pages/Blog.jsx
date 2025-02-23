@@ -2,9 +2,9 @@ import React, { useRef } from "react";
 import { useParams } from "react-router-dom";
 import blogs from "../blogs";
 import { MDXProvider } from "@mdx-js/react";
-import BlogsHeader from "../components/blogs/BlogsHeader";
-import RelatedBlogs from "../components/blogs/RelatedBlogs";
-import BlogsContent from "../components/blogs/BlogsContent";
+import BlogsHeader from "../components/blogs_components/BlogsHeader";
+import RelatedBlogs from "../components/blogs_components/RelatedBlogs";
+import BlogsContent from "../components/blogs_components/BlogsContent";
 
 const Blog = () => {
   const { id } = useParams();
