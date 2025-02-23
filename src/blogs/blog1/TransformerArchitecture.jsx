@@ -1,9 +1,10 @@
 import React, { useState, useRef } from "react";
 import TransformerArchitecturePng from "./transformerArchitecture.webp";
 import {
-    InputEmbeddingSvg,
-    InputEmbeddingModal,
-  } from "./transformer_components/InputEmbedding";
+  InputEmbeddingSvg,
+  InputEmbeddingModal,
+} from "./transformer_components/InputEmbedding";
+import MdxHeadings from "../../components/blogs_components/customContent/MdxHeadings";
 
 const TransformerArchitecture = () => {
   const svgDoc = (
