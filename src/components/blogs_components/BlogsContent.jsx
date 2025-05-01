@@ -54,6 +54,8 @@ const BlogsContent = ({ contentRef }) => {
     }
 
     initHeadings();
+    
+
   }, [contentRef]);
 
   return (

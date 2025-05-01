@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import inputEmbedding from "./inputEmbedding.png";
 import ImageCenter from "../../../components/blogs_components/customContent/ImageCenter";
 import MdxHeadings from "../../../components/blogs_components/customContent/MdxHeadings";
+
+import inputEmbedding from "./inputEmbedding.png";
 
 export const InputEmbeddingSvg = () => {
   const [isHovered, setIsHovered] = useState(false);
@@ -17,24 +18,31 @@ export const InputEmbeddingSvg = () => {
   const handleClick = () => {
     const modalCheckbox = document.getElementById("my_modal_3");
     if (modalCheckbox) {
-      modalCheckbox.checked = true;
+      setTimeout(() => {
+        modalCheckbox.checked = true;
+      }, 300);
     }
   };
 
   return (
-    <g id="inputEmbedding" onClick={handleClick}>
+    <g
+      id="inputEmbedding"
+      onClick={handleClick}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <rect
         id="Shape"
-        x="107.409"
+        x="100.409"
         y="491.13"
-        width="89.8792"
+        width="96.8792"
         height="37.0851"
         rx="3"
-        fillOpacity={isHovered ? "0.8" : "0.03"}
-        stroke="#4E49E5"
+        fillOpacity={isHovered ? "0.2" : "0.03"}
+        // stroke="#4E49E5"
         strokeWidth="2"
         strokeLinecap="round"
-        fill={isHovered ? "blue" : "white"}
+        fill={isHovered ? "red" : "white"}
         className="hover:cursor-pointer transition-all duration-300 ease-in-out"
       />
     </g>
@@ -46,32 +54,31 @@ export const InputEmbeddingModal = () => {
     <>
       <input type="checkbox" id="my_modal_3" className="modal-toggle" />
       <div className="modal" role="dialog">
-        <div className="modal-box w-full md:w-2/5 max-w-none">
+        <div className="modal-box w-full md:w-2/5 max-w-none bg-blue-50">
           <MdxHeadings text="Tokenization" level={5} />
-          <p className="py-4">
-            Tokenization is the process of breaking down text into smaller units
-            called tokens. Consider the sentence "I love coding!" - this would
-            be broken down into tokens like ["I", "love", "coding", "!"]. Each
-            token is then mapped to a unique ID from the model's vocabulary.
-            These IDs are used to look up corresponding vectors in the embedding
-            layer.
+          <p className="py-2">
+            Tokenization breaks text into tokens. "I love coding!" becomes ["I",
+            "love", "coding", "!"]. Each token is then assigned a unique ID from
+            the model's vocabulary (e.g., GPT-2 has 50,257 tokens). These IDs
+            are used to find the token's vector in the embedding layer.
           </p>
 
           <MdxHeadings text="Input Embedding" level={5} />
 
-          <p className="py-4">
-            After tokenization, each token must be converted into a numerical
-            format that computers can process. This is done through embeddings -
-            a technique that transforms text into vectors (lists of numbers).
-            Initially, random values are assigned to these vectors, but they are
-            refined during training. At the end, the beauty of embeddings lies
-            in how they capture meaning: semantically similar tokens will have
-            similar vector representations. For instance, take the sentence
-            "Write a story." The tokenizer breaks this into ["I", "love",
-            "coding", "!"]. Each of these tokens is then transformed into a
-            distinct vector. These vectors preserve meaningful relationships -
-            the vector for "I" would be mathematically closer to "love" than to
-            "coding" or "!".
+          <p className="py-2">
+            Following tokenization, each token is transformed into a vector with
+            n dimensions (n=768 for GPT-2). The values within these vectors are
+            initially random but are adjusted during the training process.
+            Consequently, the input embedding layer of GPT-2 contains roughly 39
+            million parameters (50,257 tokens x 768 dimensions).
+          </p>
+
+          <p className="py-2">
+            Ultimately, embeddings capture meaning. Tokens with similar meanings
+            have similar vector representations. For example, in the sentence "I
+            love coding!", the tokens ["I", "love", "coding", "!"] are
+            transformed into vectors. The vector for "I" will be mathematically
+            closer to "love" than to "coding" or "!".
           </p>
 
           <div className="flex justify-center">

@@ -4,6 +4,11 @@ import {
   InputEmbeddingSvg,
   InputEmbeddingModal,
 } from "./transformer_components/InputEmbedding";
+import {
+  PositionalEncodingSvg,
+  PositionalEncodingModal,
+} from "./transformer_components/PositionalEncoding";
+
 import MdxHeadings from "../../components/blogs_components/customContent/MdxHeadings";
 
 const TransformerArchitecture = () => {
@@ -30,7 +35,7 @@ const TransformerArchitecture = () => {
             fill="url(#pattern0_1_10)"
           />
         </g>
-        <circle
+        {/* <circle
           id="positionalEmbeddingInputs"
           cx="115"
           cy="467"
@@ -39,7 +44,8 @@ const TransformerArchitecture = () => {
           fill-opacity="0.03"
           stroke="#4E49E5"
           stroke-width="2"
-        />
+        /> */}
+        <PositionalEncodingSvg />
         <circle
           id="positionalEmbeddingOutputs"
           cx="329"
@@ -214,6 +220,7 @@ const TransformerArchitecture = () => {
         </div>
 
         <InputEmbeddingModal />
+        <PositionalEncodingModal />
       </div>
     </>
   );

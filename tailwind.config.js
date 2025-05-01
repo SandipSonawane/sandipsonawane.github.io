@@ -9,7 +9,7 @@ export default {
     extend: {
       fontFamily: {
         // sans: ['Mulish', 'Roboto', 'sans-serif'], // Mulish is now the default
-        mulish: ['Mulish', 'sans-serif'], // You can also use 'font-mulish'
+        mulish: ['Mulish', 'sans-serif'], 
       },
       colors: {
         'myc': {
