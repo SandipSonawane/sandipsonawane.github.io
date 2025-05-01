@@ -6,6 +6,8 @@ import CodeBlock from "../../components/blogs_components/customContent/CodeBlock
 import BulletedList from "../../components/blogs_components/customContent/BulletedList";
 import NumberedList from "../../components/blogs_components/customContent/NumberedList";
 import ImageCenter from "../../components/blogs_components/customContent/ImageCenter";
+import Collapsible from "../../components/blogs_components/customContent/Collapsible";
+
 
 import postImage from "./TitleImage.jpeg";
 
@@ -17,6 +19,8 @@ export const frontmatter = {
     tags: "Machine Learning / AI",
     image: postImage
 };
+
+<Collapsible title={"TLDR"} initialOpen={true} content={`Prompt engineering is the skill of crafting effective inputs (prompts) to get the best results from Large Language Models (LLMs). Good prompts clearly state the task, provide necessary context, specify the input, and indicate the desired output format. Challenges include the model's sensitivity to small prompt changes, potential for bias or harmful outputs, and the complexity of managing prompts. Best practices involve being clear and specific, structuring prompts logically, iterating based on results, using examples wisely, and tuning model parameters like temperature. Mastering prompt engineering is crucial for effectively using and developing LLM applications.`} />
 
 <MdxHeadings text="What is Prompt Engineering?" level = {4} />
 
@@ -95,6 +99,8 @@ This approach generally yields better performance than zero-shot prompting, part
 <br/>
 However, the success of few-shot prompting is not solely dependent on the number of examples but is highly sensitive to their characteristics. The quality, relevance, diversity, formatting consistency, and even the order of the examples significantly influence the model's performance. Providing well-chosen, clear examples that accurately represent the task and desired output is crucial. Conversely, poorly selected, formatted, or ordered examples can confuse the model and potentially degrade performance compared to a zero-shot approach. This sensitivity adds a layer of complexity to prompt engineering, requiring careful selection and structuring of demonstrations.
 
+<br/>
+
 **Example 1: Sentiment Classification – Few-Shot:**
 
 <BulletedList listItems={[
@@ -169,4 +175,87 @@ This sensitivity makes prompt engineering a meticulous and often frustrating pro
 <br/>
 Addressing brittleness requires moving beyond finding just any working prompt to identifying robust prompts that maintain performance across minor perturbations. Strategies include rigorous testing with prompt paraphrases, using techniques like Ask Me Anything (AMA) prompting which aggregates results from multiple prompt variations, and developing metrics like sensitivity and consistency to quantify and optimize for robustness.
 
+<MdxHeadings text="2. Mitigating Bias and Ensuring Safety" level = {5}/>
 
+LLMs are trained on vast datasets reflecting societal biases, which they can inadvertently learn and perpetuate in their outputs, leading to unfair, stereotypical, or discriminatory responses. Prompt design can influence this; poorly worded prompts might trigger biased associations, while carefully crafted prompts can attempt to guide the model towards neutrality and fairness. Best practices involve using neutral language, explicitly asking for consideration of diverse perspectives, and adhering to ethical guidelines.
+<br/>
+Furthermore, LLMs can be prompted (intentionally or unintentionally) to generate harmful, unethical, unsafe, or inappropriate content. Prompt engineering plays a role in safety by incorporating constraints and instructions that steer the model away from undesirable outputs. However, this is complicated by adversarial prompting, where malicious actors design prompts (via techniques like prompt injection or jailbreaking) specifically to bypass safety filters and elicit harmful responses.   
+<br/>
+Ensuring safety and mitigating bias is therefore an ongoing battle. It requires a multi-layered approach that combines careful, ethically-aware prompt design with robust model-level safety mechanisms (like content filters and guardrails) and potentially continuous adversarial testing (red-teaming) to identify and address vulnerabilities. Relying solely on prompt wording for safety is often insufficient against determined adversarial attacks.
+
+
+<MdxHeadings text="3. Managing Complexity and Scalability Issues" level = {5}/>
+
+
+Developing effective prompts, especially for complex, multi-step tasks, can be a significant challenge requiring considerable time, effort, and often domain-specific expertise. Managing the prompt's length and complexity to fit within the LLM's context window (token limit) while providing sufficient information is another practical constraint. 
+
+<br/>
+As LLM applications grow in scale and complexity, managing prompt engineering efforts across teams and projects becomes increasingly difficult. This necessitates adopting more systematic, engineering-like disciplines for prompt development, testing, versioning, deployment, and maintenance, like how software code is managed. Tools and platforms are emerging to support these workflows, facilitating collaboration, testing, and version control. 
+<br/>
+
+The trend towards automated prompt engineering techniques aims to alleviate some of the burden of manual crafting and optimization, potentially improving scalability. However, these automated methods still typically require careful setup, high-quality evaluation data, and human oversight. Thus, managing the inherent complexity and scaling prompt engineering effectively remains a key challenge, driving the field towards more structured methodologies and tooling.   
+
+
+<MdxHeadings text="Best Practices for Effective Prompt Design" level = {4}/>
+
+Developing high-quality prompts that consistently elicit desired responses from LLMs requires adhering to a set of best practices derived from research and practical experience. These guidelines encompass clarity, structure, iterative refinement, and awareness of model-specific factors.
+
+<MdxHeadings text="1. Foundational Principles: Clarity, Specificity, Context, and Conciseness" level = {5}/>
+
+The bedrock of effective prompting lies in clear communication:
+<BulletedList listItems={[
+    ["Clarity and Specificity", "Prompts must be unambiguous and clearly state the desired task and outcome. Vague requests lead to unpredictable results. Use precise language and define terms if necessary."],
+    ["Context Provision", "Supply all relevant background information, constraints, or data the model needs to understand and execute the task accurately. Don't assume the model has implicit knowledge specific to your request."],
+    ["Conciseness", "While detail is important, avoid unnecessary jargon, overly complex sentences, or \"fluffy\" descriptions that can confuse the model or waste valuable context window space. Strive for a balance between providing enough information and being direct."],
+    ["Start Simple", "Begin with a basic prompt and incrementally add complexity (more details, context, examples) as needed, observing the impact of each change."]
+]} />
+
+
+Finding the optimal balance between providing sufficient detail and maintaining conciseness is often task-dependent and may require experimentation.   
+
+
+<MdxHeadings text="2.Structuring Prompts for Optimal Performance" level = {5}/>
+
+How a prompt is organized significantly impacts its effectiveness:
+
+<BulletedList listItems={[
+    ["Instruction Placement", "Place the main instruction clearly, often at the beginning of the prompt, to ensure the model focuses on the core task."],
+    ["Use Delimiters", "Employ clear separators (e.g., ###, \"\"\", <tag>, newlines) to distinguish between instructions, context, examples, and input data. This aids the model in parsing the prompt structure."],
+    ["Specify Output Format", "Explicitly state the desired format for the response (e.g., \"Provide the answer as a JSON object,\" \"List the results as bullet points,\" \"Respond with only 'Yes' or 'No'\") or demonstrate it through examples."],
+    ["Decomposition", "For complex tasks, break down the instructions into logical steps within the prompt or use prompt chaining."],
+    ["Structured Input/Output", "Consider using structured formats like Markdown, JSON, or XML within the prompt for complex inputs or when requiring structured outputs that are easier to parse programmatically."]
+]} />
+
+
+This structured approach enhances the model's ability to comprehend and accurately execute complex instructions by reducing ambiguity and cognitive load.
+
+
+<MdxHeadings text="3. The Role of Examples and Iterative Refinement" level = {5}/>
+
+Examples and iteration are crucial for refining prompts:
+
+<BulletedList listItems={[
+    ["Use Examples Strategically (Few-Shot)", "When zero-shot prompting is insufficient, provide one or more high-quality examples (few-shot) demonstrating the task, desired format, style, or reasoning process. Start with zero-shot, then add examples incrementally if needed. Remember the sensitivity to example quality and format."],
+    ["Iterate and Refine", "Prompt engineering is inherently an iterative process. Test your prompts, carefully analyze the model's output against your objectives, identify discrepancies or errors, and modify the prompt (wording, structure, examples, parameters) to improve the results."],
+    ["Systematic Evaluation", "Base refinement on systematic evaluation using clear metrics and analysis of failures, rather than random tweaking."],
+    ["Document Iterations", "Keep track of prompt versions, changes made, performance, and their effects to build a knowledge base and ensure reproducibility."]
+]} />
+
+<MdxHeadings text="4. Leveraging Model Parameters and Model-Specific Guidelines" level = {5}/>
+
+Optimizing LLM output involves more than just the prompt text:
+<BulletedList listItems={[
+    ["Tune API Parameters", "Experiment with parameters like temperature (lower for factual/deterministic, higher for creative/diverse) and top_p to control output randomness. Use max_tokens to set hard limits on output length and stop sequences to terminate generation appropriately."],
+    ["Model Awareness", "Recognize that different LLMs (e.g., GPT-4, Gemini, Claude) and even different versions or types (base vs. instruction-tuned) respond differently. Tailor prompts to the specific model being used."],
+    ["Use Latest Models", "Generally, newer, more capable models offer better performance and may be easier to prompt engineer."],
+    ["Follow Provider Guidelines", "Adhere to best practices and specific recommendations provided by the LLM providers (e.g., OpenAI, Google AI)."]
+]} />
+
+
+Effective prompt engineering thus requires a holistic view, combining linguistic skill in crafting the prompt text with technical understanding of the model's configuration and characteristics.
+
+
+<MdxHeadings text="Conclusion" level = {4}/>
+
+
+Prompt engineering has rapidly emerged as an essential discipline for interacting with and harnessing the capabilities of large language models. It encompasses the strategic design and refinement of inputs to guide these powerful AI systems towards generating accurate, relevant, and desired outputs across a vast spectrum of tasks, from text generation and translation to complex reasoning and analysis. The effectiveness of LLMs is inextricably linked to the quality of the prompts they receive, making prompt engineering a critical bridge between human intent and artificial intelligence. As LLMs continue to advance and integrate more deeply into various domains, proficiency in prompt engineering will remain a crucial factor in unlocking their full potential responsibly and effectively.
