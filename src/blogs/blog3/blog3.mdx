@@ -65,11 +65,11 @@ export const ZeroShotContent = () => (
         <p>
             Zero-shot prompting represents the most basic form of interaction, where the LLM is tasked with performing an action based solely on the provided instruction and its vast pre-trained knowledge, without any task-specific examples included in the prompt. The model must generalize from its training data to understand and execute the request. This approach is often the default starting point for new tasks and proves effective for straightforward operations that the model likely encountered during its training phase, such as simple text classification, basic summarization, direct translation, or answering common factual questions.
         </p>
-        <br/>
+        <br />
         <p>
             The advantages of zero-shot prompting lie in its simplicity and ease of use, as it requires no additional example data. However, its effectiveness is highly contingent on the LLM's scale and the quality of its training. Larger, more capable models generally exhibit stronger zero-shot performance due to their broader knowledge base and emergent reasoning abilities. Despite its simplicity, zero-shot prompting often falls short for more complex, nuanced, or multi-step tasks where the model lacks sufficient implicit understanding or requires specific output formatting not readily inferred from the instruction alone. It serves as a valuable baseline but is frequently insufficient for achieving high performance on demanding tasks.
         </p>
-        <br/>
+        <br />
         <strong>Example 1: Sentiment Classification:</strong>
         <BulletedList listItems={[
             ["Instruction", "Classify the sentiment of the following text as positive, negative, or neutral."],
@@ -98,15 +98,15 @@ export const FewShotContent = () => (
         <p>
             Few-shot prompting enhances LLM guidance by including a small number of examples, or "shots," within the prompt itself. These demonstrations, consisting of input-output pairs relevant to the task, allow the model to learn the desired behavior "in context" without requiring updates to its underlying parameters. This technique leverages the emergent ability of large-scale models known as In-Context Learning (ICL). Variants include one-shot prompting (providing a single example) and few-shot prompting (providing two or more examples).
         </p>
-        <br/>
+        <br />
         <p>
             This approach generally yields better performance than zero-shot prompting, particularly for tasks that are complex, require specific output formats, involve nuanced classifications, or demand a particular style or tone. By observing the provided examples, the model can better infer the user's intent and the expected pattern for new inputs. OpenAI and Google best practices often recommend starting with zero-shot and progressing to few-shot if the initial results are inadequate.
         </p>
-        <br/>
+        <br />
         <p>
             However, the success of few-shot prompting is not solely dependent on the number of examples but is highly sensitive to their characteristics. The quality, relevance, diversity, formatting consistency, and even the order of the examples significantly influence the model's performance. Providing well-chosen, clear examples that accurately represent the task and desired output is crucial. Conversely, poorly selected, formatted, or ordered examples can confuse the model and potentially degrade performance compared to a zero-shot approach. This sensitivity adds a layer of complexity to prompt engineering, requiring careful selection and structuring of demonstrations.
         </p>
-        <br/>
+        <br />
         <strong>Example 1: Sentiment Classification – Few-Shot:</strong>
         <BulletedList listItems={[
             ["Instruction", "Classify the sentiment of the following text as positive, negative, or neutral."],
@@ -127,72 +127,52 @@ export const FewShotContent = () => (
 <Collapsible title={"2. Few-Shot Prompting"} initialOpen={false} content={<FewShotContent />} />
 
 
-<MdxHeadings text="2. Few-Shot Prompting" level = {5}/>
+export const CoTContent = () => (
+    <>
+        <p>
+            Chain-of-Thought (CoT) prompting is a technique designed to improve the reasoning capabilities of LLMs, particularly for complex tasks involving arithmetic, commonsense logic, or symbolic manipulation. Instead of directly outputting the final answer, CoT prompts guide the model to generate a sequence of intermediate reasoning steps, mimicking a human-like thought process, before arriving at the conclusion. This decomposition of the problem often leads to significantly improved accuracy on tasks where standard prompting methods falter.
+        </p>
+        <br />
+        <p>CoT can be implemented in two main ways:</p>
+        <NumberedList listItems={[
+            ["Zero-Shot CoT", "This involves adding a simple instruction like \"Let's think step-by-step\" or \"Let's work this out logically\" to the end of the original prompt. This simple trigger encourages the model to externalize its reasoning process without requiring explicit examples."],
+            ["Few-Shot CoT", "This method provides examples within the prompt that not only show the input and final output but also include the intermediate reasoning steps used to reach that output. The model learns the pattern of step-by-step reasoning from these demonstrations."]
+        ]} />
+        <p>
+            A key benefit of CoT prompting, beyond improved accuracy, is the increased transparency it offers into the model's problem-solving process. By examining the generated reasoning steps, users can better understand how the model arrived at its answer, facilitating debugging and verification. However, it is important to note that the generated chain of thought is not always a faithful representation of the model's internal computation and may itself contain logical errors or biases, requiring critical evaluation.
+        </p>
+        <br />
+        <strong>Example (Zero-Shot CoT – Arithmetic):</strong>
+        <BulletedList listItems={[
+            ["Instruction", "Solve the arithmetic problem."],
+            ["Context", "None provided beyond the problem itself."],
+            ["Input Data", "I went to the market and bought 10 apples. I gave 2 apples to the neighbor and 2 to the repairman. Then I went and bought 5 more apples and ate 1. How many apples did I end up with?"],
+            ["Output Indicator", "Let's think step by step."]
+        ]} />
+    </>
+);
 
-Few-shot prompting enhances LLM guidance by including a small number of examples, or "shots," within the prompt itself. These demonstrations, consisting of input-output pairs relevant to the task, allow the model to learn the desired behavior "in context" without requiring updates to its underlying parameters. This technique leverages the emergent ability of large-scale models known as In-Context Learning (ICL). Variants include one-shot prompting (providing a single example) and few-shot prompting (providing two or more examples).
-<br/>
-This approach generally yields better performance than zero-shot prompting, particularly for tasks that are complex, require specific output formats, involve nuanced classifications, or demand a particular style or tone. By observing the provided examples, the model can better infer the user's intent and the expected pattern for new inputs. OpenAI and Google best practices often recommend starting with zero-shot and progressing to few-shot if the initial results are inadequate.
-<br/>
-However, the success of few-shot prompting is not solely dependent on the number of examples but is highly sensitive to their characteristics. The quality, relevance, diversity, formatting consistency, and even the order of the examples significantly influence the model's performance. Providing well-chosen, clear examples that accurately represent the task and desired output is crucial. Conversely, poorly selected, formatted, or ordered examples can confuse the model and potentially degrade performance compared to a zero-shot approach. This sensitivity adds a layer of complexity to prompt engineering, requiring careful selection and structuring of demonstrations.
-
-<br/>
-
-**Example 1: Sentiment Classification – Few-Shot:**
-
-<BulletedList listItems={[
-    ["Instruction", "Classify the sentiment of the following text as positive, negative, or neutral."],
-    ["Context (Examples)", "Text: The product is terrible. Sentiment: Negative\nText: Super helpful, worth it Sentiment: Positive"],
-    ["Input Data", "Text: It doesnt work!"],
-    ["Output Indicator", "Sentiment:"]
-]} />
-
-**Example 2: Using a New Word – One-Shot:**
-
-<BulletedList listItems={[
-    ["Instruction", "(Implicit) Use the new word correctly in a sentence."],
-    ["Context (Example)", "A \"whatpu\" is a small, furry animal native to Tanzania. An example of a sentence that uses the word whatpu is: We were traveling in Africa and we saw these very cute whatpus."],
-    ["Input Data", "To do a \"farduddle\" means to jump up and down really fast. An example of a sentence that uses the word farduddle is:"],
-    ["Output Indicator", "(Model generates the sentence)"]
-]} />
-
-
-<MdxHeadings text="3. Chain-of-Thought (CoT) Prompting: Eliciting Step-by-Step Reasoning" level={5} />
-
-Chain-of-Thought (CoT) prompting is a technique designed to improve the reasoning capabilities of LLMs, particularly for complex tasks involving arithmetic, commonsense logic, or symbolic manipulation. Instead of directly outputting the final answer, CoT prompts guide the model to generate a sequence of intermediate reasoning steps, mimicking a human-like thought process, before arriving at the conclusion. This decomposition of the problem often leads to significantly improved accuracy on tasks where standard prompting methods falter.
-
-CoT can be implemented in two main ways:
-
-<NumberedList listItems={[
-    ["Zero-Shot CoT", "This involves adding a simple instruction like \"Let's think step-by-step\" or \"Let's work this out logically\" to the end of the original prompt. This simple trigger encourages the model to externalize its reasoning process without requiring explicit examples."],
-    ["Few-Shot CoT", "This method provides examples within the prompt that not only show the input and final output but also include the intermediate reasoning steps used to reach that output. The model learns the pattern of step-by-step reasoning from these demonstrations."]
-]} />
-
-A key benefit of CoT prompting, beyond improved accuracy, is the increased transparency it offers into the model's problem-solving process. By examining the generated reasoning steps, users can better understand how the model arrived at its answer, facilitating debugging and verification. However, it is important to note that the generated chain of thought is not always a faithful representation of the model's internal computation and may itself contain logical errors or biases, requiring critical evaluation.
-
-<br/>
-**Example (Zero-Shot CoT – Arithmetic):**
-
-<BulletedList listItems={[
-    ["Instruction", "Solve the arithmetic problem."],
-    ["Context", "None provided beyond the problem itself."],
-    ["Input Data", "I went to the market and bought 10 apples. I gave 2 apples to the neighbor and 2 to the repairman. Then I went and bought 5 more apples and ate 1. How many apples did I end up with?"],
-    ["Output Indicator", "Let's think step by step."]
-]} />
+<Collapsible title={"3. Chain-of-Thought (CoT) Prompting: Eliciting Step-by-Step Reasoning"} initialOpen={false} content={<CoTContent />} />
 
 
-<MdxHeadings text="Other prompt engineering techniques" level = {5}/>
+export const OtherPromptContent = () => (
+    <>
+        <p>
+            Beyond these fundamental methods, the field of prompt engineering encompasses a growing repertoire of advanced techniques designed to tackle more complex challenges and enhance LLM capabilities:
+        </p>
+        <br />
+        <NumberedList listItems={[
+            ["Role Prompting", "Assigning a specific persona, character, or expert role to the LLM (e.g., \"You are a helpful travel agent,\" \"Act as a senior Python developer\") shapes its response style, tone, vocabulary, and perspective."],
+            ["Self-Consistency", "This technique improves robustness by generating multiple outputs or reasoning paths for the same prompt (typically using CoT with a non-zero temperature setting) and then selecting the most frequent or consistent answer through methods like majority voting."],
+            ["Retrieval-Augmented Generation (RAG)", "To combat knowledge cutoffs and improve factuality, RAG involves retrieving relevant information from an external knowledge base (like a vector database or API) at inference time and incorporating this information into the prompt's context, allowing the LLM to access up-to-date or domain-specific data."],
+            ["Tree-of-Thought (ToT)", "Extending CoT, ToT prompts the LLM to explore multiple potential reasoning paths or \"thoughts\" simultaneously. It allows the model to evaluate these paths, potentially backtrack, and pursue more promising lines of reasoning, forming a tree structure suitable for complex planning and problem-solving."],
+            ["Automatic Prompt Engineering (APE) / Meta-Prompting", "This involves using LLMs themselves to automatically generate, critique, or optimize prompts for specific tasks, reducing the manual effort required."],
+            ["Prompt Chaining / Decomposition", "Complex tasks are broken down into a sequence of simpler sub-tasks. Each sub-task is handled by a separate prompt, with the output of one prompt often serving as the input for the next, creating a chain of operations."]
+        ]} />
+    </>
+);
 
-Beyond these fundamental methods, the field of prompt engineering encompasses a growing repertoire of advanced techniques designed to tackle more complex challenges and enhance LLM capabilities:
-
-<NumberedList listItems={[
-    ["Role Prompting", "Assigning a specific persona, character, or expert role to the LLM (e.g., \"You are a helpful travel agent,\" \"Act as a senior Python developer\") shapes its response style, tone, vocabulary, and perspective."],
-    ["Self-Consistency", "This technique improves robustness by generating multiple outputs or reasoning paths for the same prompt (typically using CoT with a non-zero temperature setting) and then selecting the most frequent or consistent answer through methods like majority voting."],
-    ["Retrieval-Augmented Generation (RAG)", "To combat knowledge cutoffs and improve factuality, RAG involves retrieving relevant information from an external knowledge base (like a vector database or API) at inference time and incorporating this information into the prompt's context, allowing the LLM to access up-to-date or domain-specific data."],
-    ["Tree-of-Thought (ToT)", "Extending CoT, ToT prompts the LLM to explore multiple potential reasoning paths or \"thoughts\" simultaneously. It allows the model to evaluate these paths, potentially backtrack, and pursue more promising lines of reasoning, forming a tree structure suitable for complex planning and problem-solving."],
-    ["Automatic Prompt Engineering (APE) / Meta-Prompting", "This involves using LLMs themselves to automatically generate, critique, or optimize prompts for specific tasks, reducing the manual effort required."],
-    ["Prompt Chaining / Decomposition", "Complex tasks are broken down into a sequence of simpler sub-tasks. Each sub-task is handled by a separate prompt, with the output of one prompt often serving as the input for the next, creating a chain of operations."]
-]} />
-
+<Collapsible title={"Other prompt engineering techniques"} initialOpen={false} content={<OtherPromptContent />} />
 
 
 The emergence and refinement of these advanced techniques reflect a trend towards more structured, multi-step, and externally grounded interactions. This evolution moves beyond simple single-turn requests, enabling LLMs to tackle increasingly sophisticated problems that require planning, external knowledge access, and robust reasoning.
@@ -202,90 +182,130 @@ The emergence and refinement of these advanced techniques reflect a trend toward
 
 Despite its power, prompt engineering is not without significant challenges and limitations. Effectively interacting with LLMs requires navigating issues related to prompt sensitivity, output reliability, safety concerns, and practical implementation hurdles.
 
+export const BrittlenessContent = () => (
+    <>
+        <p>
+            One of the most frequently cited challenges is prompt brittleness or sensitivity. This refers to the phenomenon where LLM performance can vary dramatically in response to seemingly trivial modifications in the prompt's wording, syntax, punctuation, or even spacing, even when the semantic meaning remains largely unchanged. For example, changing a single verb like "Calculate" to "Determine" might significantly alter the output quality or correctness.
+        </p>
+        <br />
+        <p>
+            This sensitivity makes prompt engineering a meticulous and often frustrating process, requiring extensive experimentation and iteration to find phrasing that consistently yields the desired results. It poses a significant challenge to building reliable and predictable LLM applications, as a prompt that works well during development might fail unexpectedly due to minor variations or when used with a slightly different model version.
+        </p>
+        <br />
+        <p>
+            Addressing brittleness requires moving beyond finding just any working prompt to identifying robust prompts that maintain performance across minor perturbations. Strategies include rigorous testing with prompt paraphrases, using techniques like Ask Me Anything (AMA) prompting which aggregates results from multiple prompt variations, and developing metrics like sensitivity and consistency to quantify and optimize for robustness.
+        </p>
+    </>
+);
 
-<MdxHeadings text="1. The Brittleness Dilemma: Sensitivity to Minor Prompt Variations" level = {5}/>
-
-One of the most frequently cited challenges is prompt brittleness or sensitivity. This refers to the phenomenon where LLM performance can vary dramatically in response to seemingly trivial modifications in the prompt's wording, syntax, punctuation, or even spacing, even when the semantic meaning remains largely unchanged. For example, changing a single verb like "Calculate" to "Determine" might significantly alter the output quality or correctness.   
-<br/>
-This sensitivity makes prompt engineering a meticulous and often frustrating process, requiring extensive experimentation and iteration to find phrasing that consistently yields the desired results. It poses a significant challenge to building reliable and predictable LLM applications, as a prompt that works well during development might fail unexpectedly due to minor variations or when used with a slightly different model version.   
-<br/>
-Addressing brittleness requires moving beyond finding just any working prompt to identifying robust prompts that maintain performance across minor perturbations. Strategies include rigorous testing with prompt paraphrases, using techniques like Ask Me Anything (AMA) prompting which aggregates results from multiple prompt variations, and developing metrics like sensitivity and consistency to quantify and optimize for robustness.
-
-<MdxHeadings text="2. Mitigating Bias and Ensuring Safety" level = {5}/>
-
-LLMs are trained on vast datasets reflecting societal biases, which they can inadvertently learn and perpetuate in their outputs, leading to unfair, stereotypical, or discriminatory responses. Prompt design can influence this; poorly worded prompts might trigger biased associations, while carefully crafted prompts can attempt to guide the model towards neutrality and fairness. Best practices involve using neutral language, explicitly asking for consideration of diverse perspectives, and adhering to ethical guidelines.
-<br/>
-Furthermore, LLMs can be prompted (intentionally or unintentionally) to generate harmful, unethical, unsafe, or inappropriate content. Prompt engineering plays a role in safety by incorporating constraints and instructions that steer the model away from undesirable outputs. However, this is complicated by adversarial prompting, where malicious actors design prompts (via techniques like prompt injection or jailbreaking) specifically to bypass safety filters and elicit harmful responses.   
-<br/>
-Ensuring safety and mitigating bias is therefore an ongoing battle. It requires a multi-layered approach that combines careful, ethically-aware prompt design with robust model-level safety mechanisms (like content filters and guardrails) and potentially continuous adversarial testing (red-teaming) to identify and address vulnerabilities. Relying solely on prompt wording for safety is often insufficient against determined adversarial attacks.
-
-
-<MdxHeadings text="3. Managing Complexity and Scalability Issues" level = {5}/>
+<Collapsible title={"1. The Brittleness Dilemma: Sensitivity to Minor Prompt Variations"} initialOpen={false} content={<BrittlenessContent />} />
 
 
-Developing effective prompts, especially for complex, multi-step tasks, can be a significant challenge requiring considerable time, effort, and often domain-specific expertise. Managing the prompt's length and complexity to fit within the LLM's context window (token limit) while providing sufficient information is another practical constraint. 
+export const BiasSafetyContent = () => (
+    <>
+        <p>
+            LLMs are trained on vast datasets reflecting societal biases, which they can inadvertently learn and perpetuate in their outputs, leading to unfair, stereotypical, or discriminatory responses. Prompt design can influence this; poorly worded prompts might trigger biased associations, while carefully crafted prompts can attempt to guide the model towards neutrality and fairness. Best practices involve using neutral language, explicitly asking for consideration of diverse perspectives, and adhering to ethical guidelines.
+        </p>
+        <br />
+        <p>
+            Furthermore, LLMs can be prompted (intentionally or unintentionally) to generate harmful, unethical, unsafe, or inappropriate content. Prompt engineering plays a role in safety by incorporating constraints and instructions that steer the model away from undesirable outputs. However, this is complicated by adversarial prompting, where malicious actors design prompts (via techniques like prompt injection or jailbreaking) specifically to bypass safety filters and elicit harmful responses.
+        </p>
+        <br />
+        <p>
+            Ensuring safety and mitigating bias is therefore an ongoing battle. It requires a multi-layered approach that combines careful, ethically-aware prompt design with robust model-level safety mechanisms (like content filters and guardrails) and potentially continuous adversarial testing (red-teaming) to identify and address vulnerabilities. Relying solely on prompt wording for safety is often insufficient against determined adversarial attacks.
+        </p>
+    </>
+);
 
-<br/>
-As LLM applications grow in scale and complexity, managing prompt engineering efforts across teams and projects becomes increasingly difficult. This necessitates adopting more systematic, engineering-like disciplines for prompt development, testing, versioning, deployment, and maintenance, like how software code is managed. Tools and platforms are emerging to support these workflows, facilitating collaboration, testing, and version control. 
-<br/>
+<Collapsible title={"2. Mitigating Bias and Ensuring Safety"} initialOpen={false} content={<BiasSafetyContent />} />
 
-The trend towards automated prompt engineering techniques aims to alleviate some of the burden of manual crafting and optimization, potentially improving scalability. However, these automated methods still typically require careful setup, high-quality evaluation data, and human oversight. Thus, managing the inherent complexity and scaling prompt engineering effectively remains a key challenge, driving the field towards more structured methodologies and tooling.   
+
+export const ComplexityScalabilityContent = () => (
+    <>
+        <p>
+            Developing effective prompts, especially for complex, multi-step tasks, can be a significant challenge requiring considerable time, effort, and often domain-specific expertise. Managing the prompt's length and complexity to fit within the LLM's context window (token limit) while providing sufficient information is another practical constraint.
+        </p>
+        <br />
+        <p>
+            As LLM applications grow in scale and complexity, managing prompt engineering efforts across teams and projects becomes increasingly difficult. This necessitates adopting more systematic, engineering-like disciplines for prompt development, testing, versioning, deployment, and maintenance, like how software code is managed. Tools and platforms are emerging to support these workflows, facilitating collaboration, testing, and version control.
+        </p>
+        <br />
+        <p>
+            The trend towards automated prompt engineering techniques aims to alleviate some of the burden of manual crafting and optimization, potentially improving scalability. However, these automated methods still typically require careful setup, high-quality evaluation data, and human oversight. Thus, managing the inherent complexity and scaling prompt engineering effectively remains a key challenge, driving the field towards more structured methodologies and tooling.
+        </p>
+    </>
+);
+
+<Collapsible title={"3. Managing Complexity and Scalability Issues"} initialOpen={false} content={<ComplexityScalabilityContent />} />
 
 
 <MdxHeadings text="Best Practices for Effective Prompt Design" level = {4}/>
 
 Developing high-quality prompts that consistently elicit desired responses from LLMs requires adhering to a set of best practices derived from research and practical experience. These guidelines encompass clarity, structure, iterative refinement, and awareness of model-specific factors.
 
-<MdxHeadings text="1. Foundational Principles: Clarity, Specificity, Context, and Conciseness" level = {5}/>
+export const FoundationalPrinciplesContent = () => (
+    <>
+        <p>The bedrock of effective prompting lies in clear communication:</p>
+        <BulletedList listItems={[
+            ["Clarity and Specificity", "Prompts must be unambiguous and clearly state the desired task and outcome. Vague requests lead to unpredictable results. Use precise language and define terms if necessary."],
+            ["Context Provision", "Supply all relevant background information, constraints, or data the model needs to understand and execute the task accurately. Don't assume the model has implicit knowledge specific to your request."],
+            ["Conciseness", "While detail is important, avoid unnecessary jargon, overly complex sentences, or \"fluffy\" descriptions that can confuse the model or waste valuable context window space. Strive for a balance between providing enough information and being direct."],
+            ["Start Simple", "Begin with a basic prompt and incrementally add complexity (more details, context, examples) as needed, observing the impact of each change."]
+        ]} />
+        <p>Finding the optimal balance between providing sufficient detail and maintaining conciseness is often task-dependent and may require experimentation.</p>
+    </>
+);
 
-The bedrock of effective prompting lies in clear communication:
-<BulletedList listItems={[
-    ["Clarity and Specificity", "Prompts must be unambiguous and clearly state the desired task and outcome. Vague requests lead to unpredictable results. Use precise language and define terms if necessary."],
-    ["Context Provision", "Supply all relevant background information, constraints, or data the model needs to understand and execute the task accurately. Don't assume the model has implicit knowledge specific to your request."],
-    ["Conciseness", "While detail is important, avoid unnecessary jargon, overly complex sentences, or \"fluffy\" descriptions that can confuse the model or waste valuable context window space. Strive for a balance between providing enough information and being direct."],
-    ["Start Simple", "Begin with a basic prompt and incrementally add complexity (more details, context, examples) as needed, observing the impact of each change."]
-]} />
-
-
-Finding the optimal balance between providing sufficient detail and maintaining conciseness is often task-dependent and may require experimentation.   
-
-
-<MdxHeadings text="2.Structuring Prompts for Optimal Performance" level = {5}/>
-
-How a prompt is organized significantly impacts its effectiveness:
-
-<BulletedList listItems={[
-    ["Instruction Placement", "Place the main instruction clearly, often at the beginning of the prompt, to ensure the model focuses on the core task."],
-    ["Use Delimiters", "Employ clear separators (e.g., ###, \"\"\", <tag>, newlines) to distinguish between instructions, context, examples, and input data. This aids the model in parsing the prompt structure."],
-    ["Specify Output Format", "Explicitly state the desired format for the response (e.g., \"Provide the answer as a JSON object,\" \"List the results as bullet points,\" \"Respond with only 'Yes' or 'No'\") or demonstrate it through examples."],
-    ["Decomposition", "For complex tasks, break down the instructions into logical steps within the prompt or use prompt chaining."],
-    ["Structured Input/Output", "Consider using structured formats like Markdown, JSON, or XML within the prompt for complex inputs or when requiring structured outputs that are easier to parse programmatically."]
-]} />
+<Collapsible title={"1. Foundational Principles: Clarity, Specificity, Context, and Conciseness"} initialOpen={false} content={<FoundationalPrinciplesContent />} />
 
 
-This structured approach enhances the model's ability to comprehend and accurately execute complex instructions by reducing ambiguity and cognitive load.
+export const StructuringPromptsContent = () => (
+    <>
+        <p>How a prompt is organized significantly impacts its effectiveness:</p>
+        <BulletedList listItems={[
+            ["Instruction Placement", "Place the main instruction clearly, often at the beginning of the prompt, to ensure the model focuses on the core task."],
+            ["Use Delimiters", "Employ clear separators (e.g., ###, \"\"\", <tag>, newlines) to distinguish between instructions, context, examples, and input data. This aids the model in parsing the prompt structure."],
+            ["Specify Output Format", "Explicitly state the desired format for the response (e.g., \"Provide the answer as a JSON object,\" \"List the results as bullet points,\" \"Respond with only 'Yes' or 'No'\") or demonstrate it through examples."],
+            ["Decomposition", "For complex tasks, break down the instructions into logical steps within the prompt or use prompt chaining."],
+            ["Structured Input/Output", "Consider using structured formats like Markdown, JSON, or XML within the prompt for complex inputs or when requiring structured outputs that are easier to parse programmatically."]
+        ]} />
+        <p>This structured approach enhances the model's ability to comprehend and accurately execute complex instructions by reducing ambiguity and cognitive load.</p>
+    </>
+);
+
+<Collapsible title={"2. Structuring Prompts for Optimal Performance"} initialOpen={false} content={<StructuringPromptsContent />} />
 
 
-<MdxHeadings text="3. The Role of Examples and Iterative Refinement" level = {5}/>
+export const ExamplesRefinementContent = () => (
+    <>
+        <p>Examples and iteration are crucial for refining prompts:</p>
+        <BulletedList listItems={[
+            ["Use Examples Strategically (Few-Shot)", "When zero-shot prompting is insufficient, provide one or more high-quality examples (few-shot) demonstrating the task, desired format, style, or reasoning process. Start with zero-shot, then add examples incrementally if needed. Remember the sensitivity to example quality and format."],
+            ["Iterate and Refine", "Prompt engineering is inherently an iterative process. Test your prompts, carefully analyze the model's output against your objectives, identify discrepancies or errors, and modify the prompt (wording, structure, examples, parameters) to improve the results."],
+            ["Systematic Evaluation", "Base refinement on systematic evaluation using clear metrics and analysis of failures, rather than random tweaking."],
+            ["Document Iterations", "Keep track of prompt versions, changes made, performance, and their effects to build a knowledge base and ensure reproducibility."]
+        ]} />
+    </>
+);
 
-Examples and iteration are crucial for refining prompts:
+<Collapsible title={"3. The Role of Examples and Iterative Refinement"} initialOpen={false} content={<ExamplesRefinementContent />} />
 
-<BulletedList listItems={[
-    ["Use Examples Strategically (Few-Shot)", "When zero-shot prompting is insufficient, provide one or more high-quality examples (few-shot) demonstrating the task, desired format, style, or reasoning process. Start with zero-shot, then add examples incrementally if needed. Remember the sensitivity to example quality and format."],
-    ["Iterate and Refine", "Prompt engineering is inherently an iterative process. Test your prompts, carefully analyze the model's output against your objectives, identify discrepancies or errors, and modify the prompt (wording, structure, examples, parameters) to improve the results."],
-    ["Systematic Evaluation", "Base refinement on systematic evaluation using clear metrics and analysis of failures, rather than random tweaking."],
-    ["Document Iterations", "Keep track of prompt versions, changes made, performance, and their effects to build a knowledge base and ensure reproducibility."]
-]} />
 
-<MdxHeadings text="4. Leveraging Model Parameters and Model-Specific Guidelines" level = {5}/>
+export const ModelParamsGuidelinesContent = () => (
+    <>
+        <p>Optimizing LLM output involves more than just the prompt text:</p>
+        <BulletedList listItems={[
+            ["Tune API Parameters", "Experiment with parameters like temperature (lower for factual/deterministic, higher for creative/diverse) and top_p to control output randomness. Use max_tokens to set hard limits on output length and stop sequences to terminate generation appropriately."],
+            ["Model Awareness", "Recognize that different LLMs (e.g., GPT-4, Gemini, Claude) and even different versions or types (base vs. instruction-tuned) respond differently. Tailor prompts to the specific model being used."],
+            ["Use Latest Models", "Generally, newer, more capable models offer better performance and may be easier to prompt engineer."],
+            ["Follow Provider Guidelines", "Adhere to best practices and specific recommendations provided by the LLM providers (e.g., OpenAI, Google AI)."]
+        ]} />
+        <p>Effective prompt engineering thus requires a holistic view, combining linguistic skill in crafting the prompt text with technical understanding of the model's configuration and characteristics.</p>
+    </>
+);
 
-Optimizing LLM output involves more than just the prompt text:
-<BulletedList listItems={[
-    ["Tune API Parameters", "Experiment with parameters like temperature (lower for factual/deterministic, higher for creative/diverse) and top_p to control output randomness. Use max_tokens to set hard limits on output length and stop sequences to terminate generation appropriately."],
-    ["Model Awareness", "Recognize that different LLMs (e.g., GPT-4, Gemini, Claude) and even different versions or types (base vs. instruction-tuned) respond differently. Tailor prompts to the specific model being used."],
-    ["Use Latest Models", "Generally, newer, more capable models offer better performance and may be easier to prompt engineer."],
-    ["Follow Provider Guidelines", "Adhere to best practices and specific recommendations provided by the LLM providers (e.g., OpenAI, Google AI)."]
-]} />
+<Collapsible title={"4. Leveraging Model Parameters and Model-Specific Guidelines"} initialOpen={false} content={<ModelParamsGuidelinesContent />} />
+
 
 
 Effective prompt engineering thus requires a holistic view, combining linguistic skill in crafting the prompt text with technical understanding of the model's configuration and characteristics.
