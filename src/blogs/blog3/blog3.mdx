@@ -60,35 +60,71 @@ The strategic combination and structuring of these elements are fundamental to p
 <MdxHeadings text="Prompt Engineering Techniques" level = {4} />
 Prompt engineering encompasses a variety of techniques that can be employed to enhance the performance of large language models (LLMs). Here are some of the most effective techniques, along with examples and templates for each:
 
-<MdxHeadings text="1. Zero-Shot Prompting: Leveraging Pre-trained Knowledge" level = {5} />
+export const ZeroShotContent = () => (
+    <>
+        <p>
+            Zero-shot prompting represents the most basic form of interaction, where the LLM is tasked with performing an action based solely on the provided instruction and its vast pre-trained knowledge, without any task-specific examples included in the prompt. The model must generalize from its training data to understand and execute the request. This approach is often the default starting point for new tasks and proves effective for straightforward operations that the model likely encountered during its training phase, such as simple text classification, basic summarization, direct translation, or answering common factual questions.
+        </p>
+        <br/>
+        <p>
+            The advantages of zero-shot prompting lie in its simplicity and ease of use, as it requires no additional example data. However, its effectiveness is highly contingent on the LLM's scale and the quality of its training. Larger, more capable models generally exhibit stronger zero-shot performance due to their broader knowledge base and emergent reasoning abilities. Despite its simplicity, zero-shot prompting often falls short for more complex, nuanced, or multi-step tasks where the model lacks sufficient implicit understanding or requires specific output formatting not readily inferred from the instruction alone. It serves as a valuable baseline but is frequently insufficient for achieving high performance on demanding tasks.
+        </p>
+        <br/>
+        <strong>Example 1: Sentiment Classification:</strong>
+        <BulletedList listItems={[
+            ["Instruction", "Classify the sentiment of the following text as positive, negative, or neutral."],
+            ["Context", "None provided."],
+            ["Input Data", "Text: I think the vacation was okay."],
+            ["Output Indicator", "Sentiment:"]
+        ]} />
+        <strong>Example 2: IT Issue Classification:</strong>
+        <BulletedList listItems={[
+            ["Instruction", "Set the Class name for the issue described. Give a short description for why that Class name was chosen."],
+            ["Context", "High: An issue that has a high business cost, impacts many users, or both. Medium: An issue with moderate impact or affecting a subset of users. Low: An issue with minimal business impact or affecting very few users."],
+            ["Input Data", "Issue: Users are reporting that they are unable to upload files."],
+            ["Output Indicator", "Class:"]
+        ]} />
+    </>
+);
 
-Zero-shot prompting represents the most basic form of interaction, where the LLM is tasked with performing an action based solely on the provided instruction and its vast pre-trained knowledge, without any task-specific examples included in the prompt. The model must generalize from its training data to understand and execute the request. This approach is often the default starting point for new tasks and proves effective for straightforward operations that the model likely encountered during its training phase, such as simple text classification, basic summarization, direct translation, or answering common factual questions
-
-<br/>
 
 
-The advantages of zero-shot prompting lie in its simplicity and ease of use, as it requires no additional example data. However, its effectiveness is highly contingent on the LLM's scale and the quality of its training. Larger, more capable models generally exhibit stronger zero-shot performance due to their broader knowledge base and emergent reasoning abilities. Despite its simplicity, zero-shot prompting often falls short for more complex, nuanced, or multi-step tasks where the model lacks sufficient implicit understanding or requires specific output formatting not readily inferred from the instruction alone. It serves as a valuable baseline but is frequently insufficient for achieving high performance on demanding tasks.
-
-<br/>
+<Collapsible title={"1. Zero-Shot Prompting: Leveraging Pre-trained Knowledge"} initialOpen={false} content={<ZeroShotContent />} />
 
 
-**Example 1: Sentiment Classification:**
+export const FewShotContent = () => (
+    <>
+        {/* You can put any JSX or Markdown content here */}
+        <p>
+            Few-shot prompting enhances LLM guidance by including a small number of examples, or "shots," within the prompt itself. These demonstrations, consisting of input-output pairs relevant to the task, allow the model to learn the desired behavior "in context" without requiring updates to its underlying parameters. This technique leverages the emergent ability of large-scale models known as In-Context Learning (ICL). Variants include one-shot prompting (providing a single example) and few-shot prompting (providing two or more examples).
+        </p>
+        <br/>
+        <p>
+            This approach generally yields better performance than zero-shot prompting, particularly for tasks that are complex, require specific output formats, involve nuanced classifications, or demand a particular style or tone. By observing the provided examples, the model can better infer the user's intent and the expected pattern for new inputs. OpenAI and Google best practices often recommend starting with zero-shot and progressing to few-shot if the initial results are inadequate.
+        </p>
+        <br/>
+        <p>
+            However, the success of few-shot prompting is not solely dependent on the number of examples but is highly sensitive to their characteristics. The quality, relevance, diversity, formatting consistency, and even the order of the examples significantly influence the model's performance. Providing well-chosen, clear examples that accurately represent the task and desired output is crucial. Conversely, poorly selected, formatted, or ordered examples can confuse the model and potentially degrade performance compared to a zero-shot approach. This sensitivity adds a layer of complexity to prompt engineering, requiring careful selection and structuring of demonstrations.
+        </p>
+        <br/>
+        <strong>Example 1: Sentiment Classification – Few-Shot:</strong>
+        <BulletedList listItems={[
+            ["Instruction", "Classify the sentiment of the following text as positive, negative, or neutral."],
+            ["Context (Examples)", "Text: The product is terrible. Sentiment: Negative\nText: Super helpful, worth it Sentiment: Positive"],
+            ["Input Data", "Text: It doesnt work!"],
+            ["Output Indicator", "Sentiment:"]
+        ]} />
+        <strong>Example 2: Using a New Word – One-Shot:</strong>
+        <BulletedList listItems={[
+            ["Instruction", "(Implicit) Use the new word correctly in a sentence."],
+            ["Context (Example)", "A \"whatpu\" is a small, furry animal native to Tanzania. An example of a sentence that uses the word whatpu is: We were traveling in Africa and we saw these very cute whatpus."],
+            ["Input Data", "To do a \"farduddle\" means to jump up and down really fast. An example of a sentence that uses the word farduddle is:"],
+            ["Output Indicator", "(Model generates the sentence)"]
+        ]} />
+    </>
+);
 
-<BulletedList listItems={[
-    ["Instruction", "Classify the sentiment of the following text as positive, negative, or neutral."],
-    ["Context", "None provided."],
-    ["Input Data", "Text: I think the vacation was okay."],
-    ["Output Indicator", "Sentiment:"]
-]} />
-
-**Example 2: IT Issue Classification:**  
-
-<BulletedList listItems={[
-    ["Instruction", "Set the Class name for the issue described. Give a short description for why that Class name was chosen."],
-    ["Context", "High: An issue that has a high business cost, impacts many users, or both. Medium: An issue with moderate impact or affecting a subset of users. Low: An issue with minimal business impact or affecting very few users."],
-    ["Input Data", "Issue: Users are reporting that they are unable to upload files."],
-    ["Output Indicator", "Class:"]
-]} />
+<Collapsible title={"2. Few-Shot Prompting"} initialOpen={false} content={<FewShotContent />} />
 
 
 <MdxHeadings text="2. Few-Shot Prompting" level = {5}/>
