@@ -5,7 +5,7 @@ const Quote = ({ text, borderColor }) => {
 
   return (
     <blockquote
-      className={`mb-4 p-4 italic border-l-4 bg-gray-100 text-black ${borderC} quote`}
+      className={`my-4 p-4 italic border-l-4 bg-gray-100 text-black ${borderC} quote`}
     >
       <p className="mb-2">{text}</p>
       

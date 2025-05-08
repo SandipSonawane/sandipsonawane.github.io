@@ -15,11 +15,11 @@ const ImageCenter = ({
           alt="image"
         />
         <div className="text-center text-md text-gray-600 pb-0 font-medium">
-          {alt}
+          {alt} <> </>
           {referenceLink && (
             <a href={referenceLink} className="text-xs text-gray-400">
-              Image Source: 
-              {referenceTitle}
+              Source : <> </>{" "}
+              <span className="underline">{referenceTitle}</span>
             </a>
           )}
         </div>
