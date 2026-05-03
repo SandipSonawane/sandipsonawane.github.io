@@ -1,0 +1,37 @@
+<svg viewBox="0 0 700 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Communication evolution by role">
+  <text x="20" y="22" style="font:600 10px 'Inter',sans-serif; fill:#78716c; letter-spacing:0.1em; text-transform:uppercase;">Scope of decision</text>
+  <line x1="20" y1="32" x2="680" y2="32" stroke="#1c191722"/>
+  <text x="20" y="48" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">Project</text>
+  <text x="350" y="48" text-anchor="middle" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">Cross-team</text>
+  <text x="680" y="48" text-anchor="end" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">Enterprise</text>
+
+  <rect x="20" y="80" width="200" height="80" rx="3" fill="#fed7aa"/>
+  <text x="36" y="104" style="font:700 11px 'Inter',sans-serif; fill:#7c2d12; letter-spacing:0.1em;">LEVEL 01</text>
+  <text x="36" y="128" style="font:700 17px 'Fraunces',serif; fill:#1c1917;">Analyst</text>
+  <text x="36" y="148" style="font:400 11px 'Inter',sans-serif; fill:#1c1917;">Inform project decisions</text>
+
+  <text x="240" y="104" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.12em; text-transform:uppercase;">The job</text>
+  <text x="240" y="124" style="font:400 13px 'Inter',sans-serif; fill:#44403c;">Communicate accurate, defensible</text>
+  <text x="240" y="140" style="font:400 13px 'Inter',sans-serif; fill:#44403c;">analyses to support clear</text>
+  <text x="240" y="156" style="font:400 13px 'Inter',sans-serif; fill:#44403c;">project-level decision making.</text>
+
+  <rect x="20" y="180" width="380" height="80" rx="3" fill="#c2410c"/>
+  <text x="36" y="204" style="font:700 11px 'Inter',sans-serif; fill:#fff8f0; letter-spacing:0.1em;">LEVEL 02</text>
+  <text x="36" y="228" style="font:700 17px 'Fraunces',serif; fill:#fff8f0;">Senior Manager</text>
+  <text x="36" y="248" style="font:400 11px 'Inter',sans-serif; fill:#fff8f0;">Translate insight into action</text>
+
+  <text x="420" y="204" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.12em; text-transform:uppercase;">The job</text>
+  <text x="420" y="224" style="font:400 13px 'Inter',sans-serif; fill:#44403c;">Integrate multiple findings into</text>
+  <text x="420" y="240" style="font:400 13px 'Inter',sans-serif; fill:#44403c;">clear guidance — what to do</text>
+  <text x="420" y="256" style="font:400 13px 'Inter',sans-serif; fill:#44403c;">differently, and when.</text>
+
+  <rect x="20" y="280" width="660" height="80" rx="3" fill="#7c2d12"/>
+  <text x="36" y="304" style="font:700 11px 'Inter',sans-serif; fill:#fff8f0; letter-spacing:0.1em;">LEVEL 03</text>
+  <text x="36" y="328" style="font:700 17px 'Fraunces',serif; fill:#fff8f0;">Principal</text>
+  <text x="36" y="348" style="font:400 11px 'Inter',sans-serif; fill:#fed7aa;">Shape enterprise decisions</text>
+
+  <text x="380" y="304" style="font:700 11px 'Inter',sans-serif; fill:#fed7aa; letter-spacing:0.12em; text-transform:uppercase;">The job</text>
+  <text x="380" y="324" style="font:400 13px 'Inter',sans-serif; fill:#fff8f0;">Frame complex evidence to influence</text>
+  <text x="380" y="340" style="font:400 13px 'Inter',sans-serif; fill:#fff8f0;">enterprise priorities, trade-offs,</text>
+  <text x="380" y="356" style="font:400 13px 'Inter',sans-serif; fill:#fff8f0;">and future-state decisions.</text>
+</svg>

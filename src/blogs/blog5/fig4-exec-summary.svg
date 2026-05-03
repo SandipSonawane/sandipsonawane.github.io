@@ -1,0 +1,43 @@
+<svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Executive summary structure">
+  <line x1="20" y1="40" x2="680" y2="40" stroke="#c2410c" stroke-width="2"/>
+
+  <rect x="20" y="50" width="155" height="150" rx="4" fill="#fff8f0" stroke="#1c191722"/>
+  <circle cx="42" cy="40" r="14" fill="#7c2d12"/>
+  <text x="42" y="45" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#fff8f0;">1</text>
+  <text x="36" y="80" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.15em;">CONTEXT</text>
+  <text x="36" y="108" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">Frame the</text>
+  <text x="36" y="124" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">question</text>
+  <text x="36" y="150" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">Briefly orient the</text>
+  <text x="36" y="166" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">reader: what</text>
+  <text x="36" y="182" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">decision is at stake?</text>
+
+  <rect x="190" y="50" width="155" height="150" rx="4" fill="#fff8f0" stroke="#1c191722"/>
+  <circle cx="212" cy="40" r="14" fill="#c2410c"/>
+  <text x="212" y="45" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#fff8f0;">2</text>
+  <text x="206" y="80" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.15em;">WHAT WE LEARNED</text>
+  <text x="206" y="108" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">Key insight or</text>
+  <text x="206" y="124" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">recommendation</text>
+  <text x="206" y="150" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">The single most</text>
+  <text x="206" y="166" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">decision-relevant</text>
+  <text x="206" y="182" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">finding.</text>
+
+  <rect x="360" y="50" width="155" height="150" rx="4" fill="#fff8f0" stroke="#1c191722"/>
+  <circle cx="382" cy="40" r="14" fill="#c2410c"/>
+  <text x="382" y="45" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#fff8f0;">3</text>
+  <text x="376" y="80" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.15em;">WHY IT MATTERS</text>
+  <text x="376" y="108" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">Business</text>
+  <text x="376" y="124" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">implications</text>
+  <text x="376" y="150" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">What changes</text>
+  <text x="376" y="166" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">because of this</text>
+  <text x="376" y="182" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">finding?</text>
+
+  <rect x="530" y="50" width="155" height="150" rx="4" fill="#fff8f0" stroke="#1c191722"/>
+  <circle cx="552" cy="40" r="14" fill="#ea580c"/>
+  <text x="552" y="45" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#fff8f0;">4</text>
+  <text x="546" y="80" style="font:700 11px 'Inter',sans-serif; fill:#ea580c; letter-spacing:0.15em;">WHAT HAPPENS NEXT</text>
+  <text x="546" y="108" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">Action, decision,</text>
+  <text x="546" y="124" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">or open question</text>
+  <text x="546" y="150" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">The ask. What</text>
+  <text x="546" y="166" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">should this audience</text>
+  <text x="546" y="182" style="font:400 11px 'Inter',sans-serif; fill:#44403c;">do with this?</text>
+</svg>

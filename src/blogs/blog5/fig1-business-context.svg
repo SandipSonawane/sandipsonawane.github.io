@@ -1,0 +1,29 @@
+<svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three pillars of business context">
+  <rect x="280" y="10" width="140" height="44" rx="22" fill="#7c2d12"/>
+  <text x="350" y="32" text-anchor="middle" style="font:700 13px 'Fraunces',serif; fill:#fff8f0;">DECISION-READY</text>
+  <text x="350" y="46" text-anchor="middle" style="font:400 10px 'Inter',sans-serif; fill:#fed7aa; letter-spacing:0.1em;">COMMUNICATION</text>
+
+  <path d="M 350 54 L 350 80 L 110 80 L 110 100" stroke="#c2410c" stroke-width="2" fill="none"/>
+  <path d="M 350 54 L 350 100" stroke="#c2410c" stroke-width="2" fill="none"/>
+  <path d="M 350 54 L 350 80 L 590 80 L 590 100" stroke="#c2410c" stroke-width="2" fill="none"/>
+
+  <rect x="20" y="100" width="180" height="140" rx="4" fill="#fff7ed" stroke="#1c191722"/>
+  <text x="36" y="124" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.15em;">01 — WHO &amp; WHY</text>
+  <text x="36" y="148" style="font:700 16px 'Fraunces',serif; fill:#1c1917;">Business Context</text>
+  <text x="36" y="172" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">Who is this for, and</text>
+  <text x="36" y="188" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">what decision or action</text>
+  <text x="36" y="204" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">does it need to inform?</text>
+
+  <rect x="260" y="100" width="180" height="140" rx="4" fill="#fff7ed" stroke="#1c191722"/>
+  <text x="276" y="124" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.15em;">02 — WHAT'S REAL</text>
+  <text x="276" y="148" style="font:700 16px 'Fraunces',serif; fill:#1c1917;">Feasibility</text>
+  <text x="276" y="172" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">What constraints,</text>
+  <text x="276" y="188" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">realities, or tradeoffs</text>
+  <text x="276" y="204" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">shape what's feasible?</text>
+
+  <rect x="500" y="100" width="180" height="140" rx="4" fill="#fff7ed" stroke="#1c191722"/>
+  <text x="516" y="124" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.15em;">03 — WHAT NEXT</text>
+  <text x="516" y="148" style="font:700 16px 'Fraunces',serif; fill:#1c1917;">Intended Use</text>
+  <text x="516" y="172" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">How will this insight</text>
+  <text x="516" y="188" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">be used downstream?</text>
+</svg>

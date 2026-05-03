@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 
-const Table = ({ header, data }) => {
+const Table = ({ header, data, showSearch = true }) => {
   const [filters, setFilters] = useState(header.map(() => "")); // Initialize filters for each column
 
   // Filter data based on search inputs
   const filteredData = data.filter((row) =>
-    row.every((cell, index) =>
-      cell.toLowerCase().includes(filters[index].toLowerCase())
-    )
+    row.every((cell, index) => {
+      // Return true for empty cells or if filters are disabled, or if it matches
+      const cellContent = typeof cell === "string" ? cell : String(cell);
+      return cellContent.toLowerCase().includes(filters[index].toLowerCase());
+    })
   );
 
   const handleFilterChange = (index, value) => {
@@ -29,20 +31,21 @@ const Table = ({ header, data }) => {
               >
                 <div className="flex flex-col items-start">
                   <span className="font-bold">{col}</span>
-                  <div className="relative mt-2 w-full">
-                    <input
-                      type="text"
-                      placeholder={``}
-                      value={filters[index]}
-                      onChange={(e) =>
-                        handleFilterChange(index, e.target.value)
-                      }
-                      className="w-full pl-10 pr-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
-                    />
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400"
-                      fill="none"
+                  {showSearch && (
+                    <div className="relative mt-2 w-full">
+                      <input
+                        type="text"
+                        placeholder={``}
+                        value={filters[index]}
+                        onChange={(e) =>
+                          handleFilterChange(index, e.target.value)
+                        }
+                        className="w-full pl-10 pr-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
+                      />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400"
+                        fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
                     >
@@ -54,6 +57,7 @@ const Table = ({ header, data }) => {
                       />
                     </svg>
                   </div>
+                  )}
                 </div>
               </th>
             ))}
@@ -84,6 +88,7 @@ const Table = ({ header, data }) => {
 Table.propTypes = {
   header: PropTypes.arrayOf(PropTypes.string).isRequired,
   data: PropTypes.arrayOf(PropTypes.arrayOf(PropTypes.string)).isRequired,
+  showSearch: PropTypes.bool,
 };
 
 export default Table;

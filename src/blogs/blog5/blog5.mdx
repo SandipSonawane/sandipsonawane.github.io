@@ -1,0 +1,205 @@
+import MdxHeadings from "../../components/blogs_components/customContent/MdxHeadings";
+import Quote from "../../components/blogs_components/customContent/Quote";
+import BulletedList from "../../components/blogs_components/customContent/BulletedList";
+import NumberedList from "../../components/blogs_components/customContent/NumberedList";
+import Collapsible from "../../components/blogs_components/customContent/Collapsible";
+import Table from "../../components/blogs_components/customContent/Table";
+import ImageCenter from "../../components/blogs_components/customContent/ImageCenter";
+
+import postImage from "./TitleImage.jpeg";
+import fig1 from "./fig1-business-context.svg";
+import fig2 from "./fig2-communication-scale.svg";
+import fig3 from "./fig3-pyramid.svg";
+import fig4 from "./fig4-exec-summary.svg";
+
+export const frontmatter = {
+    id: "5",
+    title: "Building Presentations That Actually Land",
+    subtitle: "Strong analysis often fails to influence decisions — not because the work is weak, but because it isn't communicated in a decision-ready way. A research-backed guide to fixing that.",
+    publishDate: "May 2, 2025",
+    tags: "Communication / Leadership",
+    image: postImage
+};
+
+<Collapsible title={"TLDR"} initialOpen={true} content={`Strong analysis fails to influence decisions when it isn't communicated in a decision-ready way. The fix starts with answering three context questions before building a single slide: who is this for, what constraints are real, and how will the insight be used? From there, the pyramid principle gives you a reliable narrative shape — lead with the conclusion, support with grouped points, and use data only where it helps. Individual slides need one message, headline titles that state the point (not just the topic), and visuals that prove the headline rather than compete with it. The executive summary is the most leveraged slide in the deck: context · what we learned · why it matters · what happens next. All of it traces back to cognitive science — your audience has limited working memory, and every design choice either protects or burns that capacity.`} />
+
+<MdxHeadings text="Why decision-ready communication starts with context" level={4} />
+
+You have probably sat through a presentation where the speaker read every word from a wall of bullet points while a tiny chart sat ignored in the corner. The phenomenon is so widespread it has its own name in academic literature: *"death by PowerPoint."*
+
+But the deeper failure mode isn't ugly slides. It's that strong analysis often **doesn't influence the decision it was meant to inform**. The chart was correct. The model was sound. The recommendation never landed. Communication is the gap between knowing the right answer and changing what someone does next.
+
+Before designing a single slide, ground the work in three questions. If you can't answer them crisply, no amount of design polish will rescue the deck:
+
+<ImageCenter image={fig1} alt="Figure 1. The three context questions every analysis should answer before slide one." />
+
+Skip this step and you end up with the most common deck failure: *technically correct but strategically irrelevant*. The numbers are right, the visuals are clean, but no one in the room walks out knowing what to do.
+
+<MdxHeadings text="How communication scales with scope" level={4} />
+
+One of the least-talked-about skills in analytical careers is that **your communication approach has to evolve as your stakeholders, influence, and decision scope expand**. The same level of detail that earns trust as an analyst will bury you as a principal.
+
+<ImageCenter image={fig2} alt="Figure 2. As scope expands, the unit of communication shifts from finding → guidance → frame." />
+
+The pattern across these three levels: **the higher the scope, the less the audience cares about the analysis itself, and the more they care about the implication**. A principal-level audience doesn't want to see how the sausage was made — they want a clear frame for a tradeoff they're already wrestling with.
+
+<MdxHeadings text="The pyramid principle" level={4} />
+
+The pyramid principle, popularized by Barbara Minto at McKinsey, gives you a reliable shape for any decision-ready narrative: **top-down, not bottom-up**. Lead with the conclusion. Support it with grouped points beneath. Use data and detail only where it helps the audience accept those points.
+
+<ImageCenter image={fig3} alt="Figure 3. The pyramid principle inverts the academic instinct to build up to a conclusion. Decision-makers need the answer first." />
+
+The reason this works is partly cognitive. When the audience knows the conclusion up front, every supporting point lands in a slot that's already been opened in working memory. Without that frame, they're spending mental effort guessing where you're heading rather than evaluating what you're saying.
+
+<MdxHeadings text="Designing insight-driven slides" level={4} />
+
+Once the narrative is structured, individual slides have to carry it without competing with it. Three rules cover most of the territory.
+
+<MdxHeadings text="One clear message per slide" level={5} />
+
+If a slide is making two points, it's making zero. Split it. A slide with a single message keeps the narrative moving and prevents the audience from getting stuck reconciling competing claims.
+
+<MdxHeadings text="Full-sentence slide titles that state the point" level={5} />
+
+Stop writing titles like "Q3 Results" or "Customer Segmentation." Those are *topics*, not insights. A decision-ready title is the headline a reader could scan and walk away with: *"Q3 churn dropped 18% — driven entirely by the high-touch onboarding cohort."* The chart underneath then exists to prove that headline, not to be it.
+
+<MdxHeadings text="Visuals support the headline; they don't compete with it" level={5} />
+
+A chart should make the headline easier to believe at a glance. If the audience has to study the chart to figure out what point you're making, the chart is doing the title's job — and probably failing at it.
+
+Here's the practical difference between a topic-titled and a headline-titled slide:
+
+<Table
+  showSearch={false}
+  header={["", "Topic title (weak)", "Headline title (strong)"]}
+  data={[
+    ["Title", "Q3 Churn Analysis", "Q3 churn dropped 18% — driven entirely by the high-touch onboarding cohort."],
+    ["Audience reaction", '"…what am I looking at?"', '"Got it — what do we do next?"'],
+    ["What they walk away with", "Nothing certain", "The key finding and its source"],
+    ["Role of the chart", "Bears all the interpretive weight", "Proves the headline at a glance"],
+  ]}
+/>
+
+Note: references and data sources stay in the slide footer — visible but not competing for attention with the headline.
+
+<MdxHeadings text="The executive summary" level={4} />
+
+An effective executive summary brings the full narrative together into a single, stand-alone slide that delivers **insight, implications, and next steps**. Done well, it's the most leveraged slide in the deck — the one that gets forwarded, quoted, and acted on.
+
+<MdxHeadings text="What it actually is" level={5} />
+
+<BulletedList listItems={[
+    ["Stand-alone first slide", "Communicates the full story on its own."],
+    ["Pre-read artifact", "Designed to be read in advance of the meeting so the discussion can be focused and productive."],
+    ["Orientation device", "Tells stakeholders what we learned, why it matters, and what should happen next."],
+    ["Reusable insight artifact", "Can be shared and referenced after the meeting ends."],
+]} />
+
+<MdxHeadings text="How to write one effectively" level={5} />
+
+**Design for audience and purpose.** There is no single right format. Match the structure to the stakeholder and the decision context — some audiences prefer narrative, others prefer visuals. The fact that your previous executive summary worked is not evidence that this one should look the same.
+
+**Focus on judgement, not volume.** Do not summarize the full deck. Lead with what is most decision-relevant. The test: *if you only had one or two minutes, what would you say?* That is what belongs on this slide. Everything else is appendix.
+
+**Use a standard structure.** Even though the format flexes, a reliable four-part skeleton works for almost every executive summary:
+
+<ImageCenter image={fig4} alt="Figure 4. The four-part skeleton of a decision-ready executive summary." />
+
+export const ExecSummaryCallout = () => (
+  <div className="bg-orange-50 border border-orange-200 rounded-lg p-6 my-6">
+    <p className="font-bold text-xs uppercase tracking-widest text-orange-700 mb-3">Quick gut-check</p>
+    <ul className="list-disc list-inside space-y-2 text-sm text-gray-700">
+      <li>If a stakeholder read only this one slide and skipped the meeting, would they still know what we learned and what we're recommending?</li>
+      <li>Does the "what next" name a real decision, action, or open question — not just "we will continue to monitor"?</li>
+      <li>Would the slide still hold up if it were forwarded with no context to a peer two levels removed?</li>
+    </ul>
+  </div>
+);
+
+<ExecSummaryCallout />
+
+<MdxHeadings text="The cognitive science behind why this works" level={4} />
+
+Everything above — context first, top-down structure, headline titles, single-message slides — traces back to a single empirical model. Your audience has two intake channels (visual and auditory), each with strict working-memory ceilings. Every design rule below is a tactic for protecting that capacity.
+
+export const StatRow = () => (
+  <div className="grid grid-cols-3 divide-x divide-gray-200 border-y border-gray-200 my-8">
+    {[
+      { num: "15", label: "CTML principles" },
+      { num: "2", label: "processing channels" },
+      { num: "~4", label: "items in working memory" },
+    ].map(({ num, label }) => (
+      <div key={label} className="py-6 text-center">
+        <div className="font-bold text-3xl text-orange-800">{num}</div>
+        <div className="text-xs uppercase tracking-widest text-gray-500 mt-1">{label}</div>
+      </div>
+    ))}
+  </div>
+);
+
+<StatRow />
+
+<MdxHeadings text="Coherence — strip non-essential elements" level={5} />
+
+People learn better when extraneous material is removed. The instinct to "make it pop" with stock photos, decorative borders, and mood-setting clip art actively harms retention.
+
+<Quote text="If a visual element is not directly carrying meaning, it's competing with the elements that are." />
+
+<MdxHeadings text="Signaling — guide the eye to what matters" level={5} />
+
+Audiences learn better when you visually mark the important parts of a slide through highlighting, weight, color contrast, or a subtle arrow. Without it, every element gets equal weight and your point dilutes in its own context.
+
+<MdxHeadings text="Redundancy — pick a channel, don't double it" level={5} />
+
+Putting the same content on screen as text *and* reading it aloud is empirically worse than either alone. If you're speaking the words, use the slide for the picture or chart. If the slide carries the words, stop talking and let people read.
+
+<MdxHeadings text="Spatial contiguity — labels next to the things they describe" level={5} />
+
+When a label sits across the slide from the part of the diagram it describes, the eye has to ping-pong, and working memory pays the tax. Put captions inside or directly adjacent to the visual.
+
+<MdxHeadings text="Practical rules of thumb" level={5} />
+
+<BulletedList listItems={[
+    ["Cap text density", "Six words per line, six lines per slide is a common ceiling — many coaches push tighter."],
+    ["Use real images, not clipart", "Photographs and accurate diagrams carry meaning; generic stock illustrations carry decoration."],
+    ["One chart per slide", "Two charts usually means two points — split the slide."],
+    ["Apply 10/20/30", "Guy Kawasaki's heuristic: ten slides, twenty minutes, thirty-point font minimum. The numbers force you to cut."],
+]} />
+
+<MdxHeadings text="Delivery: the slide is not the show — you are" level={5} />
+
+The most reliable signal of an unprepared presenter is reading the slides. The audience can read faster than you speak, and reading aloud breaks dual-channel processing directly. Treat the slide as visual evidence, not your script. Then rehearse out loud against a stopwatch — uncomfortable, and uncomfortably effective.
+
+<MdxHeadings text="Pre-flight checklist before you click present" level={4} />
+
+<BulletedList listItems={[
+    ["Audience & decision", "Can I name the audience and the specific decision this informs?"],
+    ["Constraints named", "Have I named the constraints and tradeoffs that shape what's feasible?"],
+    ["Single takeaway", "Can I state the single takeaway in one sentence — and is that sentence the title of slide one?"],
+    ["Headline titles", "Does every slide title state a point, not a topic?"],
+    ["Executive summary", "Does the exec summary answer: context · what we learned · why it matters · what happens next?"],
+    ["Standalone slides", "If I removed the speaker (me), would the slides still half-make sense — or are they just a script?"],
+    ["No redundancy", "Is anything on screen redundant with what I'll be saying out loud?"],
+    ["Rehearsed", "Have I rehearsed against a clock?"],
+]} />
+
+These eight questions, applied honestly, will outperform almost any amount of polish on transitions, themes, or animations. The science — and the experience of every senior practitioner who has watched analyses get ignored — is on the side of restraint, structure, and decision-readiness.
+
+<MdxHeadings text="References" level={4} />
+
+<NumberedList listItems={[
+    ["Death by PowerPoint", "Le Blanc, R. & Cooper, N. (2025). Investigating Death by PowerPoint: Do Medical School Lecturers Adhere to the Cognitive Theory of Multimedia Learning in Their Slide Design? The Clinical Teacher."],
+    ["Cognitive load theory", "UC San Diego Multimedia Best Practices — Multimedia Learning Principles. Mayer's framework grounded in the dual-channel and limited-capacity assumptions."],
+    ["Image-based slides", "Continuing Medical Education Speakers with High Evaluation Scores Use more Image-based Slides. NCBI, PMC5226752."],
+    ["CTML overview", "UBC Wiki — Cognitive Theory of Multimedia Learning. Covers split-attention, intrinsic, and extraneous cognitive load."],
+    ["Limited capacity assumption", "McGraw-Hill Canada — Richard Mayer's Cognitive Theory of Multimedia Learning. Presentations are more effective with fewer printed words and clear spoken narration."],
+    ["Coherence principle", "McDreeamie Musings (2022) — Using Mayer's Multimedia Learning Theory in Presentations: The Coherence Principle."],
+    ["Signaling principle", "AACEJ (2009) — Overloading on Slides: Cognitive Load Theory and the Use of Multiple Multimedia Sources. 17(2), 127–135."],
+    ["Redundancy principle", "Mayer, R. E. (2002) — Redundancy Principle, in Multimedia Learning. Cited in AACEJ 2009."],
+    ["Spatial contiguity", "SlideBot (2025) — A Multi-Agent Framework for Generating Informative, Reliable, Multi-Modal Presentations. arXiv:2511.09804."],
+    ["6×6 rule", "Georgetown University Library — Effective Presentation Design & Delivery. No more than 6 words a line, 6 lines per slide."],
+    ["Real images over clipart", "Wilmington University Library — Presentation Tools, Tips and Techniques: Best Practices."],
+    ["10/20/30 rule", "Visme — How to Create a Powerful Research Presentation. Guy Kawasaki's ten slides, twenty minutes, thirty-point font."],
+    ["Don't read your slides", "Wilmington University Library — Delivery Best Practices. Balance between speaker and slide content."],
+    ["Rehearse out loud", "SlidePeak — How to Make and Present a Research Paper in PPT. Present in front of a mirror or co-worker; time yourself."],
+]} />
