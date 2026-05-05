@@ -32,7 +32,7 @@ const ProjectsGrid = ({ location = "blogs" }) => {
     <section className="py-4 sm:py-6 mt-0 sm:mt-6">
       <div className="text-center">
         <p className="font-general-medium text-2xl sm:text-4xl mb-1 text-ternary-dark dark:text-ternary-light">
-          {location === "blogs" ? "My Blogs" : "My Recent Blogs"}
+          {location === "blogs" ? "My Blogs" : ""}
         </p>
       </div>
 

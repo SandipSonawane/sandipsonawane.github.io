@@ -79,10 +79,10 @@ const Navbar = () => {
                 <NavLink to="/blogs" className={linkClass}>
                   Blogs
                 </NavLink>
-                <NavLink to="/add-job" className={linkClass}>
+                {/* <NavLink to="/add-job" className={linkClass}>
                   Contact
-                </NavLink>
-                <NavLink to="/add-job-2" className={linkClass}>
+                </NavLink> */}
+                <NavLink to="/about" className={linkClass}>
                   About Me
                 </NavLink>
               </div>
@@ -114,7 +114,7 @@ const Navbar = () => {
               Contact
             </NavLink>
             <NavLink
-              to="/add-job-2"
+              to="/about"
               className={linkClass}
               onClick={() => setMobileMenuOpen(false)}
             >

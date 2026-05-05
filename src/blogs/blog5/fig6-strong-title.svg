@@ -1,0 +1,13 @@
+<svg viewBox="0 0 220 105" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto;">
+  <line x1="20" y1="80" x2="200" y2="80" stroke="#0f172a44"/>
+  <line x1="20" y1="80" x2="20" y2="20" stroke="#0f172a44"/>
+  <rect x="40" y="35" width="20" height="45" fill="#93c5fd"/>
+  <rect x="80" y="40" width="20" height="40" fill="#93c5fd"/>
+  <rect x="120" y="55" width="20" height="25" fill="#dc2626"/>
+  <rect x="160" y="48" width="20" height="32" fill="#93c5fd"/>
+  <text x="130" y="50" text-anchor="middle" style="font:700 8px Inter; fill:#dc2626;">−18%</text>
+  <text x="50" y="92" text-anchor="middle" style="font:400 7px Inter; fill:#334155;">Q1</text>
+  <text x="90" y="92" text-anchor="middle" style="font:400 7px Inter; fill:#334155;">Q2</text>
+  <text x="130" y="92" text-anchor="middle" style="font:700 7px Inter; fill:#dc2626;">Q3</text>
+  <text x="170" y="92" text-anchor="middle" style="font:400 7px Inter; fill:#334155;">Q4</text>
+</svg>

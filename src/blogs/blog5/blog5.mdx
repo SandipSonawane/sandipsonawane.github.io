@@ -11,6 +11,8 @@ import fig1 from "./fig1-business-context.svg";
 import fig2 from "./fig2-communication-scale.svg";
 import fig3 from "./fig3-pyramid.svg";
 import fig4 from "./fig4-exec-summary.svg";
+import fig5 from "./fig5-weak-title.svg";
+import fig6 from "./fig6-strong-title.svg";
 
 export const frontmatter = {
     id: "5",
@@ -37,11 +39,11 @@ Skip this step and you end up with the most common deck failure: *technically co
 
 <MdxHeadings text="How communication scales with scope" level={4} />
 
-One of the least-talked-about skills in analytical careers is that **your communication approach has to evolve as your stakeholders, influence, and decision scope expand**. The same level of detail that earns trust as an analyst will bury you as a principal.
+One of the least-talked-about skills in analytical careers is that **your communication approach has to evolve as your stakeholders, influence, and decision scope expand**. The same level of detail that earns trust as an analyst will bury you as a directory.
 
 <ImageCenter image={fig2} alt="Figure 2. As scope expands, the unit of communication shifts from finding → guidance → frame." />
 
-The pattern across these three levels: **the higher the scope, the less the audience cares about the analysis itself, and the more they care about the implication**. A principal-level audience doesn't want to see how the sausage was made — they want a clear frame for a tradeoff they're already wrestling with.
+The pattern across these three levels: **the higher the scope, the less the audience cares about the analysis itself, and the more they care about the implication**. A directory-level audience doesn't want to see how the sausage was made — they want a clear frame for a tradeoff they're already wrestling with.
 
 <MdxHeadings text="The pyramid principle" level={4} />
 
@@ -68,6 +70,29 @@ Stop writing titles like "Q3 Results" or "Customer Segmentation." Those are *top
 A chart should make the headline easier to believe at a glance. If the audience has to study the chart to figure out what point you're making, the chart is doing the title's job — and probably failing at it.
 
 Here's the practical difference between a topic-titled and a headline-titled slide:
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
+  <div>
+    <p className="font-bold text-center text-sm mb-2 text-red-800 bg-red-100 py-1 rounded">Topic title</p>
+    <div className="border border-gray-200 rounded-lg shadow-sm overflow-hidden bg-white">
+      <div className="h-1 bg-red-700"></div>
+      <div className="p-6">
+        <div className="font-bold text-lg text-gray-900 mb-4">Q3 Churn Analysis</div>
+        <img src={fig5} alt="Topic title chart" className="w-full" />
+      </div>
+    </div>
+  </div>
+  <div>
+    <p className="font-bold text-center text-sm mb-2 text-teal-800 bg-teal-100 py-1 rounded">Headline title</p>
+    <div className="border border-gray-200 rounded-lg shadow-sm overflow-hidden bg-white">
+      <div className="h-1 bg-teal-600"></div>
+      <div className="p-6">
+        <div className="font-bold text-lg text-gray-900 mb-4">Q3 churn dropped 18% — driven entirely by the high-touch onboarding cohort.</div>
+        <img src={fig6} alt="Headline title chart" className="w-full" />
+      </div>
+    </div>
+  </div>
+</div>
 
 <Table
   showSearch={false}
@@ -106,8 +131,8 @@ An effective executive summary brings the full narrative together into a single,
 <ImageCenter image={fig4} alt="Figure 4. The four-part skeleton of a decision-ready executive summary." />
 
 export const ExecSummaryCallout = () => (
-  <div className="bg-orange-50 border border-orange-200 rounded-lg p-6 my-6">
-    <p className="font-bold text-xs uppercase tracking-widest text-orange-700 mb-3">Quick gut-check</p>
+  <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 my-6">
+    <p className="font-bold text-xs uppercase tracking-widest text-blue-700 mb-3">Quick gut-check</p>
     <ul className="list-disc list-inside space-y-2 text-sm text-gray-700">
       <li>If a stakeholder read only this one slide and skipped the meeting, would they still know what we learned and what we're recommending?</li>
       <li>Does the "what next" name a real decision, action, or open question — not just "we will continue to monitor"?</li>
@@ -130,7 +155,7 @@ export const StatRow = () => (
       { num: "~4", label: "items in working memory" },
     ].map(({ num, label }) => (
       <div key={label} className="py-6 text-center">
-        <div className="font-bold text-3xl text-orange-800">{num}</div>
+        <div className="font-bold text-3xl text-blue-800">{num}</div>
         <div className="text-xs uppercase tracking-widest text-gray-500 mt-1">{label}</div>
       </div>
     ))}

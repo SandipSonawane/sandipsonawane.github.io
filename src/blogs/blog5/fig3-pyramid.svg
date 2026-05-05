@@ -1,37 +1,37 @@
 <svg viewBox="0 0 700 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pyramid principle diagram">
   <defs>
     <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ea580c"/>
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
     </marker>
   </defs>
 
-  <polygon points="350,30 290,110 410,110" fill="#7c2d12"/>
-  <polygon points="290,110 230,200 470,200 410,110" fill="#c2410c"/>
-  <polygon points="230,200 170,300 530,300 470,200" fill="#fed7aa"/>
+  <polygon points="350,30 290,110 410,110" fill="#1e3a8a"/>
+  <polygon points="290,110 230,200 470,200 410,110" fill="#1d4ed8"/>
+  <polygon points="230,200 170,300 530,300 470,200" fill="#bfdbfe"/>
 
-  <text x="350" y="90" text-anchor="middle" style="font:700 12px 'Fraunces',serif; fill:#fff8f0;">Main Insight</text>
-  <!-- <text x="350" y="98" text-anchor="middle" style="font:400 10px 'Inter',sans-serif; fill:#fed7aa;">or recommendation</text> -->
+  <text x="350" y="90" text-anchor="middle" style="font:700 12px 'Fraunces',serif; fill:#f8fafc;">Main Insight</text>
+  <!-- <text x="350" y="98" text-anchor="middle" style="font:400 10px 'Inter',sans-serif; fill:#bfdbfe;">or recommendation</text> -->
 
-  <text x="350" y="155" text-anchor="middle" style="font:700 13px 'Fraunces',serif; fill:#fff8f0;">Supporting points</text>
-  <text x="350" y="175" text-anchor="middle" style="font:400 11px 'Inter',sans-serif; fill:#fff8f0;">grouped logically beneath</text>
+  <text x="350" y="155" text-anchor="middle" style="font:700 13px 'Fraunces',serif; fill:#f8fafc;">Supporting points</text>
+  <text x="350" y="175" text-anchor="middle" style="font:400 11px 'Inter',sans-serif; fill:#f8fafc;">grouped logically beneath</text>
 
-  <text x="350" y="245" text-anchor="middle" style="font:700 14px 'Fraunces',serif; fill:#1c1917;">Data &amp; detail</text>
-  <text x="350" y="265" text-anchor="middle" style="font:400 11px 'Inter',sans-serif; fill:#1c1917;">used only to support understanding</text>
+  <text x="350" y="245" text-anchor="middle" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Data &amp; detail</text>
+  <text x="350" y="265" text-anchor="middle" style="font:400 11px 'Inter',sans-serif; fill:#0f172a;">used only to support understanding</text>
 
-  <path d="M 580 70 L 580 280" stroke="#ea580c" stroke-width="2" fill="none" marker-end="url(#ah)"/>
-  <text x="595" y="80" style="font:700 10px 'Inter',sans-serif; fill:#ea580c; letter-spacing:0.15em;">FLOW</text>
-  <text x="595" y="180" style="font:700 11px 'Inter',sans-serif; fill:#ea580c;">Top</text>
-  <text x="595" y="195" style="font:400 10px 'Inter',sans-serif; fill:#78716c;">down</text>
+  <path d="M 580 70 L 580 280" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <text x="595" y="80" style="font:700 10px 'Inter',sans-serif; fill:#2563eb; letter-spacing:0.15em;">FLOW</text>
+  <text x="595" y="180" style="font:700 11px 'Inter',sans-serif; fill:#2563eb;">Top</text>
+  <text x="595" y="195" style="font:400 10px 'Inter',sans-serif; fill:#64748b;">down</text>
 
-  <text x="50" y="80" style="font:700 11px 'Inter',sans-serif; fill:#7c2d12; letter-spacing:0.15em;">01</text>
-  <text x="50" y="100" style="font:600 12px 'Inter',sans-serif; fill:#44403c;">Lead</text>
-  <text x="50" y="116" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">with the answer</text>
+  <text x="50" y="80" style="font:700 11px 'Inter',sans-serif; fill:#1e3a8a; letter-spacing:0.15em;">01</text>
+  <text x="50" y="100" style="font:600 12px 'Inter',sans-serif; fill:#334155;">Lead</text>
+  <text x="50" y="116" style="font:400 12px 'Inter',sans-serif; fill:#334155;">with the answer</text>
 
-  <text x="50" y="170" style="font:700 11px 'Inter',sans-serif; fill:#c2410c; letter-spacing:0.15em;">02</text>
-  <text x="50" y="190" style="font:600 12px 'Inter',sans-serif; fill:#44403c;">Support</text>
-  <text x="50" y="206" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">with grouped points</text>
+  <text x="50" y="170" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">02</text>
+  <text x="50" y="190" style="font:600 12px 'Inter',sans-serif; fill:#334155;">Support</text>
+  <text x="50" y="206" style="font:400 12px 'Inter',sans-serif; fill:#334155;">with grouped points</text>
 
-  <text x="50" y="260" style="font:700 11px 'Inter',sans-serif; fill:#1c191788; letter-spacing:0.15em;">03</text>
-  <text x="50" y="280" style="font:600 12px 'Inter',sans-serif; fill:#44403c;">Reinforce</text>
-  <text x="50" y="296" style="font:400 12px 'Inter',sans-serif; fill:#44403c;">with detail as needed</text>
+  <text x="50" y="260" style="font:700 11px 'Inter',sans-serif; fill:#0f172a88; letter-spacing:0.15em;">03</text>
+  <text x="50" y="280" style="font:600 12px 'Inter',sans-serif; fill:#334155;">Reinforce</text>
+  <text x="50" y="296" style="font:400 12px 'Inter',sans-serif; fill:#334155;">with detail as needed</text>
 </svg>
