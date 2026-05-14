@@ -1,0 +1,231 @@
+import MdxHeadings from "../../components/blogs_components/customContent/MdxHeadings";
+import ImageCenter from "../../components/blogs_components/customContent/ImageCenter";
+import Table from "../../components/blogs_components/customContent/Table";
+import Collapsible from "../../components/blogs_components/customContent/Collapsible";
+import fig1 from "./figure1.png";
+import fig2Bpe from "./fig2-bpe.svg";
+import fig3Embedding from "./embedding_space.png";
+import fig4Contextual from "./contextual_embedding.png";
+
+export const frontmatter = {
+  id: "6",
+  title: "Decoding the decoder: part 1",
+  subtitle:
+    "From raw characters to semantic understanding — a visual tour through tokenization, embeddings, and positional encoding inside modern language models.",
+  publishDate: "May 14, 2026",
+  tags: "AI / LLM",
+  image: fig1,
+};
+
+<MdxHeadings text="How LLMs Transform Text into Intelligence" level={4} />
+
+The decoder-only architecture powering models like GPT can seem overwhelming at first glance. But if we break the entire architecture in three-stage pipeline: Input → Processing → Output, it becomes easy to digest. This post walks through the Input stage in depth — from how raw text becomes tokens, to how those tokens gain meaning and positional awareness before reaching a Transformer block.
+
+<MdxHeadings text="The three-stage pipeline" level={4} />
+
+Every large language model based on decoder only architecture follows a high level flow. Raw text enters the input stage, where it is tokenized and converted into numerical vectors. Those vectors pass through the processing stage which is a stack of transformer blocks that apply multi-head attention and feed-forward networks. Finally, the output stage maps the processed representations to a probability distribution over the vocabulary via a linear layer and softmax, producing the next-token prediction.
+
+<ImageCenter
+  image={fig1}
+  alt="Fig 1 — The three-stage LLM pipeline. This post focuses on Stage 1: Input."
+/>
+
+This post will cover the input stage. Understanding this stage is essential because every downstream computation depends on the quality of this initial representation.
+
+<MdxHeadings text="Tokenization: Breaking text into pieces" level={4} />
+
+Before any neural network can process the language, raw text must be split into discrete units called tokens. There are three broad strategies, each with distinct trade-offs.
+
+<div className="graphic-container border border-gray-200 p-4 rounded-xl my-4">
+  <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+    <rect width="700" height="280" fill="none"/>
+
+    {/* Source word */}
+    <text x="350" y="28" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="10" fill="#64748b" letterSpacing="2">INPUT WORD</text>
+    <rect x="240" y="36" width="220" height="36" rx="8" fill="#1e293b"/>
+    <text x="350" y="60" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="16" fill="#f8fafc" letterSpacing="1">tokenization</text>
+
+    {/* Arrows down */}
+    <line x1="170" y1="72" x2="170" y2="94" stroke="#cbd5e1" strokeWidth="1.5"/>
+    <polygon points="166,94 170,102 174,94" fill="#cbd5e1"/>
+    <line x1="350" y1="72" x2="350" y2="94" stroke="#cbd5e1" strokeWidth="1.5"/>
+    <polygon points="346,94 350,102 354,94" fill="#cbd5e1"/>
+    <line x1="540" y1="72" x2="540" y2="94" stroke="#cbd5e1" strokeWidth="1.5"/>
+    <polygon points="536,94 540,102 544,94" fill="#cbd5e1"/>
+
+    {/* Word-based */}
+    <text x="170" y="118" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="9" fill="#3b82f6" letterSpacing="1.5">WORD-BASED</text>
+    <rect x="98" y="128" width="144" height="34" rx="8" fill="#3b82f6"/>
+    <text x="170" y="150" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#ffffff">tokenization</text>
+    <text x="170" y="178" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="11" fill="#64748b">1 token</text>
+    <rect x="96" y="190" width="148" height="50" rx="8" fill="#fee2e2" stroke="#fca5a5" strokeWidth="1"/>
+    <text x="170" y="210" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="10" fill="#991b1b">⚠ 200,000+ vocab size</text>
+    <text x="170" y="226" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="10" fill="#991b1b">⚠ "runing" → unknown</text>
+
+    {/* Character-based */}
+    <text x="350" y="118" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="9" fill="#3b82f6" letterSpacing="1.5">CHARACTER-BASED</text>
+    <g transform="translate(246, 128)">
+      <rect x="0" y="0" width="22" height="34" rx="4" fill="#475569"/><text x="11" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="11" fill="#f8fafc">t</text>
+      <rect x="24" y="0" width="22" height="34" rx="4" fill="#475569"/><text x="35" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="11" fill="#f8fafc">o</text>
+      <rect x="48" y="0" width="22" height="34" rx="4" fill="#475569"/><text x="59" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="11" fill="#f8fafc">k</text>
+      <rect x="72" y="0" width="22" height="34" rx="4" fill="#475569"/><text x="83" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="11" fill="#f8fafc">e</text>
+      <rect x="96" y="0" width="22" height="34" rx="4" fill="#94a3b8"/><text x="107" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="11" fill="#f8fafc">n</text>
+      <rect x="120" y="0" width="22" height="34" rx="4" fill="#94a3b8"/><text x="131" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="11" fill="#f8fafc">i</text>
+      <rect x="144" y="0" width="22" height="34" rx="4" fill="#94a3b8"/><text x="155" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="11" fill="#f8fafc">z</text>
+      <rect x="168" y="0" width="38" height="34" rx="4" fill="#94a3b8"/><text x="187" y="22" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="10" fill="#f8fafc">...</text>
+    </g>
+    <text x="350" y="178" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="11" fill="#64748b">12 tokens</text>
+    <rect x="276" y="190" width="148" height="50" rx="8" fill="#fee2e2" stroke="#fca5a5" strokeWidth="1"/>
+    <text x="350" y="210" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="10" fill="#991b1b">⚠ Sequences explode</text>
+    <text x="350" y="226" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="10" fill="#991b1b">⚠ Letters ≠ meaning</text>
+
+    {/* Subword-based */}
+    <text x="540" y="118" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="9" fill="#3b82f6" letterSpacing="1.5">SUBWORD-BASED</text>
+    <rect x="466" y="128" width="70" height="34" rx="8" fill="#3b82f6"/>
+    <text x="501" y="150" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#ffffff">token</text>
+    <rect x="542" y="128" width="76" height="34" rx="8" fill="#2563eb"/>
+    <text x="580" y="150" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#ffffff">ization</text>
+    <text x="540" y="178" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="11" fill="#64748b">2 tokens</text>
+    <rect x="466" y="190" width="148" height="50" rx="8" fill="#dcfce7" stroke="#86efac" strokeWidth="1"/>
+    <text x="540" y="210" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="10" fill="#166534">✓ Balanced vocab</text>
+    <text x="540" y="226" textAnchor="middle" fontFamily="Source Serif 4, serif" fontSize="10" fill="#166534">✓ Handles new words</text>
+
+    {/* Winner bracket */}
+    <rect x="460" y="250" width="160" height="24" rx="6" fill="#3b82f6" opacity="0.1"/>
+    <text x="540" y="267" textAnchor="middle" fontFamily="Fraunces, serif" fontSize="11" fontWeight="600" fill="#2563eb">★ Used by modern LLMs</text>
+
+  </svg>
+  <div className="graphic-caption text-center text-sm font-medium mt-2 text-gray-500">Fig 2 — Three tokenization strategies compared on the word "tokenization"</div>
+</div>
+
+<Table
+  showSearch={false}
+  header={["Method", "Approach", "Pros", "Cons"]}
+  data={[
+    [
+      "Word-based",
+      "Each word = one token",
+      "Intuitive",
+      "Huge vocab, OOV failures",
+    ],
+    [
+      "Character-based",
+      "Each character = one token",
+      "Tiny vocab (256)",
+      "Huge sequences, No semantics",
+    ],
+    [
+      "Subword-based",
+      "Meaningful sub-units",
+      "Balanced, Handles novel words",
+      "Requires training algorithm",
+    ],
+  ]}
+/>
+
+<MdxHeadings text="Word-based Tokenization" level={5} />
+Word-based tokenization treats every word as independent. Related words like
+"learn," "learning," "learned," and "learnt" are assigned entirely separate
+token IDs — the model must learn each variation from scratch with no
+understanding of their shared root. English alone would require over 200,000
+word tokens, and any misspelling or neologism becomes an out-of-vocabulary dead
+end.
+
+<MdxHeadings text="Character-based Tokenization" level={5} />
+Character-based tokenization breaks text down to its smallest units. The word
+"tokenization" becomes a sequence of 12 character tokens: "t," "o," "k," "e,"
+"n," "i," "z," "a," "t," "i", "o", "n" This approach has a tiny fixed vocab of
+256 ASCII characters, so it can handle any input. However, it produces very long
+sequences and provides no inherent understanding of word meaning — the model
+must learn to piece together characters into words and concepts, which is a
+heavy burden. For short inputs, it increases sequence length and computational
+cost without adding semantic value.
+
+<MdxHeadings text="Subword-based Tokenization" level={5} />
+Subword tokenization strikes a balance by breaking words into meaningful chunks.
+The word "tokenization" might be split into "token" and "ization" — both common
+subwords with their own embeddings. This allows the model to understand the
+shared meaning between "token," "tokenize," and "tokenization," while still
+keeping sequence lengths manageable. It also gracefully handles new words by
+decomposing them into familiar subunits. This is the dominant approach in modern
+LLMs, with algorithms like Byte Pair Encoding (BPE) and WordPiece used to learn
+the optimal subword vocabulary from training data. But, how does the algorithm
+decide on the best subword splits? We will cover that in the next topic.
+
+<MdxHeadings text="Byte Pair Encoding (BPE)" level={4} />
+Originally developed as a text-compression algorithm in 1990s, BPE was
+repurposed as the tokenization engine behind GPT and its successors. It builds a
+vocabulary from the bottom up by iteratively merging the most frequent adjacent
+character pairs.
+
+Let's say we have a training corpus that contains these words with their frequencies: "old" (7), "older" (3), "finest" (9), "lowest" (4).
+
+<div className="">
+  <ImageCenter image={fig2Bpe} alt="" />
+  <div className="graphic-caption text-center text-sm font-medium my-2 text-gray-500">
+    Fig 3 — Byte Pair Encoding merge process on the string "finest"
+  </div>
+</div>
+
+<br />
+Below is a step-by-step walkthrough of how BPE would build a subword vocabulary
+from this corpus:
+
+<div className="my-6">
+  <Collapsible
+    title="1. Append end-of-word markers"
+    content='Each word receives a </w> suffix to preserve boundary information. This is critical because the same characters can serve different linguistic roles depending on position — "est" in "lowest" is a superlative suffix, but in "esteem" it&apos;s part of the root.'
+  />
+  <Collapsible
+    title="2. Split into characters"
+    content="Every word is decomposed into its atomic characters. For example, old</w> → [o, l, d, </w>] and finest</w> → [f, i, n, e, s, t, </w>]. These atomic units are the starting vocabulary from which larger tokens will be built."
+  />
+  <Collapsible
+    title="3. Count pairs and merge the most frequent"
+    content='The algorithm counts every adjacent character pair across the corpus, weighted by word frequency. In our example, the pair "e-s" appears 13 times (9 from "finest" + 4 from "lowest"), so it&apos;s merged first into the token es. After re-counting, "es-t" becomes the next most frequent pair, yielding the token est.'
+  />
+  <Collapsible
+    title="4. Build the complete vocabulary"
+    content="Merging continues until the desired vocabulary size is reached. The final vocabulary is a hierarchical mix: individual characters for rare sequences, common subwords like est, old, and low, plus complete frequent words. GPT-2 performs 50,000 such merges, yielding a vocabulary of 50,257 tokens."
+  />
+</div>
+
+When the model encounters a truly unfamiliar word, it gracefully falls back to smaller subwords or individual characters — ensuring it can process any input while staying efficient for common patterns.
+
+<MdxHeadings text="From tokens to vectors: embeddings" level={4} />
+After tokenization, each token has a numerical ID for numerical lookup, but that
+ID is just an arbitrary label. Token ID 25954 for "Building" carries zero
+information about architecture or construction. To bridge this gap, we need
+embeddings: dense vectors in a high-dimensional space where geometric proximity
+encodes semantic similarity.
+
+<div className="">
+  <ImageCenter image={fig3Embedding} alt="" />
+  <div className="graphic-caption text-center text-sm font-medium my-2 text-gray-500">
+    Fig 4 — Similar words cluster together in embedding space; the lookup table
+    maps token IDs to dense vectors
+  </div>
+</div>
+
+Words appearing in similar contexts tend to share similar meanings which is inspired Word2Vec and its successors. By training on millions of examples, these models learn to position "king" near "queen" in vector space, and famously enable vector arithmetic like king − man + woman ≈ queen
+
+<MdxHeadings text="Contextual embeddings in LLMs" level={4} />
+Traditional static embeddings assign a single vector to each token, regardless
+of context. In contrast, LLMs generate contextual embeddings that dynamically
+adjust based on surrounding tokens. The word "bank" will have different
+embeddings in "river bank" vs "investment bank," allowing the model to capture
+nuanced meanings. This is achieved through the self-attention mechanism in the
+Transformer architecture, which we will cover in the next post.
+
+<div className="">
+  <ImageCenter image={fig4Contextual} alt="" />
+  <div className="graphic-caption text-center text-sm font-medium my-2 text-gray-500">
+    Fig 5 — "bank" gets completely different embedding vectors depending on
+    context
+  </div>
+</div>
+
+<br />
+But there's a catch: embeddings alone encode what a token means, not where it
+appears. "Dog bites man" and "man bites dog" would still produce the same bag of
+vectors. To fix this, we need positional embeddings.

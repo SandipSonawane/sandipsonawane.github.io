@@ -1,57 +1,159 @@
-import React from 'react';
-import ProjectsGrid from '../components/projects/ProjectsGrid';
-import { ProjectsProvider } from '../context/ProjectsContext';
-import { Link } from 'react-router-dom';
-import { BlogsProvider } from '../context/BlogsContext';
+import React from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faLinkedin, faGithub } from "@fortawesome/free-brands-svg-icons";
+import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
+import ProjectsGrid from "../components/projects/ProjectsGrid";
+import { ProjectsProvider } from "../context/ProjectsContext";
+
+const topics = [
+  { label: "Foundation Models", color: "bg-violet-100 text-violet-700" },
+  { label: "Healthcare AI", color: "bg-blue-100 text-blue-700" },
+  { label: "Responsible AI", color: "bg-emerald-100 text-emerald-700" },
+  { label: "LLMs & Transformers", color: "bg-orange-100 text-orange-700" },
+  { label: "Statistics", color: "bg-pink-100 text-pink-700" },
+  { label: "GenAI", color: "bg-amber-100 text-amber-700" },
+];
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  visible: (i = 0) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, delay: i * 0.1, ease: "easeOut" },
+  }),
+};
 
 const HomePage = () => {
-    return (
-        <>
-            {/* Hero Section */}
-            <section className="flex flex-col items-center justify-center py-24 text-center px-4 mb-12 sm:mb-20">
-                <div className="w-full max-w-4xl space-y-6">
-                    <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-gray-900 tracking-tight leading-tight">
-                        Hi, I'm <span className="text-indigo-600">Sandip</span>
-                    </h1>
-                    <p className="text-lg sm:text-xl md:text-2xl text-gray-600 max-w-3xl mx-auto font-light">
-                        A software engineer and tech enthusiast. I write about machine learning, web development, and my journey through code.
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-4 pt-6">
-                        <Link to="/about" className="px-8 py-3 bg-indigo-600 text-white text-lg font-medium rounded-full shadow hover:bg-indigo-700 transition duration-300">
-                            More About Me
-                        </Link>
-                        <Link to="/blogs" className="px-8 py-3 bg-white text-gray-800 text-lg font-medium rounded-full shadow border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition duration-300">
-                            Read My Blogs
-                        </Link>
-                    </div>
-                </div>
-            </section>
+  return (
+    <>
+      {/* ── Hero ─────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden bg-white border-b border-gray-100">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 70% 40%, rgba(99,102,241,0.07) 0%, transparent 60%), radial-gradient(circle at 20% 80%, rgba(16,185,129,0.05) 0%, transparent 50%)",
+          }}
+        />
 
-            <div className="container mx-auto px-4">
-                <h2 className="text-3xl font-bold text-gray-800 mb-8 pb-2 border-b-2 border-gray-100 flex items-center">
-                    <span className="bg-indigo-600 w-2 h-8 mr-3 rounded-full"></span>
-                    Recent Posts
-                </h2>
-            </div>
+        <div className="relative max-w-5xl mx-auto px-6 py-20 md:py-28 text-center md:text-left">
+          <motion.h1
+            variants={fadeUp}
+            initial="hidden"
+            animate="visible"
+            custom={0}
+            className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-gray-900 tracking-tight leading-tight font-mulish"
+          >
+            Hi, I'm <span className="text-indigo-600">Sandip</span>
+          </motion.h1>
 
-            <ProjectsProvider>
-                <div className="container mx-auto px-4">
-                    <ProjectsGrid location={'homePage'}/>
-                </div>
-            </ProjectsProvider>
+          <motion.p
+            variants={fadeUp}
+            initial="hidden"
+            animate="visible"
+            custom={1}
+            className="mt-5 text-base sm:text-lg text-gray-500 leading-relaxed max-w-2xl"
+          >
+            I build large-scale predictive and generative AI systems in
+            regulated healthcare — from transformer-based foundation models to
+            enterprise GenAI platforms. Here I write about machine learning,
+            statistics, and the hard problems behind responsible AI.
+          </motion.p>
 
-            <div className="mt-12 sm:mt-16 flex justify-center">
-				<Link
-					to="/blogs"
-					className="font-general-medium flex items-center px-8 py-4 rounded-full shadow-lg hover:shadow-xl bg-gray-900 text-white hover:bg-black focus:ring-2 focus:ring-gray-400 text-lg transition duration-300 mb-10 sm:mb-20"
-					aria-label="View All Posts"
-				>
-					View All Posts
-				</Link>
-			</div>
+          <motion.div
+            variants={fadeUp}
+            initial="hidden"
+            animate="visible"
+            custom={2}
+            className="mt-7 flex flex-wrap justify-center md:justify-start gap-3"
+          >
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white text-sm font-semibold rounded-full shadow hover:bg-indigo-700 transition-colors duration-200"
+            >
+              About Me
+              <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
+            </Link>
+            <Link
+              to="/blogs"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-gray-100 text-gray-800 text-sm font-semibold rounded-full hover:bg-gray-200 transition-colors duration-200"
+            >
+              Read My Blogs
+            </Link>
+            <a
+              href="https://www.linkedin.com/in/sandip-sonawane-32b759ba/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-3 bg-gray-100 text-gray-700 text-sm font-semibold rounded-full hover:bg-gray-200 transition-colors duration-200"
+            >
+              <FontAwesomeIcon icon={faLinkedin} />
+            </a>
+            <a
+              href="https://github.com/SandipSonawane"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-3 bg-gray-100 text-gray-700 text-sm font-semibold rounded-full hover:bg-gray-200 transition-colors duration-200"
+            >
+              <FontAwesomeIcon icon={faGithub} />
+            </a>
+          </motion.div>
+        </div>
+      </section>
 
-        </>
-    )
+      {/* ── Topics I write about ─────────────────────────────── */}
+      <section className="max-w-5xl mx-auto px-6 pt-12 pb-4">
+        <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-4">
+          Topics I write about
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {topics.map((t) => (
+            <span
+              key={t.label}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold ${t.color}`}
+            >
+              {t.label}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Recent posts ─────────────────────────────────────── */}
+      <section className="max-w-5xl mx-auto px-6 pt-10">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <span className="w-1.5 h-7 bg-indigo-600 rounded-full" />
+            <h2 className="text-2xl font-bold text-gray-900">Recent Posts</h2>
+          </div>
+          <Link
+            to="/blogs"
+            className="text-sm text-indigo-600 font-semibold hover:underline hidden sm:inline-flex items-center gap-1"
+          >
+            View all
+            <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
+          </Link>
+        </div>
+      </section>
+
+      <ProjectsProvider>
+        <div className="max-w-5xl mx-auto px-6">
+          <ProjectsGrid location="homePage" />
+        </div>
+      </ProjectsProvider>
+
+      <div className="flex justify-center pb-20 -mt-4">
+        <Link
+          to="/blogs"
+          className="inline-flex items-center gap-2 px-8 py-3 bg-gray-900 text-white text-sm font-semibold rounded-full shadow hover:bg-black transition-colors duration-200"
+        >
+          View All Posts
+          <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
+        </Link>
+      </div>
+    </>
+  );
 };
 
 export default HomePage;

@@ -8,7 +8,7 @@ const ImageCenter = ({
 }) => {
   return (
     <>
-      <div className="flex flex-col justify-center items-center my-4 rounded-xl">
+      <div className="flex flex-col justify-center items-center my-2 rounded-xl border border-gray-200 p-4">
         <img
           src={image}
           className="rounded-xl cursor-pointer mb-2"
