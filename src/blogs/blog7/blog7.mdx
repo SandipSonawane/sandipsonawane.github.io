@@ -1,0 +1,140 @@
+import MdxHeadings from "../../components/blogs_components/customContent/MdxHeadings";
+import BulletedList from "../../components/blogs_components/customContent/BulletedList";
+
+export const frontmatter = {
+  id: "7",
+  title: "The Secret to Successful Projects from planning to execution",
+  subtitle:
+    "Most teams think projects fail at the finish line but in reality, they fail at the starting line. This article explores how to get the first mile right.",
+  publishDate: "June 2, 2026",
+  tags: "Leadership / Project Management",
+};
+
+<MdxHeadings text="Why Projects Fail Before They Start?" level={4} />
+Somewhere right now, a project manager is staring at a kickoff slide, a Slack channel full of unread messages, and twelve teammates who all heard something slightly different in the last meeting. The deadline is six weeks away. The goal is "make it better." And the wheels, though no one wants to say it out loud, are already starting to come off.
+<br />
+This is the most expensive moment in any project - not the late nights at the end, but the lukewarm clarity at the beginning. According to PMI's research, <span className="font-bold">only 48% of projects fully succeed</span> — and the leading reasons aren't technical surprises or market shifts. They're unclear goals, weak communication, and misaligned stakeholders. In other words: people problems disguised as project problems.
+<br />
+Here's the part nobody puts on a kickoff slide: *most of the work of leading a project happens before the project officially starts.*
+
+<MdxHeadings text="Begin with a goal sharp enough to cut something" level={4} />
+
+The single most underrated act of project leadership is writing down — in one sentence, in plain English, with no buzzwords — what success actually looks like. Not deliverables. Not milestones. The outcome. The change in the world that didn't exist before.
+<br />
+This sounds obvious until you try it. Most "goals" you've seen at work were really a list of activities ("redesign the dashboard," "launch the new model," "improve onboarding") dressed up as outcomes. They tell the team what to do, but not what done means, and certainly not *why doing it matters*.
+<br />
+PMI's Pulse of the Profession found that an estimated 37% of projects fail due to unclear objectives and milestones[3]. The unclear part isn't usually that nobody wrote anything down — it's that what got written down meant five different things to the five people reading it. The marketing lead heard "growth." The engineer heard "performance." The exec heard "revenue." Everyone nodded. Everyone left the room with a different project.
+<br />
+A clear goal is a forcing function. It tells you what to say no to — and saying no is 80% of project leadership.
+A goal sharp enough to be useful does three things at once: it names the audience or beneficiary, the specific outcome, and the measurable signal that will tell you it happened. "Launch a redesigned dashboard" fails all three. "Cut the time it takes a new analyst to find their three most-used reports from 6 minutes to under 60 seconds, by Q3" passes all three. One of them is a wish. The other one is a project.
+
+<div className="my-4 font-bold text-lg text-primary-dark dark:text-primary-light">Key Takeaways · Section 01</div>
+<BulletedList listItems={[
+  ["Write the goal in one sentence.", "If it takes a paragraph, you don't have a goal — you have a wish list."],
+  ["Name the beneficiary.", "Whose life changes when this ships? Be specific."],
+  ["Bake in the measurement.", "If you can't tell whether it worked, you can't tell when you're done."],
+  ["Pressure-test before kickoff.", "Send the goal to three stakeholders separately. If they reflect back three different projects, you're not ready to start."]
+]} />
+
+<MdxHeadings text="Run a real initiation, not a kickoff theater" level={4} />
+
+There's a difference between an initiation and a kickoff meeting. A kickoff is a ritual: cake, slides, a Gantt chart nobody will look at again. An initiation is the hard conversation that should happen before anyone gets invited to the cake.
+<br />
+A proper initiation answers four uncomfortable questions: *Why does this project exist? Who actually wants it? What does it cost — in money, time, and the things we won't do because we're doing this? And what's the business case if it works?*[4] Skipping these because they feel bureaucratic is the most expensive efficiency in project management.
+<br />
+One pattern that consistently separates initiated-properly projects from kickoff-theater projects: the project manager has had a one-on-one with every key stakeholder *before* the group kickoff. Not to socialize. To pre-align. To catch the quiet objection that will become the loud blocker in week six. By the time the group meeting happens, there should be no surprises — only confirmation.
+
+<MdxHeadings text="The pre-mortem: imagine the funeral before the wedding" level={5} />
+
+Before the project starts, gather the team for 30 minutes and ask one question: *"It's six months from now and this project failed spectacularly. What happened?"* Watch what people volunteer. The honest answers — the dependency on a vendor nobody trusts, the headcount that's leaving in May, the executive who hasn't actually agreed — are the risks you can mitigate now, cheaply, before they become crises later. Project statistics suggest 39% of failed initiatives die because of company structure changes, and 37% because of changing goals[5] — both of which a pre-mortem would have at least named, if not prevented.
+
+<div className="my-4 font-bold text-lg text-primary-dark dark:text-primary-light">Key Takeaways · Section 02</div>
+<BulletedList listItems={[
+  ["Initiation ≠ kickoff.", "Initiation is private and uncomfortable. Kickoff is public and ceremonial. You need both — in that order."],
+  ["Pre-align in 1:1s.", "The kickoff should confirm decisions, not make them."],
+  ["Run a pre-mortem.", "Thirty minutes of pessimism upfront saves six weeks of firefighting later."],
+  ["Get the business case in writing.", "If the sponsor can't articulate the dollar value, neither can your team."]
+]} />
+
+<MdxHeadings text="Communication is the project (most of it, anyway)" level={4} />
+
+If you remember one statistic from this essay, make it this one: PMI's research shows that ineffective communication is the primary contributor to project failure roughly one-third of the time, and contributes negatively more than half the time[6]. The financial stakes are larger than most teams realize: PMI estimates $75 million of every $1 billion spent on projects is at risk because of communication failures[7]. That is a staggering amount of money lost to people not saying the right thing to the right person at the right time.
+<br />
+What works isn't more communication. It's *structured* communication. A few principles that distinguish high-performing teams:
+
+<BulletedList listItems={[
+  ["One channel per purpose.", "Decisions belong in one place (a written log, a decision doc). Status belongs in another (a dashboard, a weekly note). Conversation belongs in a third (chat). When everything happens in everything, nothing is findable, and the same decision gets re-litigated three times."],
+  ["Tailor by audience.", "The executive sponsor doesn't want the engineering changelog. The engineers don't want the executive narrative. Both are real audiences with different needs[8]. Saying the same thing to both means saying the wrong thing to one."],
+  ["Default to written.", "Real-time conversations are necessary for nuance and trust. But every decision they produce should land in writing somewhere a teammate three weeks late to the project can find it. If it's not written down, it didn't happen — and someone will have to relearn it the hard way."],
+  ["Show progress, not activity.", "Status updates that list completed tasks are noise. Status updates that show movement toward the goal — what's closer to done, what's blocked, what changed — are signal. The difference is whether the reader can make a decision after reading."]
+]} />
+
+The team isn't slow because they aren't working. The team is slow because they're working on slightly different things and don't know it yet.
+
+<div className="my-4 font-bold text-lg text-primary-dark dark:text-primary-light">Key Takeaways · Section 03</div>
+<BulletedList listItems={[
+  ["Treat communication as a deliverable.", "Plan it, schedule it, measure it. It's not overhead — it's the work."],
+  ["One channel per purpose.", "Decisions, status, and conversation each need their own home."],
+  ["Write things down.", "Especially decisions, especially when you're tired, especially when \"everyone agrees.\""],
+  ["Update with signal, not noise.", "\"We did X, Y, Z\" is activity. \"We're 60% to the goal, blocked on A\" is progress."]
+]} />
+
+<MdxHeadings text="Manage the team like a system, not a roster" level={4} />
+
+A project team is not a group of individuals doing their parts in parallel. It's a system — and like any system, its output is determined less by the quality of the components than by the quality of the connections between them.
+<br />
+The practical implications: spend disproportionate time on the handoffs. The riskiest minutes in any project are the ones where work passes from one person to another — designer to engineer, data scientist to product, analyst to stakeholder. That's where context gets lost, assumptions get baked in, and rework gets created. A great project lead spends more energy on handoffs than on individual contributors' tasks.
+<br />
+This is also where right-sizing matters. Industry data shows that small projects succeed roughly 90% of the time, while large projects succeed less than 10% of the time[9]. The math is brutal but the lesson is simple: if your project is too big to succeed, your first job is to break it into pieces small enough that they can.
+
+<MdxHeadings text="Roles, responsibilities, and the dangerous middle" level={5} />
+
+Most team problems are role-clarity problems wearing a costume. The two most common pathologies: *diffuse ownership* (everyone is kind of responsible, so no one is) and *shadow ownership* (someone is responsible but no one — including them — knows it yet). The cure is unglamorous: a written list of every meaningful decision in the project and the single named person who owns each one. Not "the team." A person. With a name.
+
+Documentation feels like overhead until the day a teammate quits, takes leave, or simply forgets — and then it feels like oxygen[10]. The team that writes down decisions, owners, and rationale survives the inevitable disruptions of any multi-month effort. The team that doesn't keeps relitigating the same questions until morale gives out.
+
+<div className="my-4 font-bold text-lg text-primary-dark dark:text-primary-light">Key Takeaways · Section 04</div>
+<BulletedList listItems={[
+  ["Watch the handoffs.", "Most rework is born in transitions between people."],
+  ["Right-size aggressively.", "If the project is too big to succeed, your job is to break it down — not push harder."],
+  ["One owner per decision.", "If \"the team\" owns something, no one owns it."],
+  ["Document like someone's going on leave next week.", "Because eventually, someone will be."]
+]} />
+
+<MdxHeadings text="Lead the middle: where projects actually live and die" level={4} />
+
+The middle of a project is the loneliest part. The kickoff energy has faded. The deadline is still far enough away that urgency hasn't kicked in. Scope creep is whispering. People start working on the things they find interesting rather than the things on the critical path. This is where a great project lead earns their keep.
+<br />
+Three habits that hold the middle together:
+
+<BulletedList listItems={[
+  ["Re-read the goal out loud, every week.", "Not for them. For yourself. The goal you wrote in week one was a hypothesis. Is it still right? If reality has shifted — if you've learned something that changes what success means — say so, in writing, and update everyone. Projects don't fail because reality changed. They fail because reality changed and nobody updated the plan."],
+  ["Make blockers boring.", "A blocker should be embarrassingly easy to surface — a Slack thread, a column on a board, a five-minute slot in the weekly sync. The longer a blocker stays hidden, the more it costs. The team's willingness to raise blockers early is one of the best leading indicators of project health."],
+  ["Celebrate the unsexy milestones.", "The big launch will celebrate itself. What needs celebration is the boring infrastructure that got finished on time, the messy review that produced a hard decision, the teammate who flagged a risk that everyone else missed. Recognition shapes behavior. Praise the behaviors you want more of."]
+]} />
+
+If you only manage the visible parts of the project, you'll be surprised by the invisible parts. They are most of the project.
+
+<MdxHeadings text="Close it like you meant it" level={4} />
+
+The last 10% of any project is where teams give up on rigor right when rigor matters most. The work is mostly done; the energy is low; the next project is already calling. This is where retrospectives get skipped, lessons get forgotten, and the same mistakes get queued up for next quarter's reenactment.
+<br />
+A real close has three parts. *Confirm the goal was hit* — go back to the one sentence you wrote in week one and check, honestly, whether what you delivered moved the needle you said it would. *Document what you learned* — not as a blame exercise, but as institutional memory the next project gets to start from[11]. *Hand off cleanly* — to operations, to the next team, to maintenance — so the value you created persists after you walk away.
+
+<div className="my-4 font-bold text-lg text-primary-dark dark:text-primary-light">Key Takeaways · Section 05</div>
+<BulletedList listItems={[
+  ["Verify the outcome, not just the output.", "Did the goal get hit, or did you just finish the tasks?"],
+  ["Run a blameless retro.", "Capture what worked, what didn't, and what the next team should inherit."],
+  ["Hand off intentionally.", "Value that isn't maintained quietly evaporates."],
+  ["Then rest.", "Closing a project well is itself a skill — and one that compounds across your career."]
+]} />
+
+· · ·
+
+<MdxHeadings text="The shape of it" level={4} />
+
+If you zoom out, what separates great project leaders from competent ones isn't intelligence, charisma, or even experience. It's the willingness to do unglamorous work — writing the goal three times until it's sharp, having the awkward stakeholder conversation before the kickoff, updating the plan when reality shifts, documenting the decision nobody wants to write down — at the moments when nobody's watching.
+<br />
+Projects are built one quiet act of clarity at a time. The teams that finish on time, on budget, and still want to work together at the end are not the teams with the best tools or the smartest people. They're the teams whose leader did the first mile right — and kept doing it, mile after mile, until the work was done.
+<br />
+That part isn't in any framework. But it's the part that actually matters.

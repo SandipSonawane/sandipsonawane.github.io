@@ -192,7 +192,7 @@ from this corpus:
 
 When the model encounters a truly unfamiliar word, it gracefully falls back to smaller subwords or individual characters — ensuring it can process any input while staying efficient for common patterns.
 
-<MdxHeadings text="From tokens to vectors: embeddings" level={4} />
+<MdxHeadings text="Word Embeddings: From tokens to vectors" level={4} />
 After tokenization, each token has a numerical ID for numerical lookup, but that
 ID is just an arbitrary label. Token ID 25954 for "Building" carries zero
 information about architecture or construction. To bridge this gap, we need
@@ -229,3 +229,5 @@ Transformer architecture, which we will cover in the next post.
 But there's a catch: embeddings alone encode what a token means, not where it
 appears. "Dog bites man" and "man bites dog" would still produce the same bag of
 vectors. To fix this, we need positional embeddings.
+
+<MdxHeadings text="Positional encoding: giving tokens a sense of order" level={4} />
