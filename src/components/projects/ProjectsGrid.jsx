@@ -57,7 +57,7 @@ const ProjectsGrid = ({ location = "blogs" }) => {
                 className="
                                 hidden
                                 sm:block
-                                bg-gray-200
+                                bg-base-300
                                 dark:bg-ternary-dark
                                 p-2.5
                                 shadow-sm
@@ -78,7 +78,7 @@ const ProjectsGrid = ({ location = "blogs" }) => {
                                 sm:px-4
                                 py-2
                                 border 
-                            border-gray-200
+                            border-base-300
                                 dark:border-secondary-dark
                                 rounded-lg
                                 text-sm

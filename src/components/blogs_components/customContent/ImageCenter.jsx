@@ -8,16 +8,16 @@ const ImageCenter = ({
 }) => {
   return (
     <>
-      <div className="flex flex-col justify-center items-center my-2 rounded-xl border border-gray-200 p-4">
+      <div className="flex flex-col justify-center items-center my-2 rounded-xl border border-base-300 p-4">
         <img
           src={image}
           className="rounded-xl cursor-pointer mb-2"
           alt="image"
         />
-        <div className="text-center text-md text-gray-600 pb-0 font-medium">
+        <div className="text-center text-md text-base-content/70 pb-0 font-medium">
           {alt} <> </>
           {referenceLink && (
-            <a href={referenceLink} className="text-xs text-gray-400">
+            <a href={referenceLink} className="text-xs text-base-content/50">
               Source : <> </>{" "}
               <span className="underline">{referenceTitle}</span>
             </a>

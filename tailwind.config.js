@@ -38,7 +38,16 @@ export default {
   ],
 
   daisyui: {
-    themes: ["light"],
+    themes: [
+      "light",
+      "dark",
+      "cupcake",
+      "emerald",
+      "corporate",
+      "synthwave",
+      "dracula",
+      "nord",
+    ],
   },
 
 }

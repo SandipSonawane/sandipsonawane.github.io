@@ -66,7 +66,7 @@ const ScrollamaOverlay = ({ messages, default_svg, scrolly_events }) => {
 
     return (
         <>
-            <hr className='border-t-2 border-black my-4' />
+            <hr className='border-t-2 border-base-content my-4' />
             <h2 className='my-4'>Scrollama Overlay: </h2>
 
             <main id="main_overlay" className='w-full sm:w-[140%] sm:-mx-[20%]'>
@@ -93,11 +93,11 @@ const ScrollamaOverlay = ({ messages, default_svg, scrolly_events }) => {
                         {[...Array(4)].map((_, i) => (
                             <div
                                 ref={el => stepRefs.current[i] = el}
-                                className={`step z-20 m-auto mb-8 text-black bg-black bg-opacity-0 ${i === activeIndex ? 'is-active' : ''}`}
+                                className={`step z-20 m-auto mb-8 text-base-content bg-black bg-opacity-0 ${i === activeIndex ? 'is-active' : ''}`}
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className={`sm:w-[50%] mx-auto text-center bg-white p-4 text-md border-2 rounded-md border-gray-400 text-black ${i === activeIndex ? '' : ''}`}>
+                                <p className={`sm:w-[50%] mx-auto text-center bg-base-100 p-4 text-md border-2 rounded-md border-base-content/30 text-base-content ${i === activeIndex ? '' : ''}`}>
                                     {messages[i]}
                                 </p>
                             </div>
@@ -106,7 +106,7 @@ const ScrollamaOverlay = ({ messages, default_svg, scrolly_events }) => {
                 </section>
             </main>
 
-            <hr className='border-t-2 border-black my-4' />
+            <hr className='border-t-2 border-base-content my-4' />
         </>
     );
 };

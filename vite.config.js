@@ -6,4 +6,7 @@ import mdx from '@mdx-js/rollup'
 export default defineConfig({
   plugins: [react(), mdx()],
   base: '/',
+  server: {
+    port: process.env.PORT ? Number(process.env.PORT) : 5173,
+  },
 })

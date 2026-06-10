@@ -8,7 +8,7 @@ const ImgInfoCards = ({ cardInfo }) => {
             <div className="grid md:grid-cols-2 gap-6 mb-10" style={{ height: '42rem' }}>
                 {cardInfo.map((card) => (
                     <div
-                        className="relative overflow-hidden border border-gray-400 rounded-xl group hover:scale-105 transition-all duration-300"
+                        className="relative overflow-hidden border border-base-content/30 rounded-xl group hover:scale-105 transition-all duration-300"
                         key={card.id}
                         onMouseOver={() => setHoveredCardId(card.id)}
                         onMouseOut={() => setHoveredCardId(null)}

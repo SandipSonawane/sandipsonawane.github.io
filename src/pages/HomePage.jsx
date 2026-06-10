@@ -29,7 +29,7 @@ const HomePage = () => {
   return (
     <>
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-white border-b border-gray-100">
+      <section className="relative overflow-hidden bg-base-100 border-b border-base-300">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
@@ -45,9 +45,9 @@ const HomePage = () => {
             initial="hidden"
             animate="visible"
             custom={0}
-            className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-gray-900 tracking-tight leading-tight font-mulish"
+            className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-base-content tracking-tight leading-tight font-mulish"
           >
-            Hi, I'm <span className="text-indigo-600">Sandip</span>
+            Hi, I'm <span className="text-primary">Sandip</span>
           </motion.h1>
 
           <motion.p
@@ -55,7 +55,7 @@ const HomePage = () => {
             initial="hidden"
             animate="visible"
             custom={1}
-            className="mt-5 text-base sm:text-lg text-gray-500 leading-relaxed max-w-2xl"
+            className="mt-5 text-base sm:text-lg text-base-content/60 leading-relaxed max-w-2xl"
           >
             I build large-scale predictive and generative AI systems in
             regulated healthcare — from transformer-based foundation models to
@@ -72,14 +72,14 @@ const HomePage = () => {
           >
             <Link
               to="/about"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white text-sm font-semibold rounded-full shadow hover:bg-indigo-700 transition-colors duration-200"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content text-sm font-semibold rounded-full shadow hover:opacity-90 transition-opacity duration-200"
             >
               About Me
               <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
             </Link>
             <Link
               to="/blogs"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-gray-100 text-gray-800 text-sm font-semibold rounded-full hover:bg-gray-200 transition-colors duration-200"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-base-200 text-base-content text-sm font-semibold rounded-full hover:bg-base-300 transition-colors duration-200"
             >
               Read My Blogs
             </Link>
@@ -87,7 +87,7 @@ const HomePage = () => {
               href="https://www.linkedin.com/in/sandip-sonawane-32b759ba/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-3 bg-gray-100 text-gray-700 text-sm font-semibold rounded-full hover:bg-gray-200 transition-colors duration-200"
+              className="inline-flex items-center gap-2 px-4 py-3 bg-base-200 text-base-content text-sm font-semibold rounded-full hover:bg-base-300 transition-colors duration-200"
             >
               <FontAwesomeIcon icon={faLinkedin} />
             </a>
@@ -95,7 +95,7 @@ const HomePage = () => {
               href="https://github.com/SandipSonawane"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-3 bg-gray-100 text-gray-700 text-sm font-semibold rounded-full hover:bg-gray-200 transition-colors duration-200"
+              className="inline-flex items-center gap-2 px-4 py-3 bg-base-200 text-base-content text-sm font-semibold rounded-full hover:bg-base-300 transition-colors duration-200"
             >
               <FontAwesomeIcon icon={faGithub} />
             </a>
@@ -105,7 +105,7 @@ const HomePage = () => {
 
       {/* ── Topics I write about ─────────────────────────────── */}
       <section className="max-w-5xl mx-auto px-6 pt-12 pb-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-4">
+        <p className="text-xs font-semibold uppercase tracking-widest text-base-content/50 mb-4">
           Topics I write about
         </p>
         <div className="flex flex-wrap gap-2">
@@ -124,12 +124,12 @@ const HomePage = () => {
       <section className="max-w-5xl mx-auto px-6 pt-10">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
-            <span className="w-1.5 h-7 bg-indigo-600 rounded-full" />
-            <h2 className="text-2xl font-bold text-gray-900">Recent Posts</h2>
+            <span className="w-1.5 h-7 bg-primary rounded-full" />
+            <h2 className="text-2xl font-bold text-base-content">Recent Posts</h2>
           </div>
           <Link
             to="/blogs"
-            className="text-sm text-indigo-600 font-semibold hover:underline hidden sm:inline-flex items-center gap-1"
+            className="text-sm text-primary font-semibold hover:underline hidden sm:inline-flex items-center gap-1"
           >
             View all
             <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
@@ -146,7 +146,7 @@ const HomePage = () => {
       <div className="flex justify-center pb-20 -mt-4">
         <Link
           to="/blogs"
-          className="inline-flex items-center gap-2 px-8 py-3 bg-gray-900 text-white text-sm font-semibold rounded-full shadow hover:bg-black transition-colors duration-200"
+          className="inline-flex items-center gap-2 px-8 py-3 bg-neutral text-neutral-content text-sm font-semibold rounded-full shadow hover:opacity-90 transition-opacity duration-200"
         >
           View All Posts
           <FontAwesomeIcon icon={faArrowRight} className="text-xs" />

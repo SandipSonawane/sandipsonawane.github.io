@@ -46,11 +46,11 @@ const ProjectSingle = ({ title, category, image, id }) => {
         aria-label="Single Project"
         onClick={() => window.scrollTo(0, 0)}
       >
-        <div className="rounded-xl shadow-md hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-white bg-secondary-light dark:bg-ternary-dark border-[1.5px] border-black">
+        <div className="rounded-xl shadow-md hover:shadow-xl cursor-pointer mb-10 sm:mb-0 bg-base-100 bg-secondary-light dark:bg-ternary-dark border-[1.5px] border-base-content/30">
           <div>
             <img
               src={image}
-              className="rounded-t-xl border-b-[1.5px] border-black h-36 md:h-40 w-full object-cover"
+              className="rounded-t-xl border-b-[1.5px] border-base-content/30 h-36 md:h-40 w-full object-cover"
               alt="Single Project"
             />
           </div>

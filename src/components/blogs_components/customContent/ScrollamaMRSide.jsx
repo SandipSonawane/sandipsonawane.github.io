@@ -68,7 +68,7 @@ const ScrollamaMRSide = ({ messages, default_svg, scrolly_events }) => {
 
     return (
         <>
-            <hr className='border-t-2 border-black my-4' />
+            <hr className='border-t-2 border-base-content my-4' />
             <h2 className='my-4'>Scrollama Message on Right side: </h2>
 
             <main id="main_rside" className='w-full sm:w-[140%] sm:-mx-[20%]'>
@@ -103,11 +103,11 @@ const ScrollamaMRSide = ({ messages, default_svg, scrolly_events }) => {
                         {[...Array(4)].map((_, i) => (
                             <div
                                 ref={el => stepRefs.current[i] = el}
-                                className={`step m-auto mb-8 bg-black bg-opacity-0 text-black border ${i === activeIndex ? 'is-active' : ''}`}
+                                className={`step m-auto mb-8 bg-black bg-opacity-0 text-base-content border ${i === activeIndex ? 'is-active' : ''}`}
                                 data-step={i + 1}
                                 key={i}
                             >
-                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-black border-2 border-solid border-gray-400 bg-white rounded-md ">
+                                <p className="mx-4 mt-[500px] text-center p-4 text-md text-base-content border-2 border-solid border-base-content/30 bg-base-100 rounded-md ">
                                     {messages[i]}
                                 </p>
                             </div>

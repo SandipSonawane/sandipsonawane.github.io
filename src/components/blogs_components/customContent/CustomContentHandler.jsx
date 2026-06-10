@@ -57,13 +57,13 @@ const CustomContentHandler = ({ details }) => {
           )}
 
           {customSection.type === "quote" && (
-            <blockquote className="mb-4 p-4 italic border-l-4 bg-evr-100 text-black border-orange-700 quote">
+            <blockquote className="mb-4 p-4 italic border-l-4 bg-base-200 text-base-content border-orange-700 quote">
               <p className="mb-2">{customSection.quote}</p>
             </blockquote>
           )}
 
           {customSection.type === "numerical_list" && (
-            <ol className="list-decimal pl-4 mb-4 text-black font-general-regular text-md text-ternary-dark dark:text-ternary-light ml-8">
+            <ol className="list-decimal pl-4 mb-4 text-base-content font-general-regular text-md text-ternary-dark dark:text-ternary-light ml-8">
               {customSection.numerical_list.map((item, index) => (
                 <li key={index}>
                   <strong>{item.bullet}</strong> {item.details}
@@ -73,7 +73,7 @@ const CustomContentHandler = ({ details }) => {
           )}
 
           {customSection.type === "bulleted_list" && (
-            <ul className="list-disc pl-4 mb-4 text-black font-general-regular text-md text-ternary-dark dark:text-ternary-light ml-8">
+            <ul className="list-disc pl-4 mb-4 text-base-content font-general-regular text-md text-ternary-dark dark:text-ternary-light ml-8">
               {customSection.bulleted_list.map((item, index) => (
                 <li key={index}>
                   <strong>{item.bullet}</strong> {item.details}
