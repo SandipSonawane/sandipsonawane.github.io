@@ -1,0 +1,108 @@
+---
+chapter: 10
+title: "Encoder-Decoders: When Input and Output Are Different Texts"
+description: "Cross-attention, T5's span corruption, and the architecture behind translation, summarization, Whisper, and the encoders inside image generators."
+sections:
+  - "Two stacks, one bridge"
+  - "Cross-attention: the bridge between stacks"
+  - "Watch translation attend across languages"
+  - "How encoder-decoders train: corrupt and reconstruct"
+  - "Where encoder-decoders shine: the application map"
+  - "Choosing between the families"
+  - "The pattern outlives the architecture"
+---
+
+import CrossAttentionDemo from "./components/CrossAttentionDemo";
+import SpanCorruptionDemo from "./components/SpanCorruptionDemo";
+
+#### Two stacks, one bridge
+
+Here's a historical surprise worth savoring: the architecture this book spent eight chapters on — the GPT-style decoder — and the one from Chapter 9 — the BERT-style encoder — are both *halves* of the original. The 2017 *Attention Is All You Need* transformer was an **encoder-decoder**, built for machine translation: a bidirectional encoder *reads* the entire source sentence, an autoregressive decoder *writes* the translation token by token, and a bridge called **cross-attention** lets the writer consult the reader at every step. GPT is that machine with the encoder amputated; BERT is the same machine with the decoder amputated. This chapter restores the original — and surveys the surprisingly large share of production AI that still runs on it.
+
+The shape makes immediate sense once you name the problem it solves: tasks where the input and output are **different texts**. Translation (English in, French out), summarization (article in, abstract out), speech transcription (audio in, words out). For these, the two halves get to specialize: the encoder gives every input token full two-sided context (Chapter 9's superpower — no causal mask, since the input is *given*, not predicted), while the decoder keeps the causal discipline that generation requires (Chapter 5's superpower). Reading and writing each get the attention pattern they actually want.
+
+A decoder block, you'll recall, has two sub-layers: masked self-attention, then the FFN. The encoder-decoder's decoder block has **three**:
+
+1. **Masked self-attention** — the output-so-far attends to itself, causally (unchanged from Chapter 5).
+2. **Cross-attention** — the new ingredient, below.
+3. **Feed-forward network** — private digestion (unchanged from Chapter 6).
+
+Residual connections and norms wrap all three, exactly as you'd expect by now.
+
+#### Cross-attention: the bridge between stacks
+
+Mechanically, cross-attention is Chapter 5's formula with one substitution that changes everything. In self-attention, queries, keys, and values all come from the *same* sequence. In cross-attention, the decoder supplies the queries, but the keys and values come from the **encoder's output**:
+
+$$
+\text{CrossAttention} = \text{softmax}\!\left(\frac{Q_{dec}\,K_{enc}^{\top}}{\sqrt{d_k}}\right) V_{enc}
+$$
+
+Read it as a division of labor: *"given what I'm trying to write next (my query), which parts of the source (the keys) are relevant, and what content (the values) should I pull from them?"* Every decoder block interrogates the source this way, at every generation step. Note what's **not** there: no causal mask. The source is fully known, so the decoder may look at all of it, in any order — including *behind* the position it's translating, which is exactly what flexible word order across languages requires.
+
+Two engineering consequences fall out, both pleasant:
+
+- **The encoder runs once.** The source is encoded a single time, and its keys and values are reused at every decoding step — a permanent, perfect KV cache for the input (compare Chapter 5's cache, which had to grow). For long-input tasks like summarization, this is a real economy: the expensive bidirectional reading happens once, then a short output gets written against it.
+- **The costs factor cleanly.** Encoding costs $$O(T_{src}^2)$$ once; each decoding step costs $$O(T_{tgt})$$ self-attention plus $$O(T_{src})$$ cross-attention. Long article, short summary → most of the budget goes exactly where the comprehension is needed.
+
+#### Watch translation attend across languages
+
+Cross-attention earned its fame with a picture — the alignment heatmaps in the early translation papers, showing decoder tokens reaching back to the source words they were translating. The demo below recreates the classic moment. French puts adjectives *after* nouns ("the red car" → "la voiture rouge"), so a faithful translator cannot proceed word-by-word — and you can watch cross-attention handle it: *voiture* reaches across to *car*, then *rouge* reaches **back** to *red*. The ribbons visibly cross.
+
+<CrossAttentionDemo />
+
+This is also a fine place to see why the encoder's bidirectionality matters: when the decoder asks about *car*, the encoder's representation of *car* already contains "red" and "fast" folded in by two-sided self-attention (Chapter 9). The decoder isn't consulting a bag of word embeddings — it's consulting a fully contextualized reading of the source.
+
+#### How encoder-decoders train: corrupt and reconstruct
+
+The training story rhymes with everything you know. The pure-translation models train supervised, on parallel sentence pairs, with Chapter 8's cross-entropy loss on the decoder's predictions. But the *pretraining* breakthrough — making one encoder-decoder a general-purpose text machine — came from **T5** (2019), which reframed the self-supervised game for two stacks. BERT's masked language modeling (Chapter 9) predicts masked tokens *in place*, which a decoder can't do. T5's **span corruption** adapts it: delete whole spans from the input, replace each with a numbered *sentinel* token, and train the decoder to *write out* the missing spans, sentinel by sentinel:
+
+<SpanCorruptionDemo />
+
+Same distributional logic as MLM — you can't reliably restore the spans without understanding the sentence — but the answer now comes out the decoder, exercising the full read-bridge-write pipeline. T5's other famous move was framing *every* NLP task as text-to-text ("translate English to German: …", "summarize: …"), an idea that quietly prefigured the prompting paradigm of Chapter 8. **BART** (same year) trained the same architecture as a *denoiser* — shuffle, delete, and mask the input; reconstruct the original — which proved particularly strong for summarization. And **Whisper** (2022) showed the recipe generalizes beyond text entirely: weak supervision on 680,000 hours of audio-transcript pairs, with the encoder reading spectrograms instead of token embeddings.
+
+#### Where encoder-decoders shine: the application map
+
+Here is the part that surprises people who think the architecture "lost": by *volume of daily inferences*, encoder-decoders may still be among the most-executed neural architectures on Earth. The application map:
+
+| Application | Why enc-dec fits | Representative models |
+| ----------- | ---------------- | --------------------- |
+| **Machine translation** | different language in/out; reordering needs unmasked source access | Google Translate's transformers, NLLB-200 (200 languages), MarianMT, mBART |
+| **Summarization** | long input read once bidirectionally, short output | BART, PEGASUS, T5 |
+| **Speech-to-text** | audio encoder, text decoder — *input isn't even text* | **Whisper**, Google USM |
+| **OCR & document parsing** | image encoder, text decoder | TrOCR, Donut, Nougat (papers → markdown) |
+| **Image captioning** | vision encoder, language decoder | BLIP, PaLI, early Flamingo-style VLMs |
+| **Grammar & style correction** | output ≈ input with edits; bidirectional view of the sentence | Grammarly-class GEC systems, T5-based correctors |
+| **Code transformation** | translate between languages / fix bugs / generate docs | CodeT5+, AlphaCode (competitive programming) |
+| **Text conditioning for image generators** | only the *encoder half* used — frozen T5 reads the prompt | Imagen, Stable Diffusion 3, Flux |
+| **Instruction-tuned workhorses** | cheap, fast, fine-tunable for fixed tasks | Flan-T5, UL2, AYA-101 |
+
+Three rows deserve commentary:
+
+- **Whisper is the modern flagship.** Every "transcribe this meeting" feature you've used is almost certainly an encoder-decoder. The encoder ingests 30-second log-mel spectrograms with full bidirectional attention (audio, like a given source sentence, has no causality to protect); the decoder writes text with cross-attention into the audio — and special tokens (Chapter 2!) select language and task.
+- **The image generators hired only the encoder.** Imagen, Stable Diffusion 3, and Flux all feed prompts through a *frozen T5 encoder* and condition the image model on its output vectors. After all this book's emphasis on generation, savor the inversion: for understanding a prompt deeply, a bidirectional reader beat the decoders — exactly Chapter 9's argument, vindicated inside the hottest generative systems.
+- **Flan-T5 still earns its keep.** For a fixed, well-defined task — classify, extract, rewrite, route — a fine-tuned 3B encoder-decoder is often as accurate as a far larger decoder LLM, at a fraction of the serving cost. A lot of unglamorous production NLP runs on exactly this.
+
+#### Choosing between the families
+
+So when do you reach for which? The honest engineering summary:
+
+- **Reach for decoder-only** when the task is open-ended, conversational, or benefits from in-context learning and tools — i.e., most things people now call "AI." One stack, one training game, infinitely promptable; the ecosystem (serving, fine-tuning, tooling) is overwhelmingly built for it.
+- **Reach for encoder-decoder** when input and output are clearly distinct and the task is *fixed*: translation, transcription, summarization-at-scale, OCR, structured rewriting. You get bidirectional reading of the input, a once-only encoder pass, and strong results from much smaller models.
+- **The boundary is eroding** — modern decoder-only models with huge contexts and instruction tuning do respectable translation and summarization by prompting alone, which is why new *general* models are rarely encoder-decoders. But where a dedicated model serves one task a billion times a day, the two-stack design keeps winning on cost and quality per parameter.
+
+There's even a middle ground worth knowing by name: the **prefix-LM**, a decoder-only stack where the *prompt portion* gets bidirectional attention and only the generated portion is causal — encoder-decoder behavior, single-stack plumbing. It resurfaces regularly in research (and in some production models) as a compromise between the families.
+
+#### The pattern outlives the architecture
+
+Step back, and the deepest lesson of this chapter isn't the third box in the taxonomy — it's that **"encode with full context, generate with cross-attention into it" is a pattern, not a model class**. Flamingo bolted cross-attention layers into a frozen decoder LLM so it could consult a vision encoder — encoder-decoder thinking, retrofitted. Today's multimodal models that "see" images by projecting vision-encoder outputs into the decoder's token stream are the same idea with a cheaper bridge. Whisper applies the pattern to sound; Donut to pixels; the diffusion models apply *half* of it to prompts. Even RAG (Chapter 8) is the pattern at system scale: an encoder reads and indexes the world; a decoder writes, consulting what was read.
+
+You now hold all three wiring diagrams and the bridge between them. One chapter remains: watching every part of this book run, in order, through a real model's forward pass.
+
+##### Key Takeaways:
+
+- **The original transformer was both halves:** a bidirectional encoder reads the source, a causal decoder writes the output, and GPT/BERT are each one-stack amputations of it.
+- **Cross-attention is self-attention with borrowed keys:** $$\text{softmax}(Q_{dec}K_{enc}^\top/\sqrt{d_k})\,V_{enc}$$ — decoder queries, encoder keys/values, no causal mask on the source, which is what lets translation reorder words freely.
+- **The encoder runs once:** its keys and values form a fixed, perfect cache consulted at every decoding step — ideal economics for long-input, short-output tasks.
+- **Span corruption is MLM for writers:** T5 deletes spans, marks them with sentinels, and trains the decoder to write the missing text — with "everything is text-to-text" as prompting's quiet ancestor; BART denoises; Whisper proves the recipe works on audio.
+- **The applications are everywhere:** translation (NLLB), transcription (Whisper), summarization (BART/PEGASUS), OCR (TrOCR/Nougat), code (CodeT5+), guardrail-cheap task models (Flan-T5) — and image generators that hire only the T5 encoder to read prompts.
+- **Choose by task shape:** open-ended and promptable → decoder-only; fixed input→output transformation at scale → encoder-decoder; and the read-then-write pattern itself now lives inside multimodal LLMs, RAG, and prefix-LMs.
