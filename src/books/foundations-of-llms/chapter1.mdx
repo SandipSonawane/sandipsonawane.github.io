@@ -1,0 +1,139 @@
+---
+chapter: 1
+title: "What Is a Language Model?"
+description: "One simple idea — guessing the next word — its hundred-year history, and how it becomes the engine behind every modern LLM."
+sections:
+  - "The trillion-dollar guessing game"
+  - "Making it precise (gently)"
+  - "Try it: generation is prediction in a loop"
+  - "A brief history of guessing the next word"
+  - "Two lives of a model: training and inference"
+  - "Why would guessing words require knowledge?"
+  - "Three ways to wire a transformer"
+  - "The map for the rest of the book"
+---
+
+import NextTokenDemo from "./components/NextTokenDemo";
+import ChainRuleDemo from "./components/ChainRuleDemo";
+
+#### The trillion-dollar guessing game
+
+Ask ChatGPT to draft an email, explain a contract, or debug your code, and it can feel like you're talking to something that *understands*. Here is the surprising truth this whole book is built on: underneath all of that capability sits one task, repeated over and over —
+
+> Given the words so far, guess the next one.
+
+That's it. There is no database of answers, no hidden rulebook of grammar, no module labeled "reasoning." A large language model is a machine that has become extraordinarily, almost unreasonably good at predicting what comes next in a piece of text. Everything else — the essays, the code, the conversations — emerges from running that one trick in a loop.
+
+If you've ever played Wordle, you already know the feeling. Each guess gives you feedback, and each piece of feedback narrows down what the hidden word could be. By the fourth row you're not guessing randomly anymore — you're reasoning under constraints. A language model plays a similar game with every single word: the text so far is the "feedback," and the model's job is to narrow down what could plausibly come next.
+
+#### Making it precise (gently)
+
+Let's put the one idea into symbols, because the symbols will carry us through the whole book. Suppose the model has a **vocabulary** $$V$$ — the set of all word-pieces it knows (we'll see in Chapter 2 why these are "tokens" rather than words; for now, think "words"). A piece of text is a sequence:
+
+$$
+x = (x_1, x_2, \ldots, x_T)
+$$
+
+A language model assigns a probability to the next token given everything before it:
+
+$$
+\Pr(x_t \mid x_1, x_2, \ldots, x_{t-1})
+$$
+
+Read that aloud as: *"the probability of token $$x_t$$, given the context $$x_1$$ through $$x_{t-1}$$."* For the context *"The cat sat on the"*, a good model assigns high probability to *mat* and *sofa*, a little to *keyboard*, and almost none to *moon*.
+
+Here's the elegant part. If you can score the next token, you can score an **entire text** by multiplying the steps together — this is just the chain rule of probability:
+
+$$
+\Pr(x) = \Pr(x_1) \cdot \Pr(x_2 \mid x_1) \cdot \Pr(x_3 \mid x_1, x_2) \cdots \Pr(x_T \mid x_1, \ldots, x_{T-1})
+$$
+
+Watch the chain rule price a whole sentence, word by word:
+
+<ChainRuleDemo />
+
+A model that works this way — left to right, each token conditioned on all the previous ones — is called **autoregressive**. GPT-style models are autoregressive language models, and "decoder-only transformer" is the name of the architecture that computes those conditional probabilities. The rest of this book is essentially an answer to one question: *how, exactly, does that probability get computed?*
+
+#### Try it: generation is prediction in a loop
+
+The demo below is a miniature language model with hand-crafted probabilities. At each step it shows you its full belief about what comes next. You play the role of the sampler: pick a token, and the model re-reads the new, longer context and produces a fresh distribution.
+
+<NextTokenDemo />
+
+Notice two things as you play:
+
+- **The model never plans ahead.** It only ever scores the very next token. Long, coherent passages emerge because each greedy little step conditions on all the steps before it.
+- **Different choices lead to different futures.** Pick *sofa* instead of *mat* and the follow-up distribution changes completely. This is why the same prompt can yield different responses — and we'll meet the "temperature" knob that controls this randomness in Chapter 7.
+
+#### A brief history of guessing the next word
+
+Language modeling is much older than deep learning — Claude Shannon was estimating the predictability of English letter-by-letter in 1948 — and the lineage explains *why* transformers look the way they do. Each generation fixed its predecessor's defining weakness.
+
+**N-gram models (1950s–2000s).** The first practical approach was pure counting. Approximate the probability of the next word using only the last $$n-1$$ words, and estimate it from frequencies in a corpus:
+
+$$
+\Pr(x_t \mid x_{t-2}, x_{t-1}) \approx \frac{\text{count}(x_{t-2},\, x_{t-1},\, x_t)}{\text{count}(x_{t-2},\, x_{t-1})}
+$$
+
+That's a *trigram* model ($$n = 3$$): "given the last two words, how often did each candidate follow them in my data?" Simple, fast, and the backbone of speech recognition and early autocomplete for decades. But it has a fatal flaw: **sparsity**. With a 50,000-word vocabulary there are $$50{,}000^3 = 1.25 \times 10^{14}$$ possible trigrams — no corpus contains more than a sliver of them, so most grammatical sentences get probability zero. And raising $$n$$ to capture longer context makes the explosion exponentially worse. Counting cannot generalize: seeing "the cat sat on the mat" teaches an n-gram model nothing about "the dog sat on the rug."
+
+**Neural language models (2003–2017).** The fix was the move from *counting words* to *learning vectors* — Bengio and colleagues showed a neural network could map words to continuous vectors (the embeddings of Chapter 3) and compute probabilities from those, so similar words automatically share statistical strength. Recurrent neural networks (RNNs, then LSTMs) extended this with a running **hidden state**: read one word at a time, fold it into a fixed-size summary $$h_t$$, predict from the summary. In principle the context window became unlimited. In practice two problems bit hard: the fixed-size summary became a **bottleneck** (everything about a 500-word context squeezed into one vector, with old information fading), and the one-word-at-a-time loop made training **fundamentally sequential** — you cannot parallelize across positions, so scaling to huge datasets was painfully slow.
+
+**Transformers (2017–).** The architecture this book is about removed both limits at once. Instead of a running summary, every position gets *direct access to every previous position* through attention (Chapter 5) — no bottleneck, no fading memory. And because there is no recurrence, all positions in a training batch are processed *in parallel* — which is what made it economical to train on trillions of words. The trade-offs that follow (order-blindness needing positional encodings, quadratic attention cost) are the subjects of Chapters 4 and 5; they are the price of the two superpowers.
+
+| Era | Model | Context | Key limitation |
+| --- | ----- | ------- | -------------- |
+| 1950s–2000s | n-grams (counting) | last 2–4 words | sparsity; no generalization |
+| 2003–2017 | RNNs / LSTMs | unlimited in theory | bottlenecked summary; sequential training |
+| 2017– | Transformers | thousands–millions of tokens | quadratic attention cost |
+
+#### Two lives of a model: training and inference
+
+Every LLM lives twice. First comes **training**: the model reads an enormous corpus — books, articles, code, web pages — and at every position plays the guessing game. *"The cat sat on the ___"* — the model guesses, the training data reveals the true next word, and the model's internal parameters are nudged so that next time, the truth gets a bit more probability. Repeat this trillions of times and the parameters slowly absorb spelling, grammar, facts, idioms, and a great deal of how the world works. (Chapter 8 unpacks exactly how the "nudging" works.)
+
+There's a name for the deeper pattern here: **self-supervised learning**. Classic *supervised* learning needs humans to label every example — this image is a cat, this review is positive — and labeling is expensive, so datasets stay small. The language modeling task needs no labels at all, because *the text labels itself*: the "correct answer" at every position is simply the word that actually came next. Every sentence ever written is free training data. This is the single economic fact that made large language models possible — and an insight that reshaped all of natural language processing: instead of training a specialized system from scratch for every task, pre-train one giant model on raw text, then adapt it.
+
+Then comes **inference** — the life you interact with. Training is over; the parameters are frozen. You type a prompt, the model computes $$\Pr(\text{next token} \mid \text{prompt})$$, a token is chosen, appended, and the loop runs again until the response is complete. Your prompt is nothing more — and nothing less — than the context that shapes every prediction that follows.
+
+#### Why would guessing words require knowledge?
+
+It's worth pausing on why this works at all. Predicting the next token *well* turns out to be impossible without knowing things:
+
+- To continue *"The capital of France is"*, you must know geography.
+- To continue *"for i in range(10): print("*, you must know Python.
+- To continue *"She handed the violin back to the luthier because the bridge was"*, you need a working idea of violins, repairs, and the fact that "she" and "the luthier" are different people.
+
+Next-word prediction is a deceptively simple exam whose perfect score requires understanding the text's subject matter. There is even a formal way to say this: predicting text well and *compressing* text well are mathematically equivalent (a perfect predictor would make a perfect compressor), and good compression requires modeling the regularities of the world the text describes.
+
+Make the model large enough, the data rich enough, and the optimization good enough, and competence at the exam starts to look a lot like competence, period. Strikingly, some abilities seem to *switch on* with scale — small models can't do multi-step arithmetic or follow chains of reasoning no matter how you prompt them, while sufficiently large ones suddenly can. Researchers call these **emergent abilities**, and whether they are truly sudden or just hard to measure is an active debate — but the practical lesson stands: scale changed what the guessing game produces.
+
+#### Three ways to wire a transformer
+
+One more piece of vocabulary before the deep dive, because you will meet these terms everywhere. The transformer architecture comes in three flavors, distinguished by *what each token is allowed to look at*:
+
+- **Decoder-only** (GPT, Llama, Claude, Gemini): every token sees only its *past*. Built for generation — this is the autoregressive family above, and the main road of this book.
+- **Encoder-only** (BERT and descendants): every token sees the *whole sentence*, both directions. Nothing is generated; instead the model produces rich representations used for understanding tasks — classification, search, retrieval. Trained with a different self-supervised game (masking words out, rather than predicting the next one).
+- **Encoder-decoder** (T5, and the original 2017 transformer): an encoder reads the full input, a decoder generates the output — the natural shape for translation and summarization.
+
+The decoder-only family won the spotlight because generation turned out to be the universal interface — any task can be phrased as "continue this text." But encoder models quietly power an enormous share of production NLP, including the retrieval systems that feed documents *into* LLMs. Chapter 9 gives them their due; until then, everything we build is decoder-only.
+
+#### The map for the rest of the book
+
+To compute $$\Pr(x_t \mid x_{<t})$$, every GPT-style model runs the same three-stage pipeline:
+
+| Stage | What happens | Chapters |
+| ----- | ------------ | -------- |
+| **Input** | Text is chopped into tokens, each token becomes a vector, and position information is mixed in | 2, 3, 4 |
+| **Processing** | A stack of transformer blocks — attention plus feed-forward layers — lets every token's vector absorb context from the others | 5, 6 |
+| **Output** | The final vector is converted into a probability for every token in the vocabulary, and one is chosen | 7 |
+
+Chapter 8 closes the loop — how the whole machine is trained, from gradient descent and modern optimizers through fine-tuning and alignment. Chapter 9 widens the lens to BERT and the encoder family. Along the way, each chapter also covers the *modern* refinements used by today's production models — rotary positions, grouped-query attention, sliding windows, mixture-of-experts — so that when you read a model card for Llama, Mistral, or DeepSeek, every line means something.
+
+##### Key Takeaways:
+
+- **One task underneath everything:** an LLM computes $$\Pr(x_t \mid x_1, \ldots, x_{t-1})$$ — the probability of the next token given the context — and the chain rule extends that to scoring whole texts.
+- **Each era fixed its predecessor's flaw:** n-grams couldn't generalize (sparsity), RNNs couldn't parallelize (sequential bottleneck); transformers solved both with direct attention and parallel training.
+- **Self-supervision is the economic unlock:** text labels itself, so the training set is effectively all text ever written — no human labeling required.
+- **Training vs. inference:** training nudges parameters to make real text more probable; inference freezes them and runs the prediction loop on your prompt.
+- **Prediction forces understanding:** good next-word guessing requires absorbing grammar, facts, and structure — and some abilities only emerge at scale.
+- **Three wiring diagrams:** decoder-only (generate), encoder-only (understand), encoder-decoder (transform) — this book walks the decoder road first, then visits the encoders in Chapter 9.

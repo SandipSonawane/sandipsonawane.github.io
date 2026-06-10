@@ -1,0 +1,161 @@
+---
+chapter: 8
+title: "Training and Alignment: How the Machine Learns"
+description: "Cross-entropy, gradient descent, Adam and Muon, training at GPU-cluster scale, scaling laws — and the SFT → RLHF pipeline that turns a predictor into an assistant."
+sections:
+  - "The missing ingredient"
+  - "Scoring badness: cross-entropy loss"
+  - "Going downhill: gradient descent"
+  - "Beyond vanilla descent: momentum, Adam, AdamW"
+  - "The new kid: Muon"
+  - "Training rituals: schedules, clipping, precision"
+  - "Training at scale: one model, thousands of GPUs"
+  - "The pretraining recipe, and the law of scale"
+  - "From predictor to assistant: alignment"
+  - "Fine-tuning on a budget: LoRA"
+  - "The third lever: prompting"
+  - "The whole story, in one paragraph"
+---
+
+import GradientDescentDemo from "./components/GradientDescentDemo";
+import SurpriseMeterDemo from "./components/SurpriseMeterDemo";
+
+#### The missing ingredient
+
+Across seven chapters we've built the entire machine — tokenizer, embeddings, positions, attention, blocks, sampler — but its hundreds of billions of parameters are still just numbers somebody has to choose. Nobody chooses them, of course. They are *learned*: found automatically by an optimization process so simple it fits in a page, applied at a scale that beggars belief. This chapter covers that process honestly — including the modern optimizer toolbox (AdamW, and the newcomer Muon) and the engineering that spreads one training run across thousands of GPUs — then follows the model through fine-tuning and alignment to the assistant you actually talk to.
+
+#### Scoring badness: cross-entropy loss
+
+Optimization needs a target — a single number that says how wrong the model currently is, called the **loss**. For language models the choice falls out of Chapter 1 naturally: the model assigns probabilities to next tokens, and the training data knows the true next token. So: *look up the probability the model gave to the truth, and punish accordingly*:
+
+$$
+L = -\log \Pr_\theta(x_t^{*} \mid x_{<t})
+$$
+
+where $$x_t^{*}$$ is the actual next token and $$\theta$$ stands for all the parameters. This is **cross-entropy loss**, and the $$-\log$$ shape is exactly what you'd want from a surprise-meter: truth given probability 1 costs $$-\log 1 = 0$$; probability 0.5 costs about 0.69; probability 0.001 costs about 6.9, and the penalty blows up toward infinity as confidence in the wrong answer hardens. Averaged over every position in a trillion-token corpus, this one number summarizes "how surprised is this model by real human text?" Training is the project of making it smaller. Feel the shape of the curve:
+
+<SurpriseMeterDemo />
+
+(When you see model quality reported as **perplexity**, that's just $$e^{L}$$ — roughly, "the model is as confused as if it were choosing uniformly among $$k$$ words." Lower is better.)
+
+#### Going downhill: gradient descent
+
+How do you shrink a function of 175 billion variables? You feel the slope and step downhill. **Calculus** gives the slope: the gradient $$\frac{\partial L}{\partial \theta}$$ says, for each individual parameter, which direction a small change would push the loss. The update rule — the bedrock under everything in deep learning — is one line:
+
+$$
+\theta \leftarrow \theta - \eta \, \frac{\partial L}{\partial \theta}
+$$
+
+The **learning rate** $$\eta$$ sets the step size, and it embodies a real tension — too small and training takes forever; too large and you leap across the valley, oscillating or diverging entirely. Walk a weight downhill yourself:
+
+<GradientDescentDemo />
+
+Two footnotes connect the toy to reality. First, the gradient for every parameter is computed efficiently by **backpropagation** — the chain rule from calculus, applied systematically backward through the network (and the reason residual connections from Chapter 6 matter: they keep that backward signal alive through 96 blocks). Second, the loss is evaluated on small random **batches** of data rather than the whole corpus — *stochastic* gradient descent (SGD) — so each step follows a noisy estimate of the true downhill direction. Real loss landscapes aren't tidy parabolas either; they're unimaginably wrinkled in billions of dimensions. That descent works anyway is one of deep learning's great empirical gifts.
+
+#### Beyond vanilla descent: momentum, Adam, AdamW
+
+Nobody trains an LLM with raw SGD; sixty years of refinements are stacked on top, and they form a tidy story of three fixes:
+
+**Fix 1 — momentum.** Batch gradients are noisy and loss valleys are often long and narrow: raw SGD zigzags across the valley walls instead of moving along the floor. The cure is physics: give the update inertia by averaging recent gradients,
+
+$$
+m \leftarrow \beta\, m + (1 - \beta)\, \frac{\partial L}{\partial \theta}, \qquad \theta \leftarrow \theta - \eta\, m
+$$
+
+A heavy ball rolling downhill smooths out the zigzag (perpendicular noise cancels) and accelerates along directions of consistent descent.
+
+**Fix 2 — per-parameter scaling.** A 70B-parameter model contains wildly different neighborhoods: embedding rows for rare tokens get gradient signal once in a blue moon, while LayerNorm scales get hammered every step. One global $$\eta$$ can't fit both. **Adam** (2014) gives every single parameter its own effective step size by also tracking the running average of *squared* gradients $$v$$, and dividing:
+
+$$
+\theta \leftarrow \theta - \eta\, \frac{m}{\sqrt{v} + \epsilon}
+$$
+
+Parameters with consistently large gradients get tamed; parameters with rare, faint signals get amplified. The cost is real, though: $$m$$ and $$v$$ are each the same size as the model, so Adam triples the memory needed for parameters — a major line item in any training-cluster budget.
+
+**Fix 3 — honest weight decay.** Training also gently shrinks all weights toward zero each step ("weight decay" — a regularizer that discourages any single weight from growing extreme). **AdamW** (2017) fixed a subtle bug in how Adam combined decay with its scaling (decay was getting divided by $$\sqrt{v}$$ too, weakening it exactly where it was needed), applying it separately instead. That one-line correction is the difference between Adam and AdamW — and AdamW has been *the* optimizer of essentially every LLM you've heard of: GPT-3, Llama, Mistral, Qwen.
+
+#### The new kid: Muon
+
+For a decade, challengers to Adam came and went. The first to land real blows is **Muon** (2024) — it powered record-setting GPT-2 speedruns, then Moonshot AI scaled it up and trained the trillion-parameter **Kimi K2** with it, the first frontier-class model trained on something other than the Adam family.
+
+Muon's insight is structural: most LLM parameters aren't loose scalars — they're **matrices** that multiply vectors, and what matters about a matrix is how it transforms directions. A raw gradient-with-momentum update for a matrix tends to be lopsided: dominated by a few strong directions, barely touching the rest. Muon takes the momentum matrix $$M$$ and **orthogonalizes** it — finds the nearest "balanced" matrix that pushes with equal strength in every direction it acts on (in linear-algebra terms, it snaps all the singular values of the update to 1, computed cheaply on-GPU by a few rounds of Newton–Schulz iteration):
+
+$$
+\theta \leftarrow \theta - \eta \; \text{NewtonSchulz}(M)
+$$
+
+The lopsided update becomes a uniform rotation-and-push, so the rare directions of improvement get explored instead of drowned out by the dominant ones. The reported results: roughly *half the training compute* of AdamW to reach the same loss in Moonshot's scaling study, with only one momentum buffer to store instead of Adam's two. In practice Muon runs as a hybrid — matrices get Muon; embeddings, norms, and other non-matrix parameters keep AdamW. It's early, but "check whether Muon helps" has already become standard practice in open-source pretraining — optimizer research is suddenly alive again.
+
+#### Training rituals: schedules, clipping, precision
+
+Around the optimizer sits a set of practices that every real training run uses; knowing them lets you read any training-recipe paper:
+
+- **Warmup + decay.** The learning rate isn't constant. It ramps up linearly for the first few thousand steps (a newborn model's gradients are garbage; big steps would scramble it), then decays — classically along a cosine curve to ~10% of peak — because finishing touches need a finer chisel. Every LLM recipe you'll read contains some version of "linear warmup, cosine decay."
+- **Gradient clipping.** Occasionally a batch produces a freak gradient large enough to catapult the weights into nonsense. Clipping rescales any gradient whose overall length exceeds a cap (typically 1.0) — a circuit breaker that turns would-be catastrophes into ordinary steps. Loss spikes in training logs are this mechanism earning its keep.
+- **Mixed precision.** Weights and activations are kept in 16-bit formats — almost always **BF16**, which keeps float32's range with less precision — doubling effective memory and speed, while a 32-bit master copy of the weights accumulates the small updates that 16 bits would round away.
+- **Gradient accumulation.** Want a batch of 4 million tokens but only fit 50k on your GPUs? Run 80 forward/backward passes, summing gradients, and take one optimizer step. Batch size becomes a free parameter, decoupled from hardware.
+
+#### Training at scale: one model, thousands of GPUs
+
+A 70B-parameter model in BF16 needs 140 GB for weights alone — and with Adam's buffers plus gradients, roughly four times that. No single GPU comes close, so the model and the work must be *sharded*, along three axes used simultaneously:
+
+- **Data parallelism:** every GPU group holds a copy of the model and processes different batches, averaging gradients each step. (**ZeRO/FSDP** refines this: shard the weights, gradients, and optimizer states across the group too, gathering pieces just in time — collapsing that 4× memory multiplier.)
+- **Tensor parallelism:** single matrices are split across GPUs — each holds a slice of $$W$$ and computes a slice of the product, all-reducing the results. This is how one layer can exceed one GPU.
+- **Pipeline parallelism:** the layer stack is cut into stages (layers 1–20 on GPU group A, 21–40 on B...), with micro-batches flowing through like an assembly line.
+
+A frontier run combines all three — plus expert parallelism for MoE models (Chapter 6) — into a topology tuned to the cluster's network. The headline numbers: Llama 3 405B trained on about 15 trillion tokens using up to 16,000 H100s for months, at an estimated tens of millions of dollars in compute. The update rule on all those machines is still $$\theta \leftarrow \theta - \eta\,m/\sqrt{v}$$.
+
+#### The pretraining recipe, and the law of scale
+
+Now assemble the recipe that creates a base LLM. Scrape and aggressively clean a giant corpus (web text, books, code — deduplication and quality filtering are among the strongest predictors of model quality, and the open secret of the field is that data work matters as much as architecture). Tokenize everything. Then run the loop above for months. The "guess the next word" exam from Chapter 1, taken trillions of times.
+
+What made companies bet billions on this loop is that its outcome is *predictable*. **Scaling laws** show the loss falling as a smooth power law as you grow parameters, data, and compute together — so regular that you can extrapolate a big model's performance from cheap small-model experiments before committing the budget. A practical landmark is the **Chinchilla** result (2022): for a fixed compute budget, parameters and training tokens should grow *together*, with a rule of thumb near 20 tokens per parameter. Its lesson reshaped the field — many early models were oversized and undertrained. Modern practice often *overshoots* Chinchilla deliberately (Llama 3 8B saw ~1,900 tokens per parameter): a smaller model trained far past "optimal" costs more to *train* but less to *serve* forever after — a trade decided by deployment economics, not just training math.
+
+#### From predictor to assistant: alignment
+
+Pretraining produces a **base model**, and base models are alien. Genuinely: ask one *"What is the capital of France?"* and it may answer *"What is the capital of Germany?"* — because a list of quiz questions is a perfectly plausible *continuation* of that text. The model does exactly what it was trained to do: continue documents. Turning a document-continuer into an assistant is called **alignment**, and it's a pipeline of further training phases:
+
+1. **Supervised fine-tuning (SFT).** Continue training — same cross-entropy loss, same optimizer — on a small, curated dataset of conversations: instruction in, good response out, wrapped in the chat template from Chapter 2. Tens of thousands of examples (versus trillions of pretraining tokens) suffice to teach the *format*: when text looks like a question, produce an answer. The knowledge was already in the base model; SFT teaches it which role to play.
+
+2. **Reinforcement learning from human feedback (RLHF).** Many qualities we want — helpful, honest, harmless — are hard to demonstrate but easy to *compare*. So: have the model generate several responses per prompt; humans rank them; train a separate **reward model** to predict those rankings; then optimize the LLM (via the PPO algorithm) to produce responses the reward model scores highly — with a crucial constraint, a KL-divergence penalty tethering it to its SFT self, so it can't drift into reward-hacking gibberish that games the reward model. RLHF is the difference in *manner* you feel between a raw model and ChatGPT.
+
+3. **DPO — the popular shortcut.** Direct Preference Optimization (2023) collapses step 2's machinery: a clean derivation shows you can train on the preference pairs *directly* with a simple classification-style loss — no reward model, no reinforcement-learning loop — and get much of RLHF's effect. Its simplicity made preference tuning accessible far beyond the big labs; Llama 3's post-training used DPO among its tools.
+
+One frontier development belongs in this picture: **reasoning models** (OpenAI's o-series, DeepSeek-R1). The trick is reinforcement learning against *automatically checkable* rewards — did the math answer verify? did the code pass its tests? — rather than human taste. Trained this way, models learn on their own to generate long private chains of reasoning before answering, trading inference-time compute for accuracy. It's the same lever as RLHF (reinforcement learning on top of a pretrained predictor) pointed at correctness instead of preference — and it's where much of the field's energy is right now.
+
+The proportions deserve emphasis: essentially all of the *capability* comes from pretraining; alignment is a thin, crucial veneer of *behavior* on top.
+
+#### Fine-tuning on a budget: LoRA
+
+Full fine-tuning updates all the weights — billions of parameters, GPU-cluster territory. **LoRA (Low-Rank Adaptation)** makes customization affordable with one linear-algebra observation: the weight *changes* needed to adapt a model are usually low-rank — expressible as the product of two skinny matrices. So freeze the original weights $$W$$ entirely and learn only a correction:
+
+$$
+W' = W + B A, \qquad B \in \mathbb{R}^{d \times r},\; A \in \mathbb{R}^{r \times d},\; r \ll d
+$$
+
+With rank $$r = 8$$ or 16, the trainable parameters drop by a factor of hundreds — a 70B model becomes fine-tunable on a single workstation (and **QLoRA** pushes further, holding the frozen weights in 4-bit precision). Bonus properties: the original model is untouched (no catastrophic forgetting of its base skills), and adapters are megabytes — you can keep a library of task-specific personalities and hot-swap them onto one base model at serving time. LoRA is, by a wide margin, how the world outside frontier labs fine-tunes LLMs.
+
+#### The third lever: prompting
+
+One more discovery rounds out the modern picture. A trained, aligned model can be steered to entirely new tasks *without changing a single weight* — purely through its context window. Show it three examples of a translation pattern and it continues the pattern (**in-context learning**). Append *"Let's think step by step"* and accuracy on math problems jumps, because generating intermediate reasoning gives the model's loop more tokens to compute with (**chain-of-thought** — the behavior that reasoning models now internalize through training). Paste in retrieved documents and it answers from them (**RAG** — retrieval-augmented generation, built on the embedding-search machinery from Chapter 3 and, often, the encoder models of Chapter 9).
+
+Through the lens of this book, none of that is mysterious anymore: the prompt is simply $$x_{<t}$$, the conditioning context in $$\Pr(x_t \mid x_{<t})$$ — and everything in the context reshapes every probability that follows. Prompting is programming the model in its native interface.
+
+#### The whole story, in one paragraph
+
+Text becomes subword tokens; tokens become vectors in a learned geometry of meaning; rotations stamp in word order; attention lets every token gather context with dot products and softmax, served lean by grouped queries and a KV cache; gated feed-forward layers — or a routed mixture of them — fold in stored knowledge, with residuals and norms holding the tower steady; a final projection and a temperature-shaped softmax turn the last vector into a choice of next word; and the loop repeats. All of it tuned by *guess the next token, measure the surprise, roll downhill* — with momentum, adaptive steps, and lately orthogonalized updates, across thousands of GPUs — then aligned with a little human judgment. No single component is beyond high-school algebra. The intelligence, such as it is, lives in the composition.
+
+##### Where to go next:
+
+- ***Build a Large Language Model (From Scratch)*** — Sebastian Raschka. Implements everything in this book in working PyTorch code, the ideal next step.
+- ***Foundations of Large Language Models*** — Tong Xiao & Jingbo Zhu (free on arXiv). A rigorous, citation-rich treatment of pretraining, prompting, and alignment, including the long-context methods of Chapters 4–5.
+- ***Attention Is All You Need*** — Vaswani et al., 2017. The original transformer paper; after this book, you can read it cover to cover.
+
+##### Key Takeaways:
+
+- **Cross-entropy is a surprise-meter:** $$L = -\log \Pr_\theta(x^*_t \mid x_{<t})$$ — cheap when the model expected the truth, brutal when it didn't; perplexity is just $$e^L$$.
+- **The optimizer stack is three fixes deep:** momentum smooths noisy steps, Adam gives every parameter its own step size, AdamW repairs weight decay — and Muon's orthogonalized matrix updates (Kimi K2) are the first credible successor, at roughly half the compute.
+- **Scale is an engineering discipline:** warmup/cosine schedules, gradient clipping, BF16, and the data/tensor/pipeline parallelism trio turn one update rule into a months-long, 16,000-GPU run.
+- **Scaling laws made it a business:** loss falls as a predictable power law; Chinchilla says ~20 tokens per parameter for training-optimal, and modern models deliberately overtrain past it for serving economics.
+- **Capability, then behavior:** pretraining builds the knowledge; SFT teaches the format; RLHF/DPO tunes manner — and RL on verifiable rewards (DeepSeek-R1, o-series) extends the same lever to reasoning. LoRA makes the fine-tuning step affordable to everyone.
+- **The prompt is the final lever:** in-context learning, chain-of-thought, and RAG all work by editing $$x_{<t}$$ — steering every downstream probability without touching a weight.

@@ -1,0 +1,13 @@
+export default {
+  id: "foundations-of-llms",
+  title: "Foundations of Large Language Models",
+  subtitle:
+    "From next-word prediction to attention, mixture-of-experts, and alignment — the complete story of how modern LLMs work, from first principles to the techniques inside today's frontier models.",
+  author: "Sandip Sonawane",
+  publishDate: "June 2026",
+  tags: "AI / LLM",
+  description:
+    "Large language models can feel like magic: type a question, get an essay. This book removes the magic without removing the wonder. Starting from a single idea — predicting the next word — it builds up the entire modern LLM stack piece by piece: how text becomes tokens, how tokens become vectors that carry meaning, how attention lets every word look at every other word, and how a stack of identical blocks turns statistics into something that writes, reasons, and converses. It then goes where most introductions stop: the techniques running inside today's production models — rotary position embeddings (RoPE), grouped-query attention and the KV cache, sliding-window attention, mixture-of-experts blocks, FlashAttention, speculative decoding, modern optimizers like AdamW and Muon, scaling laws, LoRA, RLHF and DPO — plus a full chapter on BERT and the encoder family that powers search, retrieval, and RAG. Every concept is explained three ways: in plain English, with the actual math (nothing beyond high-school algebra), and with interactive demos you can play with right on the page.",
+  audience:
+    "Written for readers who know basic math and algebra — no machine learning background required. Goes from first principles to the advanced techniques in current model cards.",
+};

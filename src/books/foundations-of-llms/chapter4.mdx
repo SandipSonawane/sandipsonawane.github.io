@@ -1,0 +1,146 @@
+---
+chapter: 4
+title: "Positional Encoding: Giving Tokens a Sense of Order"
+description: "From the classic sinusoidal trick to RoPE — how transformers learn where words are, and how models stretch to million-token contexts."
+sections:
+  - "Dog bites man, man bites dog"
+  - "Two naive attempts (and why they fail)"
+  - "The sinusoidal trick"
+  - "The hidden superpower: relative positions"
+  - "Learned positions: the GPT-2 detour"
+  - "Skip the embedding, bias the attention: T5 and ALiBi"
+  - "RoPE: position as rotation"
+  - "Stretching the ruler: how contexts got long"
+  - "The input stage, complete"
+---
+
+import PositionalEncodingDemo from "./components/PositionalEncodingDemo";
+import RopeDemo from "./components/RopeDemo";
+
+#### Dog bites man, man bites dog
+
+After embedding lookup, our sentence is a set of meaning-vectors — and only a *set*. "Dog bites man" and "man bites dog" produce the same three vectors, because the lookup table neither knows nor cares where each token sat. The transformer's attention mechanism (next chapter) processes all positions *in parallel* — a great strength for speed, but it means nothing in the architecture inherently distinguishes the first token from the fifth.
+
+Older recurrent networks got order for free by reading one word at a time, like a person. Transformers gave that up deliberately — parallelism is what makes training on trillions of tokens feasible — so order has to be *added back in*. The standard move is delightfully direct: build a position vector $$p_t$$ for each position $$t$$, the same length $$d$$ as the embeddings, and **add it on**:
+
+$$
+h_t = \text{embedding}(x_t) + p_t
+$$
+
+The token's vector is now "what it means" plus "where it is," blended into one. The whole design question becomes: *what should the numbers in* $$p_t$$ *be?* This chapter walks the full evolution of answers — because position encoding turned out to be one of the most actively redesigned parts of the transformer, and the scheme used by nearly every model since 2023 (RoPE) looks quite different from the 2017 original.
+
+#### Two naive attempts (and why they fail)
+
+**Attempt 1: just use the index.** Let $$p_t = (t, t, \ldots, t)$$ — position 1 gets all 1s, position 500 gets all 500s. But embeddings are small numbers (typically between about −1 and 1), so by position 500 the "where" signal is hundreds of times louder than the "what" signal. Meaning drowns.
+
+**Attempt 2: normalize it.** Use $$t / T$$, scaling positions into $$[0, 1]$$. Now the numbers behave, but a new bug appears: the encoding of a position depends on the sentence length $$T$$. Position 5 in a 10-token sentence gets the value 0.5; position 5 in a 100-token sentence gets 0.05. The same position changes its name from sentence to sentence — and "two tokens apart" means a different numerical gap in every text. The model can never learn a stable notion of distance.
+
+So we want positions that are **bounded** (no drowning), **unique** (no two positions alike), and **consistent** (the gap between positions 3 and 5 should "look like" the gap between 53 and 55, in any sentence).
+
+#### The sinusoidal trick
+
+The *Attention Is All You Need* paper's solution: encode position not as one number but as a whole **pattern of waves**. For position $$pos$$ and embedding dimensions paired up as $$(2i, 2i+1)$$:
+
+$$
+PE(pos, 2i) = \sin\!\left(\frac{pos}{10000^{2i/d}}\right)
+$$
+
+$$
+PE(pos, 2i+1) = \cos\!\left(\frac{pos}{10000^{2i/d}}\right)
+$$
+
+Unpack it slowly. Every pair of dimensions is a sine/cosine pair running at its own frequency. For small $$i$$, the denominator is near 1 — a *fast* wave that flips noticeably from one position to the next. As $$i$$ grows, the denominator explodes toward 10,000 — *slow* waves that drift gently across hundreds of positions.
+
+The best intuition is a **binary counter**. When you count in binary — 000, 001, 010, 011, 100... — the last bit flips every step, the next bit every two steps, the next every four. Each number gets a unique pattern of fast-and-slow flipping bits. Sinusoidal encoding is exactly this, but smooth: fast waves are the low bits, slow waves the high bits, and every position receives a unique fingerprint built from all of them. And since sine and cosine never leave $$[-1, 1]$$, the fingerprint stays politely in the same range as the embeddings — all three requirements met.
+
+Here is the actual matrix, computed live:
+
+<PositionalEncodingDemo />
+
+Slide through the positions and watch the left columns flicker rapidly while the right columns barely move — fast bits and slow bits, side by side.
+
+#### The hidden superpower: relative positions
+
+One more property made this scheme famous. Thanks to the angle-addition identities you may remember from trigonometry —
+
+$$
+\sin(a + k) = \sin a \cos k + \cos a \sin k
+$$
+
+— the encoding of position $$pos + k$$ is a **fixed linear combination** of the sines and cosines at position $$pos$$, the same combination for every $$pos$$. In plain terms: the relationship between "here" and "$$k$$ steps later" looks identical everywhere in the sequence. A model that learns to use "the token 2 positions back" at position 10 automatically knows what that means at position 1,000. Grammar is mostly *relative* — subjects sit before verbs, adjectives before nouns — so making relative offsets easy to compute is exactly the right gift to give the network.
+
+Keep that thought — *what attention really needs is relative position* — because the rest of this chapter is the field acting on it with increasing directness.
+
+#### Learned positions: the GPT-2 detour
+
+GPT-2 and BERT took a pragmatic shortcut: skip the formulas and **learn** the position vectors, exactly like word embeddings. Create a table with one row per position (1,024 rows for GPT-2), initialize randomly, let gradient descent figure out what each position should "mean."
+
+It works fine, and it's conceptually trivial — but it bakes in a hard ceiling. Position 1,025 has *no row in the table*. A model trained this way cannot even represent text longer than its training window, and positions near the end of the window, seen less often during training, get noticeably worse encodings. As the field's ambitions grew from 1k-token contexts toward 100k+, learned absolute positions became the bottleneck, and attention returned to schemes with structure.
+
+#### Skip the embedding, bias the attention: T5 and ALiBi
+
+A cleaner realization soon followed: if what matters is relative position, why encode positions into the *vectors* at all? Attention (Chapter 5) computes a relevance score between every query position $$i$$ and key position $$j$$ — so just **add a position-dependent bias directly to those scores**:
+
+$$
+\text{score}(i, j) = q_i \cdot k_j + b(i - j)
+$$
+
+**T5** learns a small table of bias values $$b$$, bucketed by distance (nearby offsets each get their own learned bias; far offsets share buckets). **ALiBi** (2022) is even more austere: no learning at all — just subtract a linear penalty proportional to distance, $$b(i-j) = -\beta \cdot (i - j)$$, with a different slope $$\beta$$ per attention head. Some heads get steep slopes (near-sighted, local context) and some get shallow ones (far-sighted). ALiBi's selling point was graceful **extrapolation**: since the penalty formula works for any distance, models could handle sequences longer than anything seen in training.
+
+These bias methods saw real adoption (T5, BLOOM, MPT) — but the scheme that conquered the field took a third path.
+
+#### RoPE: position as rotation
+
+**Rotary Position Embedding (RoPE)**, introduced in 2021 and adopted by Llama, Mistral, Qwen, Gemma, DeepSeek, and essentially every prominent open model since, encodes position by **rotating vectors** instead of adding to them.
+
+Start in two dimensions, where rotation is easy to picture. A 2-D vector $$x = (x_1, x_2)$$ rotated counterclockwise by angle $$\theta$$ becomes $$x R_\theta$$, using the standard rotation matrix:
+
+$$
+R_\theta = \begin{pmatrix} \cos\theta & \sin\theta \\ -\sin\theta & \cos\theta \end{pmatrix}
+$$
+
+RoPE's rule: when computing attention, rotate each token's query and key vectors **by an angle proportional to the token's position** — the token at position $$m$$ gets rotated by $$m\theta$$:
+
+$$
+q_m = q \, R_{m\theta} \qquad k_n = k \, R_{n\theta}
+$$
+
+Now the punchline, and it's worth the two lines of algebra. Rotations compose by adding angles, and a dot product between two rotated vectors depends only on the *difference* of their angles:
+
+$$
+q_m \cdot k_n = (q R_{m\theta}) \cdot (k R_{n\theta}) = q \, R_{(m-n)\theta} \cdot k
+$$
+
+The attention score between positions $$m$$ and $$n$$ depends **only on the offset $$m - n$$** — exact relative position encoding, achieved with nothing but a rotation. Absolute positions vanish from the score entirely. See it happen:
+
+<RopeDemo />
+
+For real $$d$$-dimensional vectors, RoPE does exactly what the sinusoidal scheme did: it splits the dimensions into $$d/2$$ pairs and rotates each pair at its own frequency, $$\theta_i = 10000^{-2i/d}$$ — fast-spinning pairs resolve nearby order, slow-spinning pairs encode coarse, long-range position. It's the same wave-based DNA as 2017, applied in a smarter place. Three details complete the picture:
+
+- RoPE is applied **inside every attention layer**, to queries and keys only — not to values, and not to the embeddings at the input. Position information lives exactly where it's used (the relevance scores) and nowhere else.
+- Nothing is added to the token vector, so the "what" and "where" signals can't crowd each other out — the rotation changes a vector's direction pairwise but never its length.
+- There is no position table to outgrow, which is the opening move of the long-context story below.
+
+#### Stretching the ruler: how contexts got long
+
+When you see a model advertise a jump from a 4k-token context to 128k, the technique underneath is usually a RoPE manipulation. The problem: a model trained on 4k-token texts has never seen the rotation angles that position 50,000 produces in its slow-frequency pairs — those inputs are out of distribution, and quality collapses.
+
+- **Position interpolation (PI):** instead of extrapolating to unseen angles, *compress* — scale every position by $$L_{old} / L_{new}$$, so position 8,000 in the new regime rotates like position 4,000 did in the old one. All angles stay within the trained range; the model just sees positions "closer together." A brief fine-tune on long documents teaches it the denser ruler. 
+- **NTK-aware scaling and YaRN:** plain interpolation compresses *all* frequencies equally, which damages the fast-spinning pairs that encode fine-grained local order (suddenly adjacent tokens look fractionally apart). The refined versions adjust the RoPE base instead — effectively stretching the slow frequencies a lot (they handle long range) while barely touching the fast ones (they handle local order). YaRN combines this with a brief fine-tune; variants of these tricks are behind most of today's 128k–1M context windows, including Llama 3.1's.
+
+The details vary, but the shape of the idea is constant: RoPE turned position into *geometry with knobs*, and the long-context race is the art of turning those knobs without confusing the model.
+
+#### The input stage, complete
+
+Step back and admire the assembled pipeline. Your prompt has been tokenized (Chapter 2), each token looked up as a meaning-vector (Chapter 3), and position established — either stamped into the vectors (sinusoidal/learned) or, in modern models, woven into attention itself via rotation (RoPE). What sits in the model now is a matrix $$X$$ — one row per token, $$d$$ columns — where every row says *what* it is and the machinery knows *where* it stands.
+
+So far, though, every row is still a loner: *bank* still carries its averaged, context-free meaning. The machinery that lets tokens finally talk to each other — and the single most important idea in this book — is next. Chapter 5: attention.
+
+##### Key Takeaways:
+
+- **Transformers are order-blind by design:** parallel processing buys enormous speed but loses word order, so position must be injected explicitly — bounded, unique, and consistent.
+- **Sine waves act like a smooth binary counter:** fast frequencies in low dimensions, slow in high give every position a unique fingerprint in $$[-1,1]$$, with relative offsets available as fixed linear maps.
+- **Learned position tables hit a wall:** GPT-2-style learned embeddings cannot represent positions beyond their training window — the bottleneck that pushed the field toward relative schemes.
+- **Bias methods cut to the chase:** T5's learned buckets and ALiBi's linear distance penalty inject relative position directly into attention scores, skipping position vectors entirely.
+- **RoPE is the modern standard:** rotate queries and keys by position-proportional angles, and the algebra guarantees scores depend only on $$m - n$$ — exact relative encoding used by Llama, Mistral, Qwen, and DeepSeek.
+- **Long context = RoPE arithmetic:** position interpolation and NTK/YaRN-style base scaling squeeze unseen positions into trained angle ranges — the machinery behind 128k+ windows.

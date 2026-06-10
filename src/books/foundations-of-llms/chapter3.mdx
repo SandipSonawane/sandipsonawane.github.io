@@ -1,0 +1,119 @@
+---
+chapter: 3
+title: "Embeddings: Meaning as Geometry"
+description: "How a lookup table of vectors turns arbitrary token IDs into points in space — distance as similarity, directions as relationships, and the contextual upgrade."
+sections:
+  - "From jersey numbers to coordinates"
+  - "The lookup, in matrix form"
+  - "Measuring closeness: the dot product"
+  - "Directions mean things"
+  - "Where do the numbers come from?"
+  - "One word, many meanings: the contextual upgrade"
+  - "Embeddings beyond the input layer"
+  - "What's still missing"
+---
+
+import VectorSimilarityDemo from "./components/VectorSimilarityDemo";
+import VectorArithmeticDemo from "./components/VectorArithmeticDemo";
+
+#### From jersey numbers to coordinates
+
+Chapter 2 left us with a sequence of integer IDs — arbitrary labels with no meaning baked into them. The fix is one of the most beautiful ideas in machine learning: represent each token as a **vector** — a list of numbers — and arrange the vectors so that *geometric closeness means semantic closeness*. Such a vector is called an **embedding**, because it embeds discrete symbols into a continuous space.
+
+Mechanically, it's almost disappointingly simple. The model owns a big table — the **embedding matrix** $$E$$ — with one row per vocabulary entry and $$d$$ columns:
+
+$$
+E \in \mathbb{R}^{|V| \times d}
+$$
+
+For GPT-2, $$|V| = 50{,}257$$ and $$d = 768$$: a table of 50,257 rows, each row a list of 768 numbers. "Embedding a token" means nothing more than *looking up its row*. Token 464 → row 464. That row — those 768 numbers — now stands in for the token everywhere downstream.
+
+The magic is not in the lookup; it's in *what values* those numbers hold. They are learned during training (Chapter 8), and the training pressure — predict the next token, over and over — forces an elegant structure to emerge: words used in similar contexts drift toward similar rows. *King* and *queen* end up near each other. So do *Paris* and *Lyon*, and *running* and *jogging*. This is the **distributional hypothesis** — "a word is characterized by the company it keeps," as the linguist J.R. Firth put it in 1957 — made literal in geometry.
+
+#### The lookup, in matrix form
+
+A small formality that pays off later: the lookup can be written as a matrix multiplication. Represent token $$i$$ as a **one-hot vector** $$o_i$$ — a vector of $$|V|$$ zeros with a single 1 in position $$i$$. Then
+
+$$
+\text{embedding}(i) = o_i \, E
+$$
+
+because multiplying a one-hot row vector by a matrix simply *selects a row*. No library actually computes it this way (an indexed lookup is far cheaper), but the formulation reveals something conceptually important: the embedding table is just another **weight matrix**, sitting in the network like any other layer, receiving gradient updates like any other layer. "Look up a vector" and "multiply by a learned matrix" are the same operation — a theme that will repeat when we meet queries, keys, and values in Chapter 5.
+
+It also frames the scale of what's being learned. The embedding table of GPT-2 holds $$50{,}257 \times 768 \approx 38.6$$ million numbers — every one of them tuned by gradient descent. For Llama 3 70B ($$|V| = 128{,}256$$, $$d = 8{,}192$$), the table alone holds about a billion parameters.
+
+#### Measuring closeness: the dot product
+
+To use geometry, we need a ruler. The fundamental operation between two vectors $$a$$ and $$b$$ — and genuinely the workhorse of the entire transformer — is the **dot product**: multiply the vectors element by element and add it all up.
+
+$$
+a \cdot b = a_1 b_1 + a_2 b_2 + \cdots + a_d b_d
+$$
+
+That's just multiplication and addition — but it has a geometric soul:
+
+$$
+a \cdot b = \|a\| \, \|b\| \cos(\theta)
+$$
+
+where $$\|a\| = \sqrt{a_1^2 + \cdots + a_d^2}$$ is the length of $$a$$ and $$\theta$$ is the angle between the two vectors. Point in the same direction, and the dot product is large and positive. Perpendicular — nothing in common — gives zero. Opposite directions give a negative value. Dividing out the lengths leaves pure direction, the **cosine similarity**:
+
+$$
+\text{sim}(a, b) = \frac{a \cdot b}{\|a\| \, \|b\|} \in [-1, 1]
+$$
+
+Play with it — these are 2-D vectors so you can *see* the angle, but the formula is identical in 768 dimensions:
+
+<VectorSimilarityDemo />
+
+When you ask "how similar are these two words?", the model answers with this one number. One non-obvious fact about high dimensions is worth carrying with you: in 768-dimensional space, *almost all* random vector pairs are nearly perpendicular — there's simply so much room that unrelated things naturally end up orthogonal. That's what makes the space so expressive: there's room for thousands of distinct concepts to be mutually "unrelated" at once, something impossible in 2 or 3 dimensions. Hold onto the dot product itself, too: in Chapter 5, *attention scores* will turn out to be nothing but dot products between token vectors.
+
+#### Directions mean things
+
+Here's where embedding spaces get genuinely surprising. Because meanings are arranged geometrically, *relationships between meanings* become *directions* in the space. The most famous demonstration, from the Word2Vec era (2013):
+
+$$
+\vec{king} - \vec{man} + \vec{woman} \approx \vec{queen}
+$$
+
+Subtracting $$\vec{man}$$ from $$\vec{king}$$ isolates a direction you might call "royalty without maleness"; adding $$\vec{woman}$$ lands you near *queen*. The same trick works for capitals ($$\vec{Paris} - \vec{France} + \vec{Italy} \approx \vec{Rome}$$), verb tenses ($$\vec{walked} - \vec{walk} + \vec{swim} \approx \vec{swam}$$), and comparatives ($$\vec{bigger} - \vec{big} + \vec{cold} \approx \vec{colder}$$). Nobody programmed analogies into the model. Arranging words to predict their contexts *forced* relationships to become consistent directions. Step through the geometry yourself:
+
+<VectorArithmeticDemo />
+
+A helpful (if loose) way to imagine it: each of the $$d$$ dimensions is a learned axis of meaning-stuff. No single dimension is cleanly "royalty" or "gender" — the axes are tangled mixtures, and interpretability research suggests models pack *more* concepts than dimensions into the space by letting them overlap slightly (a phenomenon called **superposition**). But collectively the dimensions span a space whose geometry encodes an astonishing amount of human knowledge.
+
+#### Where do the numbers come from?
+
+It's worth seeing, at least in outline, *why* training produces this structure — the full machinery arrives in Chapter 8, but the intuition is simple. The model's next-token prediction at every position is computed *from embeddings*. If *cat* and *kitten* appear in interchangeable contexts ("the ___ purred"), then any arrangement where their vectors differ wildly forces the model to learn the "purred" pattern twice. The cheapest way to reduce prediction error — and gradient descent relentlessly finds cheap ways — is to *move their vectors together* so the pattern is learned once and shared. Multiply that pressure by trillions of training examples and the geometry assembles itself.
+
+The pre-LLM era made this a standalone industry: **Word2Vec** (2013) and **GloVe** (2014) trained embedding tables *without* a full language model, using lightweight objectives like "predict the words within a 5-word window." Their static vectors powered search engines and classifiers for years, and their analogies made the field famous. Inside a modern LLM, the embedding table is no longer trained separately — it's simply the first layer of the network, learned end-to-end with everything else — but it's the direct descendant of those systems.
+
+#### One word, many meanings: the contextual upgrade
+
+Static embeddings have an obvious ceiling: *bank* gets exactly one row in the table, but *river bank* and *investment bank* are different concepts. A single point in space must average over all of a word's senses — a genuine loss of meaning.
+
+Modern LLMs break that ceiling. The embedding table is only the *starting point*: it hands each token a context-free vector, and then the transformer layers (Chapters 5 and 6) *transform* that vector based on the surrounding words. By the upper layers, the vector for *bank* in "paddled to the river bank" has moved toward mud-and-reeds territory, while in "the bank approved the loan" it has moved toward money. Same word, same starting row, different final vectors — **contextual embeddings**.
+
+That, in one sentence, is what a transformer *is*: a machine for evolving token vectors from "dictionary meaning" to "meaning in this exact sentence."
+
+#### Embeddings beyond the input layer
+
+Two more places this idea shows up, both of which you'll meet again:
+
+- **Weight tying.** At the output end of the model (Chapter 7), a matrix must convert a final hidden vector back into scores over the vocabulary — a $$d \times |V|$$ shape, the exact transpose of the embedding table. Many models simply *reuse the embedding table* for this, an elegant trick called weight tying: the same geometry that encodes tokens on the way in scores them on the way out, saving tens of millions of parameters.
+- **Embeddings as a product.** The "text → meaningful vector" idea has escaped the language model and become its own tool. Embedding models (often encoder architectures — Chapter 9) compress whole sentences or documents into single vectors, so that *semantic search* becomes nearest-neighbor lookup: embed the query, embed the documents, return the highest cosine similarity. This is the machinery inside vector databases and the retrieval half of RAG systems (Chapter 8). When you hear "embeddings" in a product context, this is what's meant — the same geometry of meaning, sold by the vector.
+
+#### What's still missing
+
+One more gap before we can build the contextual machine. Embedding lookup treats the input as a *bag* of tokens: "dog bites man" and "man bites dog" contain the same three tokens, so after lookup they produce the same three vectors. Every notion of word *order* — the difference between those two headlines — has been lost.
+
+We need to stamp each vector with *where it sits in the sequence*, in a way the network can use. That's positional encoding — and alongside the classic solution, the next chapter covers RoPE, the rotation-based scheme that nearly every model released since 2023 actually uses. Chapter 4.
+
+##### Key Takeaways:
+
+- **An embedding is a learned row in a table:** $$E \in \mathbb{R}^{|V| \times d}$$ maps each token ID to a $$d$$-dimensional vector — equivalently, a one-hot vector times a weight matrix, trained like any other layer.
+- **Closeness = similarity:** training pressure makes words in interchangeable contexts share geometry, because shared vectors let patterns be learned once instead of per-word.
+- **The dot product is the ruler:** $$a \cdot b = \|a\|\|b\|\cos\theta$$; normalized, it's cosine similarity — and in high dimensions there's room for thousands of mutually orthogonal concepts.
+- **Relationships are directions:** consistent offsets like $$\vec{king} - \vec{man} + \vec{woman} \approx \vec{queen}$$ emerge from prediction pressure alone.
+- **Static rows get contextual upgrades:** the table gives dictionary meaning; transformer layers bend each vector toward its meaning in this sentence.
+- **The idea generalizes:** weight tying reuses the table at the output, and sentence-level embedding models power semantic search and RAG — geometry of meaning as a product.

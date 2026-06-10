@@ -1,0 +1,128 @@
+---
+chapter: 2
+title: "Tokenization: From Text to Numbers"
+description: "How raw text gets chopped into the units a model can work with — BPE and its modern variants, special tokens, chat templates, and the quirks that bite in practice."
+sections:
+  - "The model never sees letters"
+  - "Option 1: one token per word"
+  - "Option 2: one token per character"
+  - "Option 3: subwords — the compromise that won"
+  - "Byte Pair Encoding: learning the vocabulary from data"
+  - "Byte-level BPE: never seeing an unknown character again"
+  - "The other algorithms you'll meet: WordPiece and SentencePiece"
+  - "Special tokens and chat templates"
+  - "Tokenizer quirks that bite in practice"
+  - "From tokens to IDs — and a cliffhanger"
+---
+
+import TokenizerDemo from "./components/TokenizerDemo";
+import BpeMergeDemo from "./components/BpeMergeDemo";
+
+#### The model never sees letters
+
+Chapter 1 ended with a promise: we'd open up the pipeline that turns your prompt into a probability. The very first step is humbler than you might expect. A neural network is a pile of arithmetic — it can multiply and add numbers, and nothing else. Before any "intelligence" can happen, text must become numbers. The component that does this is the **tokenizer**, and the discrete units it produces are **tokens**.
+
+The tokenizer is also where the vocabulary $$V$$ from Chapter 1 comes from: it is, quite literally, a numbered list of every chunk of text the model can recognize or produce. Every design decision here ripples through the entire system, because the model predicts *tokens*, pays compute per *token*, and is billed (if you're using an API) per *token*. It's worth knowing that the tokenizer is trained *separately* from the neural network, ahead of time, by a deterministic algorithm — it's the one major component of an LLM that involves no gradient descent at all.
+
+So: what should a token be? There are three natural answers, and each one teaches us something.
+
+#### Option 1: one token per word
+
+The obvious choice. Split on spaces, give every word an ID, done. The problem is the size and rigidity of the resulting vocabulary. English needs 200,000+ entries, and related forms like *learn*, *learning*, *learned*, and *learnt* all get unrelated IDs — the model has to relearn their shared meaning from scratch for each one. Worse, anything outside the list — a typo like *runing*, a new product name, a hashtag — becomes an out-of-vocabulary dead end. The model literally has no number to assign it. (Classic systems papered over this with a special `<UNK>` "unknown" token, which is exactly as informative as it sounds.)
+
+#### Option 2: one token per character
+
+Go to the other extreme: a tiny, fixed alphabet of a few hundred characters can represent *anything*. But now *tokenization* is 12 tokens instead of one or two, every sequence balloons, and each individual token (*t*, *o*, *k*...) carries almost no meaning on its own. The model burns its capacity reassembling spelling before it can even start on semantics. And because attention cost grows with the *square* of sequence length (Chapter 5), tripling the token count of every text is far more expensive than it sounds.
+
+#### Option 3: subwords — the compromise that won
+
+Subword tokenization splits text into *meaningful chunks*: common words stay whole, rare words decompose into familiar parts. *Tokenization* becomes `token` + `ization` — two units that each carry real meaning, and that get reused in *modernization*, *visualization*, and every other word with those parts. New and misspelled words never fail; they just fall back to smaller pieces, in the worst case single characters.
+
+| Method | Vocabulary size | Sequence length | Handles new words? |
+| ------ | --------------- | --------------- | ------------------ |
+| Word | 200,000+ | Short | ✗ — fails outright |
+| Character | ~256 | Very long | ✓ — but meaningless units |
+| Subword | ~30k–250k | Moderate | ✓ — decomposes gracefully |
+
+Feel the trade-off yourself:
+
+<TokenizerDemo />
+
+#### Byte Pair Encoding: learning the vocabulary from data
+
+Saying "split words into meaningful chunks" raises the obvious question — *who decides what the chunks are?* Nobody, it turns out. The chunks are **learned from data** by an algorithm called **Byte Pair Encoding (BPE)**, originally a 1990s text-compression trick, repurposed as the tokenizer behind GPT and most of its successors.
+
+BPE builds the vocabulary bottom-up with one greedy rule: **repeatedly merge the most frequent adjacent pair**. Suppose our training corpus contains these words with these counts:
+
+| Word | Frequency |
+| ---- | --------- |
+| old | 7 |
+| older | 3 |
+| finest | 9 |
+| lowest | 4 |
+
+1. **Mark word endings.** Each word gets an end marker: `old</w>`, `finest</w>`. This matters because the same letters play different roles by position — *est* at the end of *lowest* is a suffix; inside *esteem* it's part of the root.
+2. **Explode into characters.** `finest</w>` → `f i n e s t </w>`. These single characters are the starting vocabulary.
+3. **Count pairs, merge the winner.** Count every adjacent pair, weighted by word frequency. The pair `e s` appears $$9 + 4 = 13$$ times (in *finest* and *lowest*) — more than any other — so `e s` is merged into a new vocabulary entry `es`.
+4. **Repeat.** Recount with the new symbol in place. Now `es t` appears 13 times, so it merges into `est`. Then `est </w>`, then `o l`, then `ol d`... Each merge adds one entry to the vocabulary.
+5. **Stop at the budget.** Keep merging until the vocabulary reaches a chosen size. GPT-2 performs about 50,000 merges, ending with a vocabulary of 50,257 tokens.
+
+Don't take the walkthrough's word for it — run the algorithm yourself:
+
+<BpeMergeDemo />
+
+The finished vocabulary is a frequency-shaped hierarchy: whole common words (*old*), productive suffixes (*est*), and all the single characters as a safety net. Frequent patterns get short encodings; rare ones decompose. That is compression logic applied to language — which is fitting, since predicting text well and compressing text well are mathematically two faces of the same thing.
+
+At inference time, tokenizing new text simply *replays the learned merges in order* on each word. That's why tokenization is fast and deterministic: no search, just a recorded recipe.
+
+#### Byte-level BPE: never seeing an unknown character again
+
+There's a subtle hole in character-level fallback: which characters? Unicode contains about 150,000 of them — CJK ideographs, emoji, mathematical symbols — and a vocabulary that includes all of them just to be safe wastes most of its budget on characters it will rarely see. GPT-2 introduced the now-standard fix: run BPE **on bytes, not characters**. Every text, in every script, is ultimately a sequence of UTF-8 bytes, and there are only 256 possible byte values. Start the alphabet there, and *nothing is ever out of vocabulary* — the worst case for exotic text is decomposing into raw bytes (an emoji like 🤖 costs 4 byte-tokens if it never earned a merge). Llama, GPT-4, and most modern models use byte-level BPE.
+
+This also explains a detail you can see in any tokenizer playground: tokens carry their *leading space* (` the` and `the` are different tokens). Spaces are bytes too, and gluing the space to the following word turns out to compress English better than keeping spaces separate.
+
+#### The other algorithms you'll meet: WordPiece and SentencePiece
+
+BPE has two siblings worth recognizing on sight:
+
+- **WordPiece** (used by BERT — Chapter 9) is BPE with a smarter merge criterion: instead of merging the most *frequent* pair, it merges the pair that most increases the *likelihood* of the corpus — roughly, frequency normalized by how common the parts are alone, $$\frac{\text{count}(ab)}{\text{count}(a) \cdot \text{count}(b)}$$. Its visible signature: continuation pieces are marked with `##`, as in `token` + `##ization`.
+- **SentencePiece** (used by Llama, T5, Gemma) is a toolkit rather than an algorithm — its key idea is to treat the input as a raw character stream *including spaces* (shown as `▁`), so no language-specific pre-splitting is needed. That matters for languages like Japanese or Thai that don't use spaces at all. It can run BPE or an alternative called the **Unigram model**, which works top-down: start with a huge candidate vocabulary and iteratively *prune* the pieces whose removal hurts the corpus likelihood least.
+
+All three land in the same place: a learned subword vocabulary of 30k–250k entries. The trend across model generations is *larger* vocabularies — GPT-2 used ~50k, Llama 3 jumped to 128k, and GPT-4o to ~200k — mostly to give non-English languages fairer, shorter encodings.
+
+#### Special tokens and chat templates
+
+Not every token comes from text. Vocabularies reserve a handful of **special tokens** — control signals that mean something to the *system* rather than the language:
+
+- `<|endoftext|>` (or `</s>`, `[EOS]`) marks document boundaries during training and tells inference when to stop generating.
+- `<s>` / `[BOS]` marks a beginning of sequence.
+- Chat models add role markers — strings like `<|im_start|>user` ... `<|im_end|>` — that structure a conversation into system, user, and assistant turns.
+
+This last point demystifies something important: when you "chat" with an LLM, there is no chat. Your conversation is flattened by a **chat template** into one long token sequence — system prompt, then alternating turns wrapped in role tokens — and the model simply *continues the text* after the final `assistant` marker. The dialogue is a formatting convention the model learned during fine-tuning (Chapter 8), sitting on top of the same next-token machinery as everything else.
+
+#### Tokenizer quirks that bite in practice
+
+Because the tokenizer is frozen before training and shapes everything downstream, its quirks become the model's quirks. A field guide:
+
+- **Arithmetic is hostage to token boundaries.** If `2023` is one token but `2024` splits into `202` + `4`, the model literally perceives those numbers with different granularity. Inconsistent number chunking is one reason LLMs historically struggled with digit-level arithmetic; several modern tokenizers force digits to split individually (or in fixed groups of three) to make number structure uniform.
+- **Spelling tasks are surprisingly hard.** Ask a model how many "r"s are in *strawberry* and you're asking it to inspect characters *inside* tokens it has only ever seen as opaque units. The famous failures are tokenization artifacts, not reasoning failures.
+- **Non-English text costs more.** A tokenizer trained mostly on English gives English short encodings; the same sentence in Telugu or Khmer can cost several times the tokens — which means less effective context, higher latency, and bigger bills for the same content. Bigger multilingual vocabularies (the 128k–200k trend above) are the industry's main response.
+- **Whitespace and code.** Indentation-heavy code was wasteful under GPT-2's tokenizer (each space a token); modern tokenizers learn multi-space tokens specifically to compress code.
+- **Glitch tokens.** Vocabulary entries that appeared in tokenizer training data but almost never in model training data (infamously, the Reddit username `SolidGoldMagikarp` in GPT-2/3) end up with untrained embeddings — feeding them in produces bizarre, unpredictable behavior. A reminder that the tokenizer and the model are *two* artifacts that must be kept in sync.
+
+#### From tokens to IDs — and a cliffhanger
+
+After tokenization, your prompt is a list of integers. *"The transformer is learning"* might become something like `[464, 47385, 318, 4673]`. Each integer is just an index into the vocabulary — and that's a problem worth dwelling on.
+
+Token 464 is not "less than" token 4673 in any meaningful way. The IDs are arbitrary labels, like jersey numbers on players. Nothing about the *number* 47385 tells the model that *transformer* has anything to do with electricity, robots, or neural networks. If we fed raw IDs into the network, we'd be asking it to do arithmetic on jersey numbers.
+
+What the model needs is a representation where *meaning itself* is encoded in the numbers — where similar words get similar numbers. Building that representation is the job of **embeddings**, and it's where the geometry of the whole story begins. That's Chapter 3.
+
+##### Key Takeaways:
+
+- **Models compute on numbers, not text:** the tokenizer converts raw text into integer token IDs, defining the vocabulary $$V$$ — and it's trained separately from the network, with no gradient descent.
+- **Subwords are the sweet spot:** word-level vocabularies are huge and brittle, character-level sequences are long and meaningless; BPE learns the chunks by repeatedly merging the most frequent adjacent pair.
+- **Byte-level BPE closes the unknown-character hole:** start from 256 byte values and nothing is ever out of vocabulary — the approach behind GPT-2 onward; WordPiece (`##`, BERT) and SentencePiece/Unigram (`▁`, Llama/T5) are the siblings to recognize.
+- **Chat is a formatting convention:** special tokens and chat templates flatten conversations into one long sequence the model simply continues — there is no dialogue machinery underneath.
+- **Tokenizer quirks become model quirks:** digit chunking, in-token spelling blindness, multilingual token inflation, and glitch tokens all trace back to this one frozen component.
+- **IDs carry no meaning yet:** token 47385 is a jersey number, not a description — turning it into something meaningful is the job of embeddings.
