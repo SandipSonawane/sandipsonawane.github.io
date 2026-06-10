@@ -1,14 +1,5 @@
-// import {blogs} from '../../data/blogs.js';
 import blogs from "../../blogs";
-//
 
-// const selectOptions = [
-// 	'UI / Frontend',
-// 	'Mobile / Frontend',
-// 	'Machine Learning / AI',
-// ];
-
-// const blogsData = blogs.blogs;
 const blogsData = blogs;
 const selectOptions = [...new Set(blogsData.flatMap((blog) => blog.meta.tags))];
 
@@ -34,7 +25,7 @@ const ProjectsFilter = ({ setSelectProject }) => {
                 dark:text-ternary-light 
             "
     >
-      <option value={setSelectProject} className="text-sm sm:text-md">
+      <option value="" className="text-sm sm:text-md">
         All Blogs
       </option>
 
