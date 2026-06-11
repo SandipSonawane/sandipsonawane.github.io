@@ -1,0 +1,68 @@
+<svg viewBox="0 0 700 315" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chart chooser: match the chart to the one thing it must say">
+  <rect x="215" y="12" width="270" height="46" rx="23" fill="#1e3a8a"/>
+  <text x="350" y="32" text-anchor="middle" style="font:700 13px 'Fraunces',serif; fill:#f8fafc;">What is the one thing</text>
+  <text x="350" y="48" text-anchor="middle" style="font:700 13px 'Fraunces',serif; fill:#f8fafc;">this chart must say?</text>
+
+  <path d="M 350 58 L 350 78 L 95 78 L 95 100" stroke="#1d4ed8" stroke-width="1.5" fill="none"/>
+  <path d="M 350 58 L 350 78 L 271 78 L 271 100" stroke="#1d4ed8" stroke-width="1.5" fill="none"/>
+  <path d="M 350 58 L 350 78 L 447 78 L 447 100" stroke="#1d4ed8" stroke-width="1.5" fill="none"/>
+  <path d="M 350 58 L 350 78 L 623 78 L 623 100" stroke="#1d4ed8" stroke-width="1.5" fill="none"/>
+
+  <!-- comparison -->
+  <rect x="20" y="100" width="150" height="200" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <text x="36" y="124" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">COMPARISON</text>
+  <rect x="36" y="140" width="100" height="9" fill="#2563eb"/>
+  <rect x="36" y="154" width="80" height="9" fill="#cbd5e1"/>
+  <rect x="36" y="168" width="55" height="9" fill="#cbd5e1"/>
+  <rect x="36" y="182" width="35" height="9" fill="#cbd5e1"/>
+  <text x="36" y="220" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Sorted bar chart</text>
+  <text x="36" y="242" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">Sort by value. Cut to the</text>
+  <text x="36" y="257" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">categories that matter.</text>
+
+  <!-- trend -->
+  <rect x="196" y="100" width="150" height="200" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <text x="212" y="124" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">TREND</text>
+  <line x1="212" y1="190" x2="330" y2="190" stroke="#cbd5e1"/>
+  <line x1="212" y1="140" x2="212" y2="190" stroke="#cbd5e1"/>
+  <polyline points="218,182 244,176 268,178 292,162 322,148" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+  <circle cx="322" cy="148" r="3" fill="#1d4ed8"/>
+  <circle cx="292" cy="162" r="6" fill="none" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="212" y="220" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Line chart</text>
+  <text x="212" y="242" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">Label lines directly; mark</text>
+  <text x="212" y="257" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">the moment that matters.</text>
+
+  <!-- composition -->
+  <rect x="372" y="100" width="150" height="200" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <text x="388" y="124" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">COMPOSITION</text>
+  <rect x="398" y="145" width="24" height="10" fill="#bfdbfe"/>
+  <rect x="398" y="155" width="24" height="15" fill="#3b82f6"/>
+  <rect x="398" y="170" width="24" height="20" fill="#1e3a8a"/>
+  <rect x="433" y="150" width="24" height="8" fill="#bfdbfe"/>
+  <rect x="433" y="158" width="24" height="18" fill="#3b82f6"/>
+  <rect x="433" y="176" width="24" height="14" fill="#1e3a8a"/>
+  <rect x="468" y="142" width="24" height="12" fill="#bfdbfe"/>
+  <rect x="468" y="154" width="24" height="16" fill="#3b82f6"/>
+  <rect x="468" y="170" width="24" height="20" fill="#1e3a8a"/>
+  <line x1="390" y1="190" x2="500" y2="190" stroke="#cbd5e1"/>
+  <text x="388" y="220" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Stacked bars</text>
+  <text x="388" y="242" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">Skip the pie once you have</text>
+  <text x="388" y="257" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">more than three slices.</text>
+
+  <!-- relationship -->
+  <rect x="548" y="100" width="150" height="200" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <text x="564" y="124" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">RELATIONSHIP</text>
+  <circle cx="575" cy="180" r="3" fill="#93c5fd"/>
+  <circle cx="590" cy="172" r="3" fill="#93c5fd"/>
+  <circle cx="600" cy="184" r="3" fill="#93c5fd"/>
+  <circle cx="612" cy="165" r="3" fill="#93c5fd"/>
+  <circle cx="582" cy="160" r="3" fill="#93c5fd"/>
+  <circle cx="624" cy="176" r="3" fill="#93c5fd"/>
+  <circle cx="648" cy="150" r="3" fill="#1d4ed8"/>
+  <circle cx="660" cy="144" r="3" fill="#1d4ed8"/>
+  <circle cx="654" cy="158" r="3" fill="#1d4ed8"/>
+  <ellipse cx="654" cy="150" rx="18" ry="14" fill="none" stroke="#1d4ed8" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <line x1="566" y1="190" x2="684" y2="190" stroke="#cbd5e1"/>
+  <text x="564" y="220" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Scatter plot</text>
+  <text x="564" y="242" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">Annotate the cluster you</text>
+  <text x="564" y="257" style="font:400 10.5px 'Inter',sans-serif; fill:#334155;">want them to see.</text>
+</svg>
