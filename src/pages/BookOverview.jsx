@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { FiArrowRight, FiClock, FiTag } from "react-icons/fi";
 import books from "../books";
 import { BookCover } from "./Books";
+import BookSearch from "../components/BookSearch";
 
 const BookOverview = () => {
   const { bookId } = useParams();
@@ -45,6 +46,10 @@ const BookOverview = () => {
       <p className="mt-10 text-base-content leading-relaxed">
         {book.description}
       </p>
+
+      <div className="mt-10">
+        <BookSearch bookId={book.id} />
+      </div>
 
       <h2 className="font-mulish font-bold text-2xl text-base-content mt-12 mb-4">
         Contents

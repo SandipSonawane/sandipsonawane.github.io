@@ -1,0 +1,112 @@
+---
+chapter: 3
+title: "The Roofline: One Diagram That Predicts Everything"
+description: "Arithmetic intensity, the ridge point, and why decode starves while prefill feasts — the mental model that diagnoses any kernel on any hardware before you run it."
+sections:
+  - "One number per workload"
+  - "One number per machine"
+  - "The roofline diagram"
+  - "Play with the roofline"
+  - "Batching: walking up the roof"
+  - "MFU and MBU: utilization, honestly measured"
+  - "What the roofline can't see"
+---
+
+import RooflineDemo from "./components/RooflineDemo";
+
+#### One number per workload
+
+Chapter 2 left us with two ledgers — FLOPs and bytes — and a suspicious 300× gap between decode's compute floor and its memory floor. This chapter turns that observation into an instrument. The instrument has been used by performance engineers since 2009, fits on one diagram, and once you've internalized it you will never again wonder *why* an inference system performs the way it does. You'll wonder how anyone reasons without it.
+
+Start by compressing any workload into a single number. Take its FLOP ledger, divide by its byte ledger:
+
+$$
+I \;=\; \frac{\text{FLOPs performed}}{\text{bytes moved to/from memory}}
+$$
+
+This is **arithmetic intensity**, measured in FLOPs per byte. It asks: *for every byte the workload drags across the memory bus, how much arithmetic does it do?* High intensity means the data gets heavily reused once loaded — lots of math per byte. Low intensity means data is hauled in, barely touched, and discarded.
+
+Compute it for our two phases (70B model, FP16 weights, ignoring the KV cache for a moment):
+
+- **Decode, batch 1:** $$2P$$ FLOPs over $$2P$$ bytes of weights. Intensity: $$I = 1$$. Each byte is loaded, used in one multiply-add, gone.
+- **Prefill, 2,048-token prompt:** $$2P \cdot 2048$$ FLOPs over the same $$2P$$ bytes — the weights load once and every weight serves all 2,048 tokens. Intensity: $$I = 2048$$.
+
+Same model. Same bytes. A **2,000× difference** in arithmetic intensity. There is the asymmetry of Chapter 1, finally reduced to a single number.
+
+#### One number per machine
+
+Now compress the *hardware* the same way. A GPU has a peak arithmetic rate and a peak memory bandwidth; their ratio is the machine's balance point:
+
+$$
+I_{\text{ridge}} \;=\; \frac{\text{peak FLOPs/s}}{\text{peak bytes/s}}
+$$
+
+This **ridge point** (also called the ops:byte ratio) is the intensity a workload must *exceed* to keep the arithmetic units fed. For an H100 SXM in BF16: $$989 \text{ TFLOPS} / 3.35 \text{ TB/s} \approx 295$$ FLOPs per byte. The numbers for its relatives:
+
+| GPU | Peak BF16 | Bandwidth | Ridge |
+|---|---|---|---|
+| A100 | 312 TFLOPS | 2.0 TB/s | ~156 |
+| H100 | 989 TFLOPS | 3.35 TB/s | ~295 |
+| B200 | 2,250 TFLOPS | 8.0 TB/s | ~281 |
+
+Two things to notice. First, ridge points sit in the hundreds — and have *risen* over the years, because each generation's compute grows faster than its bandwidth (the "memory wall"). Second, look back at decode's intensity: **1**. Decode at batch 1 isn't slightly below the ridge; it is two to three *orders of magnitude* below it. No driver update, no kernel wizardry, no future GPU will close that gap, because it's a property of the workload, not the implementation.
+
+#### The roofline diagram
+
+Put the two numbers together. Plot arithmetic intensity on the x-axis (log scale), attainable performance on the y-axis (log scale). The hardware imposes two ceilings: you can never exceed peak compute (a **flat roof**), and you can never exceed bandwidth × intensity (a **slanted roof** — move bytes at 3.35 TB/s and do $$I$$ FLOPs per byte, and your ceiling is $$3.35I$$ TFLOPS). Attainable performance is the lower of the two:
+
+$$
+\text{FLOPs/s}_{\text{attainable}} \;=\; \min\big(\, \text{peak compute},\;\; I \times \text{bandwidth} \,\big)
+$$
+
+The two roofs meet at the ridge point. Left of the ridge, you are **memory-bound**: performance is set entirely by the memory bus, and the cure is moving fewer bytes or moving them better — quantization, caching, batching, kernel fusion. Right of the ridge, you are **compute-bound**: the multipliers are saturated, and the only cures are fewer FLOPs or more chips. The diagnosis dictates the medicine — optimizing FLOPs in a memory-bound kernel does *nothing*, and vice versa. Engineers waste months learning that sentence the hard way.
+
+#### Play with the roofline
+
+<RooflineDemo />
+
+Run three experiments. **One:** set batch to 1 and read the attainable line — about 3 TFLOPS on an H100, or 0.3% of peak. That is Chapter 2's "300× gap" drawn as geometry: the vertical distance from the decode point up to the flat roof. **Two:** double the batch repeatedly and watch the operating point climb the slanted roof — total throughput doubling each time while per-user speed barely moves (more on this in a moment). **Three:** switch GPUs. The roof rises and the slope steepens, but the *shape* never changes — decode at small batch is memory-bound on every machine NVIDIA has ever shipped or announced.
+
+#### Batching: walking up the roof
+
+The roofline doesn't just diagnose; it points to the single most important optimization in serving. Decode's intensity is 1 because one token's worth of work shares each byte of weights. So *share the bytes more*: run $$B$$ users' decode steps in one batch. The weights stream from memory **once**, and every loaded weight now does $$B$$ multiply-adds — one per user:
+
+$$
+I_{\text{decode}}(B) \;\approx\; B \quad \text{(FP16 weights)}
+$$
+
+Arithmetic intensity *equals batch size*. This is the closest thing inference has to a free lunch: at batch 32, the same GPU, burning the same memory bandwidth, produces ~32× the tokens per second. Per-token cost drops ~32×. And each individual user barely notices — every step still takes roughly one weight-streaming time, so per-user latency is almost unchanged. Almost.
+
+The lunch stops being free at the ridge. Once $$B$$ approaches $$I_{\text{ridge}}$$ (~300 on H100), the operating point reaches the flat roof: the arithmetic units are now saturated, and further batching makes every user proportionally slower — you're no longer sharing idle resources, you're rationing busy ones. The roofline thus *derives* the shape of Chapter 1's goodput curve: throughput rises almost linearly, flattens near the ridge, and latency SLOs decide exactly where on that curve you operate. (In practice the turn comes earlier than $$B=295$$: each user brings a KV cache whose reads — and capacity! — grow with $$B$$, attention has its own lower intensity, and real kernels hit other limits. The roofline gives the ceiling and the shape; reality shaves 30–50% off.)
+
+It also explains the *economics* of the API market in one line. Providers selling $0.50-per-million-token inference are not running batch 1 — they are running fat batches that sit near the ridge, harvesting the ~100× cost reduction that batching offers over dedicated serving. The price of a token is, to first order, the price of GPU-seconds divided by where you sit on this diagram.
+
+#### MFU and MBU: utilization, honestly measured
+
+The roofline gives us the honest yardsticks promised in Chapter 1. **Model FLOPs utilization** compares achieved arithmetic against the flat roof:
+
+$$
+\text{MFU} \;=\; \frac{\text{tokens/s} \times \text{FLOPs per token}}{\text{peak FLOPs/s}}
+$$
+
+**Memory bandwidth utilization** compares achieved traffic against the slanted roof:
+
+$$
+\text{MBU} \;=\; \frac{\text{tokens/s} \times \text{bytes per token}}{\text{peak bytes/s}}
+$$
+
+The crucial habit: *judge each phase by its own roof.* A decode kernel at batch 8 showing 2% MFU is not broken — check its MBU, and you'll typically find 60–80%: the memory bus is nearly saturated, which is all that workload can ever achieve. Conversely, a prefill kernel showing 80% MBU but 25% MFU is leaving half its potential on the table — it lives right of the ridge, where MFU is the metric that matters. One number tells you *which* roof you're under ($$I$$ versus $$I_{\text{ridge}}$$); the matching utilization tells you how close to it you are. That pair of checks is 90% of performance debugging.
+
+#### What the roofline can't see
+
+A good instrument knows its limits; the roofline has three.
+
+**It sees one kernel at a time.** A model is hundreds of kernels launched in sequence, and between them live gaps: launch overhead, scheduling, CPU time, communication. A system can sit comfortably under both roofs and still be slow because it spends a third of each step *between* kernels. (Chapters 6 and 10: kernel fusion exists to delete these seams, and CUDA graphs to shrink the gaps.)
+
+**It assumes peak bandwidth is achievable.** That requires large, coalesced, contiguous reads. Scatter small reads around memory and you'll get a fraction of spec — which is why the *layout* of the KV cache matters enough to have its own famous data structure (PagedAttention, Chapter 5).
+
+**It has only two resources.** Multi-GPU inference adds a third: interconnect bandwidth, with its own roof an order of magnitude lower than HBM's. Chapter 9 will, in effect, draw a three-roof diagram.
+
+But within its domain — one kernel, one chip — it is astonishingly predictive, and from here on this book uses it as a reflex. New technique? First question, always: *which side of the ridge does it live on, and which roof does it push?* Quantization (Chapter 7): shrinks bytes → lifts the slanted roof's effective height for memory-bound decode. Speculative decoding (Chapter 8): more FLOPs per byte → slides decode rightward along the slope. FlashAttention (Chapter 6): same FLOPs, far fewer bytes → rescues attention from the memory roof. Disaggregation (Chapter 10): admits the two phases live on opposite sides of the ridge and gives each its own hardware.
+
+First, though, we should meet the machine whose roofs these are. Tensor cores, HBM stacks, a memory hierarchy with a 100× speed cliff in the middle of it — the hardware is not a passive backdrop, and its quirks are the next chapter.

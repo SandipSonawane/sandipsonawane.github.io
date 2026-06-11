@@ -1,0 +1,78 @@
+---
+chapter: 5
+title: "The Engine Room: Continuous Batching and PagedAttention"
+description: "The two ideas that created the modern inference engine — batching that never waits, virtual memory for the KV cache — plus prefix caching and chunked prefill."
+sections:
+  - "From diagram to engine"
+  - "Static batching and its embarrassing flaw"
+  - "Continuous batching: the assembly line"
+  - "The memory problem batching creates"
+  - "PagedAttention: virtual memory for the KV cache"
+  - "Prefix caching: never compute the same tokens twice"
+  - "Chunked prefill: keeping the stream smooth"
+  - "The scheduler: where it all comes together"
+---
+
+import ContinuousBatchingDemo from "./components/ContinuousBatchingDemo";
+import PagedKvDemo from "./components/PagedKvDemo";
+import PrefixCacheDemo from "./components/PrefixCacheDemo";
+
+#### From diagram to engine
+
+Chapter 3 proved that batching is the closest thing inference has to a free lunch: decode's arithmetic intensity *equals* its batch size, so packing $$B$$ users into one forward pass multiplies throughput by nearly $$B$$. This chapter is about actually collecting that lunch — which turns out to be a genuinely hard systems problem, hard enough that solving its two halves (a scheduling half and a memory half) is what created the modern "inference engine" as a category of software, with vLLM, SGLang, and TensorRT-LLM as its flagships.
+
+The difficulty comes from a property that almost no classical serving workload has: **requests are processed in installments.** A web request occupies a server once, briefly, and leaves. An LLM request occupies its batch slot for *hundreds of consecutive forward passes* — one per token — and nobody, including the model, knows in advance how many. Some responses stop after 10 tokens; their neighbors in the same batch run to 2,000. Schedule such a workload naively and the free lunch rots on the table.
+
+#### Static batching and its embarrassing flaw
+
+The naive design: collect $$B$$ requests, run them as one batch until all finish, repeat. This is **static batching**, and its flaw has a name from queueing theory — *head-of-line blocking* — but a picture says it better. Every request in the wave must wait for the *longest* request in the wave. The short ones finish early and their slots sit idle — paid-for GPU memory bandwidth streaming 140 GB of weights per step to serve fewer and fewer live requests. With realistic length variance, half your batch capacity evaporates. Worse, new arrivals can't enter until the whole wave drains, so a quick question queued behind someone's 2,000-token essay waits seconds before its prefill even begins.
+
+#### Continuous batching: the assembly line
+
+The fix sounds obvious once said aloud — and was published in 2022 (as Orca's *iteration-level scheduling*) before becoming every engine's core loop. Decode is already a loop over forward passes, so make scheduling decisions **between iterations, not between requests**: the moment any request emits its stop token, eject it *from the very next step* and admit a waiting request into its slot. The batch becomes a living thing whose membership changes step by step:
+
+<ContinuousBatchingDemo />
+
+Toggle a few traffic patterns and watch the gray gaps — that's the structural waste of waves, deleted by a scheduling change requiring zero new hardware. In practice continuous batching is worth 2–4× in sustained throughput, making it arguably the highest-leverage software idea in this book. (Real engines also fold each new arrival's *prefill* into the running loop — we'll return to exactly how at the end of the chapter, because the naive way of doing it creates this chapter's last problem.)
+
+#### The memory problem batching creates
+
+Now the bill arrives. Every live request brings a KV cache that grows by one entry per step (Chapter 2: ~320 KB per token for a 70B model), and continuous batching means *many* live requests with *unpredictable* lifetimes. How do you lay their caches out in memory?
+
+The pre-2023 answer: contiguously — each request gets one rectangular tensor sized for its **maximum possible length**, because tensors must be contiguous and you don't know where it'll stop. The result is internal fragmentation so severe it sounds made up: reserve 8k-token slabs for requests that average 1,200 tokens and ~80% of your "full" KV pool is *empty, reserved, unusable* memory. And since Chapter 4 taught us capacity *is* batch size, fragmentation isn't a memory bug — it's a throughput collapse: your 60-user GPU is serving 12.
+
+#### PagedAttention: virtual memory for the KV cache
+
+The 2023 insight behind vLLM — the one that gave the engine its fame — is that operating systems solved exactly this problem sixty years ago. Processes ask for unpredictable amounts of memory; the OS responds with **paging**: carve physical memory into fixed-size pages, grant them on demand, keep a per-process table mapping logical to physical pages. Nothing needs to be contiguous; nothing is reserved in advance.
+
+**PagedAttention** transplants this wholesale. The KV pool is carved into **blocks** of (typically) 16 tokens; a request's cache is a chain of blocks scattered anywhere in the pool, threaded together by a per-request **block table** that the attention kernel walks via one extra indirection. Allocation happens one block at a time, as generation actually proceeds. Waste collapses to *at most one partial block per request* — from ~80% to under 4%:
+
+<PagedKvDemo />
+
+Toggle between the two allocators with the same eight requests: contiguous reservation runs out of pool with requests to spare; paging fits everyone and the pale (wasted) area nearly vanishes. The recovered memory converts directly into batch slots, which is why PagedAttention's launch numbers — 2–4× throughput over the best prior server — came from a *memory management* idea that changes not one bit of the model's math.
+
+Paging brings OS-grade superpowers beyond waste removal. **Sharing:** two requests whose token sequences share a prefix can point their block tables at the *same physical blocks* (copy-on-write, exactly like `fork()`), which makes the next section nearly free to implement. **Preemption:** under memory pressure the scheduler can evict a request's blocks wholesale and either swap them to CPU or simply recompute them later (modern vLLM prefers recomputation — by the roofline, prefill FLOPs are cheaper than PCIe bytes). The price of all this is kernel complexity — attention must now gather K and V through the block table rather than marching down contiguous rows — which is one reason writing attention kernels became a profession (Chapter 6).
+
+#### Prefix caching: never compute the same tokens twice
+
+Sharing blocks between *concurrent* requests was step one. The grander realization: keep finished requests' blocks around, keyed by content, and share them with the *future*.
+
+Production traffic is staggeringly repetitive in exactly one way: prefixes. Every request to an assistant carries the same multi-thousand-token system prompt. Turn $$n$$ of a conversation re-sends turns $$1..n-1$$ verbatim. Agents re-send entire tool catalogs every step. And the KV cache for a token depends only on the tokens *before* it — so identical prefix, identical cache entries, deterministically. Computing them twice is pure waste.
+
+**Prefix caching** indexes KV blocks by a hash of the token-prefix they represent (vLLM hashes per-block; SGLang's RadixAttention organizes prefixes in a radix tree with LRU eviction — same idea, different dictionary). On arrival, a request's longest cached prefix is looked up and *skipped entirely* during prefill; only the novel suffix pays:
+
+<PrefixCacheDemo />
+
+Flip the cache on and watch TTFT for follow-up turns drop from over a second to tens of milliseconds — the response begins almost before the user's finger leaves the keyboard. At fleet scale the economics are large enough to be product-visible: this is precisely why every major API bills "cached input tokens" at 10× cheaper or better, and why prompt engineering guides all say *put the stable content first* — one early timestamp in a system prompt forfeits everything after it (caching matches *prefixes*, not subsets).
+
+#### Chunked prefill: keeping the stream smooth
+
+One problem remains, and it's the deferred one. Continuous batching mixes new arrivals' *prefills* into the decode loop — but a 4,000-token prefill is a third of a second of saturated compute (Chapter 2), and every decoding user's next token waits behind it. Each big arrival inserts a visible hiccup into every live stream: ITL spikes from 30 ms to 300. The two phases' roofline mismatch, colliding inside a single step.
+
+**Chunked prefill** is the truce: slice each prefill into chunks of a few hundred tokens and feed one chunk per iteration, *piggybacked* onto the regular decode batch. Each step now carries the decode tokens (memory-bound, paying the weight-streaming toll) plus one prefill chunk (compute-heavy, riding along nearly free — the weights were being streamed anyway). Decode ITL stays smooth; prefill threads through the gaps; the chunk size becomes the knob trading the new request's TTFT against everyone else's ITL. It ships enabled by default in vLLM's V1 engine, which says enough about whether the trade is worth it.
+
+#### The scheduler: where it all comes together
+
+Assemble the chapter and you get the modern engine's inner loop — the ~10-millisecond heartbeat running on every serving GPU on earth. Each iteration, the scheduler: checks for finished requests and frees their blocks (continuous batching); admits waiting requests *if* the block pool has room — a token-budget calculation, not a guess (PagedAttention); deducts whatever prefixes are already cached (prefix caching); packs admitted prefills as chunks alongside all live decodes (chunked prefill); and launches one fused forward pass over the lot.
+
+Every line of that loop exists to keep one number — the effective batch size, which Chapter 3 taught us *is* the arithmetic intensity — as high as the memory pool and the latency SLOs allow. The scheduler decides how many sequences share each step. What it cannot fix is the work *inside* the step: attention itself, reading ever-longer caches with ever-stranger layouts. Making that fast required rethinking the most famous computation in machine learning — and that story, from FlashAttention to DeepSeek's latent compression, is next.

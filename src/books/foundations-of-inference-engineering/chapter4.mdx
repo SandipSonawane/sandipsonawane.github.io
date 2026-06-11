@@ -1,0 +1,86 @@
+---
+chapter: 4
+title: "The Hardware: Tensor Cores, HBM, and the Memory Mountain"
+description: "What a GPU actually is, the memory hierarchy with a hundred-fold cliff in the middle, the Ampere-to-Blackwell arms race, and the capacity arithmetic of fitting a model."
+sections:
+  - "Meeting the machine"
+  - "Inside a GPU: an army of small computers"
+  - "Tensor cores: the matmul monopoly"
+  - "The memory mountain"
+  - "Generations: Ampere to Blackwell to Rubin"
+  - "Will it fit? The capacity question"
+  - "Beyond the datacenter GPU"
+---
+
+import MemoryHierarchyDemo from "./components/MemoryHierarchyDemo";
+import ModelFitDemo from "./components/ModelFitDemo";
+
+#### Meeting the machine
+
+The roofline model treated hardware as two numbers — peak FLOPs and peak bandwidth. This chapter opens the box those numbers come from. Not because inference engineers write GPU assembly daily (most never do), but because every technique in Chapters 5–10 is shaped by three physical facts about the machine: arithmetic is monopolized by special units that only do matrix math, memory is a steep mountain with a cliff in the middle, and chips talk to each other far more slowly than they talk to themselves. Learn these three facts and the rest of the book reads like consequences.
+
+#### Inside a GPU: an army of small computers
+
+A CPU is a few dozen brilliant cores, each engineered to make *one thread* fast — caches, branch prediction, speculative execution. A GPU inverts the bet: it is a vast number of simple cores engineered to make *a hundred thousand threads* fast collectively, no single one of them quickly.
+
+The unit of organization is the **streaming multiprocessor (SM)** — an H100 has 132 of them. Each SM holds arithmetic units, a slab of fast scratch memory, and the machinery to juggle thousands of threads at once. That juggling is the GPU's deepest trick: when a group of threads stalls waiting on a memory read (hundreds of cycles!), the SM doesn't idle — it instantly switches to another group that's ready to compute. CPUs *hide* latency with caches; GPUs *bury* it with sheer parallelism. The corollary that matters for us: a GPU only performs when you give it enough independent work to bury latency under. A batch-1 decode step simply doesn't have enough work — there it is again, the roofline's left side, now visible in silicon.
+
+Work reaches the GPU as **kernels** — functions launched from the CPU across thousands of threads. A forward pass is a parade of kernels: matmul, norm, attention, activation, repeated per layer. Each launch costs a few microseconds of overhead; a 70B model's decode step launches *thousands* of kernels in tens of milliseconds. The arithmetic between launches sometimes matters less than the launches themselves — file this away for Chapter 6 (kernel fusion) and the CUDA-graphs trick every engine uses to launch a whole step's parade at once.
+
+#### Tensor cores: the matmul monopoly
+
+Within each SM, arithmetic comes in two tiers. The general-purpose **CUDA cores** handle anything — additions, comparisons, exponentials. And then there are **tensor cores**: fixed-function units that do exactly one thing, multiply small matrices, at staggering rates. On an H100, the tensor cores deliver 989 TFLOPS in BF16; everything else combined manages about 67. That is a 15× monopoly: *a GPU is only fast when it's doing matrix multiplication*. The transformer's great fortune — and partly the reason for its dominance — is that it is matmul almost everywhere.
+
+Two properties of tensor cores echo through the rest of this book. First, **lower precision is faster, by design**: each halving of bit-width roughly doubles tensor-core throughput *and* halves memory traffic. H100 does 989 TFLOPS in BF16 but 1,979 in FP8; Blackwell's B200 reaches ~9 PFLOPS in FP4. The hardware is openly bribing you to quantize — Chapter 7 is about accepting the bribe safely. Second, tensor cores only pay off when fed *whole matrices*: they exist for GEMM (matrix × matrix), not GEMV (matrix × vector). A batch-1 decode step is GEMV — it physically cannot engage most of the silicon. Batching (Chapter 5) is what reshapes decode work back into GEMM.
+
+The non-matmul 7% deserves one sentence of respect: softmax's exponentials run on special function units that are *scarce*, and as matmul keeps accelerating, these "trivial" operations become bottlenecks — FlashAttention-4's headline 2026 optimization was, of all things, computing $$e^x$$ a faster way (Chapter 6).
+
+#### The memory mountain
+
+Now the most consequential picture in hardware. A GPU's memory is a hierarchy of levels, each roughly an order of magnitude *larger* and an order of magnitude *slower* than the one above:
+
+<MemoryHierarchyDemo />
+
+At the summit: **registers** and **shared memory (SRAM)** — tens of megabytes, terabytes-per-second-per-SM fast, but five orders of magnitude too small for a model. At the base: **HBM** — high-bandwidth memory, the "80 GB" on the spec sheet — where the weights and KV cache actually live. The cliff between them is the defining ratio: HBM is ~30× slower than on-chip SRAM. Every kernel's life is the same commute: haul data up from HBM, do as much work as possible at the summit, send results back down. *Arithmetic intensity is just the measure of how much work you do per round trip.*
+
+Below the GPU, the mountain keeps descending: NVLink to neighboring GPUs (900 GB/s — a quarter of HBM speed), and PCIe to the host CPU (64 GB/s — fifty times slower). Each level downward is another 4–50× penalty, which is why "just offload to CPU RAM" turns a 20-tokens-per-second model into a 0.4-tokens-per-second model, and why multi-GPU parallelism (Chapter 9) is an exercise in communication avoidance.
+
+One spec-sheet warning: HBM **capacity** and HBM **bandwidth** are different products. Capacity decides what *fits*; bandwidth decides how *fast* it runs once it fits. An H200 has the same compute as an H100 but 141 GB at 4.8 TB/s — and for decode-heavy inference, that bandwidth bump alone makes it ~40% faster. Inference buys GPUs by the terabyte-per-second.
+
+#### Generations: Ampere to Blackwell to Rubin
+
+The named generations are easier to track as a table of the numbers that matter for inference:
+
+| | A100 (Ampere, 2020) | H100 (Hopper, 2022) | B200 (Blackwell, 2024) |
+|---|---|---|---|
+| HBM capacity | 80 GB | 80 GB (H200: 141) | 192 GB |
+| HBM bandwidth | 2.0 TB/s | 3.35 TB/s (H200: 4.8) | 8.0 TB/s |
+| BF16 dense | 312 TF | 989 TF | 2,250 TF |
+| New format | BF16/TF32 | **FP8** | **FP4 (NVFP4)** |
+| NVLink | 600 GB/s | 900 GB/s | 1.8 TB/s |
+
+Read the table by columns and you see each generation's inference pitch. Hopper: FP8 — halve the bytes, double the math. Blackwell: FP4 in hardware plus 192 GB at 8 TB/s — and, just as important for serving, NVL72 racks that lash 72 GPUs into one 1.8-TB/s-linked domain, the substrate for the disaggregated, expert-parallel deployments of Chapters 9–10. The announced **Rubin** generation continues the same two arms races (faster low-precision math, more HBM) — the *ratios*, as Chapter 3 noted, barely move; the ridge stays put while everything scales.
+
+The pattern worth internalizing isn't any one number but the direction: **compute grows faster than bandwidth, and precision keeps dropping.** Each generation widens the gap that makes decode memory-bound, then sells you a narrower number format as the remedy.
+
+#### Will it fit? The capacity question
+
+Before any performance question comes a binary one: does the model fit? The budget has three lines — weights, KV cache, and a working margin:
+
+$$
+M \;=\; \underbrace{P \cdot b_w}_{\text{weights}} \;+\; \underbrace{(2\,L\,H_{kv}\,d_h\,b_{kv}) \cdot T \cdot B}_{\text{KV cache} \;=\; \text{per-token} \times \text{context} \times \text{users}} \;+\; \underbrace{\sim 8\%}_{\text{activations, buffers}}
+$$
+
+The first term is famous; the second is where deployments actually die. Weights are fixed, but the KV term scales with *both* context length *and* concurrency — the two things product teams most love to increase. And here's the vicious coupling: Chapter 3 showed throughput comes from batch size, but batch size costs KV memory. **Capacity is therefore a throughput problem.** A GPU that fits the weights with no room for KV cache serves one user; the same weights with 60 GB of KV headroom serve sixty. Run the trade-offs yourself:
+
+<ModelFitDemo />
+
+Try Llama-3-70B in FP16 on an H100: the weights alone (140 GB) don't fit — you need two GPUs before serving user one. In FP8 it fits with ~7 GB of headroom: technically "fits," but at 8k context that headroom holds about *three* users — a throughput disaster. The honest options: 4-bit weights, 4-bit KV, an H200/B200, or two GPUs and tensor parallelism (Chapter 9). Then select DeepSeek-V3 and note its KV-per-token: ~34 KB, versus 160 KB for a much smaller dense 70B — multi-head latent attention (Chapter 6) shrinking the per-token coefficient is precisely what lets a 671B model serve large batches economically.
+
+#### Beyond the datacenter GPU
+
+NVIDIA's near-monopoly in this book reflects deployment reality, not technical inevitability — the roofline doesn't care about the logo. Google's **TPUs** make the same bets more rigidly (systolic matmul arrays, HBM, a torus interconnect) and serve Gemini at planetary scale; AMD's **MI300X/MI355X** compete chiefly on memory (192–288 GB at 5–6 TB/s — capacity as a sales pitch, exactly as you'd now predict); and inference-specialist silicon (Groq's SRAM-only LPUs, Cerebras's wafer-scale chips) attacks the memory wall by simply refusing to use HBM at all — astonishing tokens-per-second, constrained capacity, the roofline rearranged rather than escaped.
+
+And the machine on your desk runs the same equations: a MacBook's unified memory feeds its GPU at ~100–800 GB/s, so a 4-bit 8B model (~4 GB of reads per token) streams at a perfectly usable 25–100 tokens/sec, batch 1, memory-bound — your laptop is a tiny, honest roofline. The difference between it and an H100 cluster is not the physics; it's everything this book covers from here on: the software that turns one expensive machine into ten thousand cheap conversations.
+
+That software starts with the two ideas that define the modern inference engine — continuous batching and PagedAttention. Next chapter, the engine room.

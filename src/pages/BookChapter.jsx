@@ -10,6 +10,7 @@ import {
 } from "react-icons/fi";
 import books from "../books";
 import mdxComponents from "../components/blogs_components/customContent/mdxComponents";
+import BookSearch from "../components/BookSearch";
 
 // Section headings rendered by MdxHeadings get ids of the form
 // `heading-<text>`, so sidebar entries can deep-link to them.
@@ -109,6 +110,9 @@ const BookChapter = () => {
               <FiBookOpen className="mt-1 shrink-0" />
               <span>{book.title}</span>
             </Link>
+            <div className="mt-3">
+              <BookSearch bookId={book.id} compact />
+            </div>
             <div className="hidden sm:flex flex-col gap-1 mt-4">
               {book.chapters.map((ch) => {
                 const active = ch.chapter === chapter.chapter;
