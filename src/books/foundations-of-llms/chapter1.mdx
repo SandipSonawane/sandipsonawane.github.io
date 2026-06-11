@@ -115,7 +115,7 @@ One more piece of vocabulary before the deep dive, because you will meet these t
 - **Encoder-only** (BERT and descendants): every token sees the *whole sentence*, both directions. Nothing is generated; instead the model produces rich representations used for understanding tasks — classification, search, retrieval. Trained with a different self-supervised game (masking words out, rather than predicting the next one).
 - **Encoder-decoder** (T5, and the original 2017 transformer): an encoder reads the full input, a decoder generates the output — the natural shape for translation and summarization.
 
-The decoder-only family won the spotlight because generation turned out to be the universal interface — any task can be phrased as "continue this text." But encoder models quietly power an enormous share of production NLP, including the retrieval systems that feed documents *into* LLMs. Chapters 9 and 10 give them their due; until then, everything we build is decoder-only.
+The decoder-only family won the spotlight because generation turned out to be the universal interface — any task can be phrased as "continue this text." But encoder models quietly power an enormous share of production NLP, including the retrieval systems that feed documents *into* LLMs. Chapters 10 and 11 give them their due; until then, everything we build is decoder-only.
 
 #### The map for the rest of the book
 
@@ -127,7 +127,7 @@ To compute $$\Pr(x_t \mid x_{<t})$$, every GPT-style model runs the same three-s
 | **Processing** | A stack of transformer blocks — attention plus feed-forward layers — lets every token's vector absorb context from the others | 5, 6 |
 | **Output** | The final vector is converted into a probability for every token in the vocabulary, and one is chosen | 7 |
 
-Chapter 8 closes the loop — how the whole machine is trained, from gradient descent and modern optimizers through fine-tuning and alignment. Chapters 9 and 10 widen the lens to the other two architecture families — BERT and the encoders behind search and retrieval, then encoder-decoders and the cross-attention bridge behind translation and Whisper — and Chapter 11 caps it all with an interactive forward pass through Qwen3. Along the way, each chapter also covers the *modern* refinements used by today's production models — rotary positions, grouped-query attention, sliding windows, mixture-of-experts — so that when you read a model card for Llama, Mistral, or DeepSeek, every line means something.
+Chapter 8 closes the loop — how the whole machine is trained, from gradient descent and modern optimizers through fine-tuning and alignment. Chapter 9 turns to fine-tuning — every way to make a trained model yours, from classification heads to LoRA and its modern descendants. Chapters 10 and 11 widen the lens to the other two architecture families — BERT and the encoders behind search and retrieval, then encoder-decoders and the cross-attention bridge behind translation and Whisper — and Chapter 12 caps it all with an interactive forward pass through Qwen3. Along the way, each chapter also covers the *modern* refinements used by today's production models — rotary positions, grouped-query attention, sliding windows, mixture-of-experts — so that when you read a model card for Llama, Mistral, or DeepSeek, every line means something.
 
 ##### Key Takeaways:
 
@@ -136,4 +136,4 @@ Chapter 8 closes the loop — how the whole machine is trained, from gradient de
 - **Self-supervision is the economic unlock:** text labels itself, so the training set is effectively all text ever written — no human labeling required.
 - **Training vs. inference:** training nudges parameters to make real text more probable; inference freezes them and runs the prediction loop on your prompt.
 - **Prediction forces understanding:** good next-word guessing requires absorbing grammar, facts, and structure — and some abilities only emerge at scale.
-- **Three wiring diagrams:** decoder-only (generate), encoder-only (understand), encoder-decoder (transform) — this book walks the decoder road first, then visits the encoders in Chapter 9.
+- **Three wiring diagrams:** decoder-only (generate), encoder-only (understand), encoder-decoder (transform) — this book walks the decoder road first, then visits the encoders in Chapters 10 and 11.

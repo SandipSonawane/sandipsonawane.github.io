@@ -79,7 +79,7 @@ This is the moment contextual embeddings (Chapter 3's promise) actually happen: 
 
 One adjustment for GPT-style models. The training game is predicting the *next* token — so when the model processes position $$t$$, it must not consult positions after $$t$$, or the game becomes an open-book exam where the book contains the answers. The fix is the **causal mask**: before softmax, every score from a position to its future is overwritten with $$-\infty$$, which softmax turns into exactly 0 weight. Each token attends only leftward, to its past.
 
-Explore the mask yourself — and while you're there, preview the sliding-window and bidirectional variants coming later in this chapter and in Chapter 9:
+Explore the mask yourself — and while you're there, preview the sliding-window and bidirectional variants coming later in this chapter and in Chapter 10:
 
 <MaskExplorerDemo initialMode="causal" />
 

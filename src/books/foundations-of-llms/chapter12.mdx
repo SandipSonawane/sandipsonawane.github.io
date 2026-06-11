@@ -1,0 +1,118 @@
+---
+chapter: 12
+title: "Capstone: One Forward Pass Through Qwen3"
+description: "Every chapter of this book, executed in order — follow real tensors from raw text to the next token through a production architecture, stage by interactive stage."
+sections:
+  - "The whole book, one forward pass"
+  - "Qwen3 at a glance"
+  - "The full pass at a glance"
+  - "Follow the tensors: ten stages, interactive"
+  - "Qwen3's signature touch: QK-Norm"
+  - "The MoE siblings"
+  - "Reading the config file like a native"
+---
+
+import QwenForwardPassDemo from "./components/QwenForwardPassDemo";
+import QwenFlowDiagram from "./components/QwenFlowDiagram";
+
+#### The whole book, one forward pass
+
+Eleven chapters built the machine piece by piece. This capstone runs it. We'll push one prompt — *"The capital of France is"* — through a real, current, open-weights architecture and watch every tensor on the way: tokens become embeddings, embeddings become queries, keys, and values, attention scores become softmax weights, weights blend values, and twenty-eight blocks later a probability lands on *Paris*. Nothing new is introduced here; instead, everything you already know finally happens *in order, with shapes attached*.
+
+Our specimen is **Qwen3-0.6B**, the smallest member of Alibaba's Qwen3 family (released April 2025). It's an ideal capstone model for three reasons. It's *modern* — it ships every contemporary choice this book covered: byte-level BPE, RoPE, grouped-query attention, RMSNorm, SwiGLU, tied embeddings. It's *honest* — at 0.6B parameters, its config file is small enough to read in one sitting, yet its architecture is identical in kind to its 235B big sibling. And it adds exactly one idea you haven't seen yet (QK-Norm), which — fittingly for a capstone — you already have all the tools to understand.
+
+#### Qwen3 at a glance
+
+Every line of this table is a chapter of this book:
+
+| Design choice | Qwen3-0.6B | Where you learned it |
+| ------------- | ---------- | -------------------- |
+| Tokenizer | byte-level BPE, vocab 151,936 | Chapter 2 |
+| Embeddings | $$d = 1024$$, tied with output head | Chapter 3 |
+| Positions | RoPE, $$\theta = 1{,}000{,}000$$ (32k context) | Chapter 4 |
+| Attention | GQA: 16 query heads, 8 KV heads, $$d_h = 128$$ | Chapter 5 |
+| Stabilizer | **QK-Norm** on queries and keys | new — below |
+| Norm / FFN | RMSNorm (pre-norm), SwiGLU at 3,072 wide | Chapter 6 |
+| Depth | 28 blocks | Chapter 6 |
+| Decoding | the full sampling stack | Chapter 7 |
+| Training | AdamW pipeline, SFT + RL post-training, hybrid thinking modes | Chapter 8 |
+
+One shape deserves a heads-up before you meet it in the demo: Qwen3 **decouples head size from model width**. Sixteen heads of 128 dims is $$16 \times 128 = 2048$$ — *larger* than $$d = 1024$$. The query projection genuinely maps 1024 → 2048, and the output projection $$W_O$$ maps it back. (In GPT-2 the heads exactly tiled the embedding; that was a convention, never a law.) Meanwhile the *KV* projections map to only $$8 \times 128 = 1024$$ — the GQA saving, visible right in the weight shapes.
+
+#### The full pass at a glance
+
+Before zooming in, see the whole machine at once. The map below — inspired by Georgia Tech's excellent [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) — lays the entire forward pass out left to right, and it makes visible the two pieces of plumbing that are easy to lose in stage-by-stage views:
+
+- **The residual stream** (Chapter 6) is drawn literally: a faint horizontal band per token, flowing from the embedding to the output. Attention and the MLP never interrupt it — they branch off, compute, and *add* their result back at the ⊕ nodes. Two ⊕ per block, twenty-eight blocks: that's the gradient highway, drawn to scale.
+- **The MLP is half the block.** The purple module after attention is the SwiGLU feed-forward network — each token expanding 1024 → 3,072 → 1024, alone (the hourglass glyphs). It sits *inside* every one of the 28 blocks, between the two residual additions.
+
+Click a token to follow its query, keys, values, and blended output; cycle through the head patterns (a content head, a previous-token head, an attention sink, a self head — the specialist types from Chapter 5); and reshape the final softmax with the temperature slider from Chapter 7:
+
+<QwenFlowDiagram />
+
+#### Follow the tensors: ten stages, interactive
+
+The map shows *where* everything happens; the stepper below shows *what the numbers do* at each station — including the RMSNorm, QK-Norm, and the live SwiGLU arithmetic inside the MLP stage. Click any stage chip to jump around, and in stages 3–9, click a token to change which one you're following — following *"␣is"* (the default) shows the prediction machinery at its most interesting, but watching *"The"* is instructive too: it can attend to nothing but itself.
+
+<QwenForwardPassDemo />
+
+Things worth noticing as you step through:
+
+- **Stage 2 → 3 is the whole "input stage" of this book** (Chapters 2–4) compressed into two clicks: lookup, then normalize. Everything after is the processing stage.
+- **The GQA shapes in stage 4** are the cache arithmetic of Chapter 5 made concrete: K and V are half the size Q would imply, so the KV cache is 2× leaner before any other trick.
+- **Stage 6's dashed cells** are a subtle point people miss: scores to future positions *are computed* (the matrix multiply doesn't know about causality) — the mask then erases them before softmax. You're seeing the $$-\infty$$ trick from Chapter 5 in action.
+- **Stage 7's weights are real softmax outputs** of the displayed scores — check that they sum to 1, and watch them renormalize as you switch query tokens and the mask grows or shrinks.
+- **Stage 9 is the half of the block people forget.** The residual addition and the SwiGLU chain — SiLU(gate) ⊙ up — are computed live on the displayed dims. Notice the block's output is the *stream plus edits*, never a replacement: that's Chapter 6's residual highway, in numbers.
+- **Stage 10 closes the loop with Chapter 1**: after all the machinery, the output is exactly what Chapter 1 promised — a probability distribution over the vocabulary, ready for the temperature-shaped sampling of Chapter 7.
+
+#### Qwen3's signature touch: QK-Norm
+
+The one component in the walkthrough this book hadn't covered is stage 5's **QK-Norm** — and you already own the two ideas it combines. Recall the saturation demo from Chapter 5: when attention scores grow too large, softmax collapses to winner-take-all and gradients die. The $$\sqrt{d_k}$$ division fights this *statistically*, assuming scores have typical magnitudes — but during training, nothing stops the query and key projections from learning weights that produce huge vectors anyway, and at scale they sometimes do (this is one known source of the loss spikes mentioned in Chapter 8).
+
+QK-Norm makes the guarantee *structural* instead of statistical: apply RMSNorm (Chapter 6's cheap normalizer) to each query and key head right after projection, before RoPE:
+
+$$
+\tilde{q} = \text{RMSNorm}(q), \qquad \tilde{k} = \text{RMSNorm}(k)
+$$
+
+Normalized vectors have bounded length, so $$\tilde{q} \cdot \tilde{k}$$ is bounded too — attention logits physically *cannot* explode, no matter what the projections learn. Qwen3 adopted it model-family-wide (dropping the QKV bias terms its predecessor used), and it's spreading: Gemma and several other recent families ship it too. It's a perfect capstone idea: take two tools you have (RMSNorm, the saturation problem), compose them, get a training-stability win. Most architecture progress looks exactly like this.
+
+#### The MoE siblings
+
+The walkthrough used the dense 0.6B model, but Qwen3 is also a mixture-of-experts family — and with Chapter 6 behind you, the model card reads effortlessly. **Qwen3-30B-A3B**: 48 blocks where each FFN is replaced by **128 experts with 8 routed per token** — 30B parameters held, ~3B active per token (that's the "A3B"). **Qwen3-235B-A22B**, the flagship, scales the same recipe to 94 blocks. Unlike DeepSeek's design, there's no always-on shared expert — Qwen3 relies on global-batch load balancing to keep its 128 specialists evenly fed. Everything else in the forward pass you just stepped through — GQA, QK-Norm, RoPE, RMSNorm — is unchanged; the MoE models differ from the 0.6B *only* at stage 9's MLP.
+
+#### Reading the config file like a native
+
+When you download any open model, its architecture arrives as a small JSON file. Here is the heart of Qwen3-0.6B's, line by line — the final exam of this book is noticing that you can now read every field:
+
+```json
+{
+  "architectures": ["Qwen3ForCausalLM"],
+  "vocab_size": 151936,
+  "hidden_size": 1024,
+  "num_hidden_layers": 28,
+  "num_attention_heads": 16,
+  "num_key_value_heads": 8,
+  "head_dim": 128,
+  "intermediate_size": 3072,
+  "hidden_act": "silu",
+  "rms_norm_eps": 1e-06,
+  "rope_theta": 1000000,
+  "max_position_embeddings": 32768,
+  "tie_word_embeddings": true
+}
+```
+
+`CausalLM` — the mask from Chapter 5 and stage 7. `vocab_size` — the BPE table from Chapter 2. `hidden_size` and `tie_word_embeddings` — Chapter 3's matrix, used at both ends. `rope_theta` — Chapter 4's slowest wave, tuned for long context. The head counts — Chapter 5's GQA. `intermediate_size` with `silu` — Chapter 6's SwiGLU. Nothing in the file is a mystery anymore — and the same is true for the config of essentially any model on any leaderboard today.
+
+That's the book. The machine that felt like magic in Chapter 1 is now twelve JSON fields and a loop you can step through by hand.
+
+##### Key Takeaways:
+
+- **Qwen3 is this book's parts list, assembled:** byte-level BPE (151,936), tied embeddings ($$d=1024$$), RoPE ($$\theta=10^6$$), GQA (16 Q / 8 KV × 128), RMSNorm + SwiGLU, 28 pre-norm blocks.
+- **Head size is a free parameter:** Qwen3's 16 × 128 = 2048-dim attention is wider than its 1024-dim residual stream — GPT-2's tidy tiling was a convention, not a constraint.
+- **The forward pass is ten readable stages:** tokenize → embed → norm → project (Q/K/V) → QK-Norm + RoPE → score → mask + softmax → blend + output → MLP + residual → repeat 28×, then logits and sampling.
+- **The residual stream is the spine:** attention and the MLP only ever *add* to each token's flowing vector at the ⊕ nodes — visible end to end in the flow map, and verifiable in stage 9's arithmetic.
+- **QK-Norm = RMSNorm meets the saturation problem:** normalizing q and k bounds the attention logits structurally, preventing the score blow-ups that cause training instability — Qwen3's one addition to your toolkit, and increasingly an industry default.
+- **The MoE siblings change one stage:** Qwen3-30B-A3B and 235B-A22B swap the FFN for 128 experts (8 routed, no shared expert) and leave the rest of the pass untouched.
+- **You can read config files now:** every field in a modern model's JSON maps to a chapter of this book — the magic is officially gone, the wonder hopefully not.

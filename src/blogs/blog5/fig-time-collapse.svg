@@ -1,0 +1,28 @@
+<svg viewBox="0 0 700 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The collapse plan: 30-minute, 10-minute, and 2-minute versions of the same deck">
+  <defs>
+    <marker id="tc-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="8" width="150" height="24" rx="12" fill="#f1f5f9" stroke="#e2e8f0"/>
+  <text x="95" y="24" text-anchor="middle" style="font:800 10px 'Inter',sans-serif; fill:#475569; letter-spacing:0.1em;">THE COLLAPSE PLAN</text>
+
+  <rect x="20" y="44" width="660" height="56" rx="3" fill="#e0f2fe"/>
+  <text x="36" y="66" style="font:700 11px 'Inter',sans-serif; fill:#1e3a8a; letter-spacing:0.1em;">30 MINUTES — THE FULL WALK-THROUGH</text>
+  <text x="36" y="86" style="font:400 12.5px 'Inter',sans-serif; fill:#0f172a;">SCQA open, pyramid body, evidence where it earns its place, discussion time protected.</text>
+
+  <rect x="20" y="118" width="330" height="56" rx="3" fill="#e0f2fe"/>
+  <text x="36" y="140" style="font:700 11px 'Inter',sans-serif; fill:#1e3a8a; letter-spacing:0.1em;">10 MINUTES — THE CUT</text>
+  <text x="36" y="158" style="font:400 11.5px 'Inter',sans-serif; fill:#0f172a;">Exec summary, your two strongest</text>
+  <text x="36" y="172" style="font:400 11.5px 'Inter',sans-serif; fill:#0f172a;">proof slides, and the ask.</text>
+
+  <rect x="20" y="192" width="150" height="56" rx="3" fill="#1e3a8a"/>
+  <text x="36" y="214" style="font:700 11px 'Inter',sans-serif; fill:#93c5fd; letter-spacing:0.1em;">2 MINUTES</text>
+  <text x="36" y="230" style="font:400 10.5px 'Inter',sans-serif; fill:#e0f2fe;">One sentence each:</text>
+  <text x="36" y="244" style="font:400 10.5px 'Inter',sans-serif; fill:#e0f2fe;">context, finding, ask.</text>
+
+  <text x="400" y="212" style="font:400 12px 'Inter',sans-serif; fill:#334155;">Build the two-minute version first —</text>
+  <text x="400" y="228" style="font:400 12px 'Inter',sans-serif; fill:#334155;">it's the spine the longer cuts hang on.</text>
+  <path d="M 392 220 C 320 240, 240 240, 178 226" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#tc-ah)"/>
+</svg>
