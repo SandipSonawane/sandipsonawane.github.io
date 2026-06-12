@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { FiArrowRight, FiClock, FiTag } from "react-icons/fi";
 import books from "../books";
-import { BookCover } from "./Books";
+import BookCover from "../components/books/BookCover";
 import BookSearch from "../components/BookSearch";
 
 const BookOverview = () => {

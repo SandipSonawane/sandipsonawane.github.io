@@ -2,27 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { FiBookOpen, FiTag } from "react-icons/fi";
 import books from "../books";
-
-// Stylized CSS book cover so books don't need cover-image assets.
-export const BookCover = ({ book, className = "" }) => (
-  <div
-    className={`relative rounded-r-lg rounded-l-sm bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-lg overflow-hidden ${className}`}
-  >
-    {/* spine */}
-    <div className="absolute left-0 top-0 bottom-0 w-2 bg-black/25" />
-    <div className="flex flex-col h-full p-5 pl-7">
-      <span className="text-[10px] font-bold uppercase tracking-widest opacity-70">
-        {book.tags}
-      </span>
-      <span className="mt-3 font-mulish font-extrabold text-xl leading-snug">
-        {book.title}
-      </span>
-      <span className="mt-auto pt-6 text-xs font-semibold opacity-80">
-        {book.author}
-      </span>
-    </div>
-  </div>
-);
+import BookCover from "../components/books/BookCover";
 
 const Books = () => {
   return (

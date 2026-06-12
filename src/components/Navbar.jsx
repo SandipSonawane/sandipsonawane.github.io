@@ -120,13 +120,6 @@ const Navbar = () => {
               Books
             </NavLink>
             <NavLink
-              to="/add-job"
-              className={linkClass}
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Contact
-            </NavLink>
-            <NavLink
               to="/about"
               className={linkClass}
               onClick={() => setMobileMenuOpen(false)}
