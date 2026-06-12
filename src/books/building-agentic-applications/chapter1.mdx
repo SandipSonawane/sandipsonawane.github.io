@@ -1,0 +1,102 @@
+---
+chapter: 1
+title: "From Chatbot to Agent"
+description: "What separates an agent from a chatbot: the loop, the tools, and the environment — plus the honest question of when you should build one at all."
+sections:
+  - "The day the chatbot got hands"
+  - "A working definition"
+  - "The loop, up close"
+  - "Try it: one trip around the loop"
+  - "Workflows, agents, and the dial in between"
+  - "When an agent is worth it"
+  - "Claude Code, our running example"
+  - "The road ahead"
+---
+
+import AgentLoopDemo from "./components/AgentLoopDemo";
+import AutonomySpectrumDemo from "./components/AutonomySpectrumDemo";
+
+#### The day the chatbot got hands
+
+For its first few years, the defining limitation of the large language model was that it could only *talk*. It could draft the email but not send it, spot the bug but not fix it, design the experiment but not run it. Every output passed through a human who did the actual doing.
+
+Then, somewhere between 2024 and 2025, the doing moved inside. Tools like Claude Code arrived in developers' terminals: you describe an outcome — *"the invoice total looks wrong, fix it"* — and the software reads your codebase, runs your tests, edits your files, reads the failures it caused, and tries again, looping until the tests pass. It doesn't ask you which file to open. It finds out. The same shift hit research, operations, and office work: programs that *pursue a goal* rather than *answer a prompt*.
+
+This book is about how those programs are built. The central surprise — worth stating on page one — is that the core is small. Strip away the product polish from a modern coding agent and you find a language model, a handful of tools, and a while loop. Everything else — and there is a lot of everything else — is engineering wrapped around that triangle to make it capable, affordable, and safe. The wrapping has a name you'll meet constantly in this book: the **harness**. Models improve every few months; harnesses are where application builders actually compete.
+
+#### A working definition
+
+"Agent" is used loosely enough to mean almost anything, so let's pin down the sense this book uses, borrowing the framing Anthropic settled on after watching hundreds of teams build them:
+
+> An **agent** is a system in which a language model dynamically directs its own process — deciding which actions to take, in what order, based on feedback from an environment — in pursuit of a goal, rather than following a path your code laid out in advance.
+
+Three parts of that definition carry all the weight:
+
+- **The model decides.** In a traditional program (and in most "AI workflows"), a human wrote every branch. In an agent, the *model* picks the next step at runtime by generating text that the surrounding system interprets as an action. The control flow lives in the weights.
+- **There is an environment.** An agent operates *on* something — a filesystem, a codebase, a browser, a customer database — through **tools**: functions the model can invoke. Tools are the agent's hands; without them, you have a chatbot with opinions.
+- **There is feedback.** Tools return results — file contents, test output, error messages — and those results flow back into the model's context, shaping the next decision. Feedback is what lets an agent notice its own mistakes and recover, which is the practical difference between automation that works in demos and automation that works.
+
+Notice what the definition does *not* require: no special architecture, no separate planning module, no symbolic reasoner bolted on. The model is the same next-token predictor covered in *Foundations of Large Language Models*; if it's a reasoning model of the kind built in *Building a Reasoning Model*, so much the better. An agent is a way of *using* a model, not a new kind of model.
+
+#### The loop, up close
+
+Every agent you'll meet in this book — Claude Code, research agents, the capstone agent you'll build in Chapter 12 — runs some version of the same cycle, which Anthropic's engineers describe as **gather context → take action → verify work → repeat**:
+
+1. **Gather context.** The model reads: the task, the standing instructions, and whatever the environment can tell it — search results, file contents, error logs. Good agents look before they leap, because everything they know arrives through this step.
+2. **Take action.** The model emits a **tool call** — a structured request like `edit_file(...)` or `run_tests()`. Crucially, the model executes nothing itself. The harness (your code) runs the tool and is free to refuse.
+3. **Verify work.** The tool's result returns to the model as new context. Tests pass or fail; the command prints output or an error. The model judges whether it's done, and if not, what to try next.
+4. **Repeat** — until the model stops calling tools, declares the task complete, or a limit (turns, tokens, time) is hit.
+
+The loop's power comes from an almost embarrassingly simple mechanism: **everything that happens gets appended to the conversation**. Each tool result becomes text the model can read on the next iteration. The transcript is the agent's working memory, its log, and its state, all in one. That single fact will drive most of the engineering in this book — it's why context management (Chapter 6) is a discipline, why tool outputs must be token-frugal (Chapter 4), and why long tasks need memory outside the transcript (Chapter 10).
+
+#### Try it: one trip around the loop
+
+The demo below replays a real-shaped bug fix, one loop step at a time. Watch two things: how each step is either *model text* or a *tool result*, and how every result becomes context that later steps visibly depend on.
+
+<AgentLoopDemo />
+
+#### Workflows, agents, and the dial in between
+
+The industry's most useful piece of taxonomy came from Anthropic's *Building Effective Agents* (December 2024), and it's a distinction we'll lean on throughout:
+
+- **Workflows** are systems where LLM calls are orchestrated along **predefined code paths**. You decide the steps; the model fills in the content. Chain a summarizer into a translator; route easy tickets to a small model and hard ones to a big one. Workflows are predictable, debuggable, and cheap — and they are the right answer more often than the hype suggests.
+- **Agents** are systems where the **model directs the process**. You define the goal, the tools, and the guardrails; the model finds the path — including paths you never anticipated.
+
+In practice this is a dial, not a switch. Slide along it below and watch the trade-offs move:
+
+<AutonomySpectrumDemo />
+
+The dial frames the central bargain of this book. Moving right buys *flexibility* — the ability to handle inputs nobody enumerated — and pays for it with *unpredictability, latency, and tokens*. Every chapter that follows is, in some way, about keeping the flexibility while clawing back the costs: harnesses make unpredictability safe (Chapter 5), context engineering makes long sessions coherent (Chapter 6), and evals make nondeterminism measurable (Chapter 11).
+
+#### When an agent is worth it
+
+The most experienced agent builders share a deflating piece of advice: **find the simplest thing that works, and prefer it**. A checklist worth applying before reaching for the right end of the dial:
+
+- **Is the task open-ended?** If you can enumerate the steps in advance, write a workflow. Agents shine when the path genuinely varies per input — debugging, research, migrations — and flounder as expensive replacements for `if` statements.
+- **Is the task valuable enough to fund the tokens?** An agent loop re-reads its growing transcript on every turn; a hard task can burn hundreds of times the tokens of a single call. A $$0.002$$ classification doesn't justify a $$2$$ agent run, five hundred times a day.
+- **Can you check the work?** Agents thrive where feedback is fast and trustworthy — failing tests, compiler errors, validators. Where verification is vague ("make the strategy deck more compelling"), errors compound silently and autonomy mostly buys you confident nonsense.
+- **What does a mistake cost?** A wrong edit behind `git` is free to undo; a wrong refund is not. The answer determines how much harness — permissions, sandboxes, human gates — the agent needs before it's allowed to act, which is exactly Chapter 5's subject.
+
+Coding hit the sweet spot of all four early — open-ended, valuable, verifiable via tests, undoable via version control — which is why coding agents arrived first and remain the reference design. But the pattern is general, and the rest of this book treats it generally.
+
+#### Claude Code, our running example
+
+Throughout the book we'll use Claude Code — Anthropic's terminal coding agent — as the recurring case study, for a practical reason: its architecture is publicly documented down to a granular level, and nearly every concept we cover corresponds to a concrete, inspectable feature in it. The agent loop is its REPL turn; tools are `Read`, `Edit`, `Bash`, `Grep`; the harness is its permission prompts, hooks, and sandbox; context engineering is its auto-compaction; standing instructions live in a `CLAUDE.md` file; packaged expertise arrives as skills; delegation happens through subagents. When we build our own agent in Chapter 12, it will be a pocket-sized homage to this design.
+
+One reframing to carry with you: Claude Code is best understood not as a product but as a **harness reference design** — the same loop-tools-harness machinery is available as the Claude Agent SDK precisely so that other applications can be built on it. Understand the design once and you can recognize it in every agent product you meet, and build your own.
+
+#### The road ahead
+
+The book climbs from mechanism to architecture to practice:
+
+- **Chapters 2–3** build the engine: how tool calling actually works at the API level, then the agent loop itself — written from scratch, in code you could ship.
+- **Chapter 4** covers designing tools agents can use well — the highest-leverage, least glamorous skill in the field.
+- **Chapter 5** is the harness: system prompts, permissions, hooks, and sandboxes — the difference between a demo and a product.
+- **Chapter 6** is context engineering: spending a finite attention budget across a long task without the agent losing the plot.
+- **Chapters 7–8** extend the agent: the Model Context Protocol for connecting to the world, and Agent Skills for packaging expertise.
+- **Chapter 9** scales out: subagents, orchestrator–worker patterns, and when multi-agent designs win (and backfire).
+- **Chapter 10** scales *long*: memory and harness designs that carry agents across hours, days, and hundreds of context windows.
+- **Chapter 11** makes it shippable: prompt injection, evals for nondeterministic systems, observability, and cost.
+- **Chapter 12** is the capstone: you assemble **Crab**, a small but real coding agent, in seven milestones that reuse every idea in the book.
+
+The promise, as always in this series: plain English, nothing beyond high-school algebra, and an interactive demo wherever poking at the idea beats reading about it.

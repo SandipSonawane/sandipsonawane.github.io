@@ -22,7 +22,7 @@ const Books = () => {
             to={`/books/${book.id}`}
             className="group flex gap-5 p-5 rounded-xl border border-base-300 bg-base-100 hover:shadow-lg transition-shadow duration-200"
           >
-            <BookCover book={book} className="w-36 h-52 shrink-0" />
+            <BookCover book={book} compact className="w-36 h-52 shrink-0" />
             <div className="flex flex-col min-w-0">
               <h2 className="font-mulish font-bold text-lg text-base-content group-hover:text-primary transition-colors">
                 {book.title}
@@ -33,7 +33,8 @@ const Books = () => {
               <div className="mt-auto pt-4 flex items-center gap-5 text-xs text-base-content/60">
                 <span className="flex items-center gap-1.5">
                   <FiBookOpen />
-                  {book.chapters.length} chapters
+                  {book.chapters.length} chapter
+                  {book.chapters.length === 1 ? "" : "s"}
                 </span>
                 <span className="hidden sm:flex items-center gap-1.5">
                   <FiTag />

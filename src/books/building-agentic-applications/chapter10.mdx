@@ -1,0 +1,81 @@
+---
+chapter: 10
+title: "Memory and Long-Running Agents"
+description: "Work that outlives every context window: the four memories an agent needs, the initializer–worker harness, verification as a ratchet, and agents that run on a schedule instead of a conversation."
+sections:
+  - "The goldfish problem"
+  - "Four kinds of memory"
+  - "Try it: what does session 12 know?"
+  - "The environment is the best memory"
+  - "A harness for the long haul"
+  - "Try it: eight sessions, one project"
+  - "The ratchet: verification makes time safe"
+  - "Agents without a user"
+---
+
+import AgentMemoryDemo from "./components/AgentMemoryDemo";
+import LongRunHarnessDemo from "./components/LongRunHarnessDemo";
+
+#### The goldfish problem
+
+Every technique so far stretches a single session: compaction buys turns, subagents buy windows. But ambition has outrun both. The tasks teams now hand agents — *build this app, migrate this codebase, maintain this pipeline* — span hours or days: dozens or hundreds of sessions, where **each new session begins with no memory of what came before**. Anthropic's harness engineers call this the core challenge of long-running agents, and no bigger window fixes it; whatever the size, the work eventually exceeds it.
+
+The fix is the oldest one in computing: if the process can't remember, **write state somewhere durable and design the process to rebuild from it**. A long-running agent is less like a long-thinking mind and more like a relay team — each runner sprints one leg, then hands over a baton that must contain *everything the next runner needs*. This chapter is about engineering the baton.
+
+#### Four kinds of memory
+
+Production agents converge on four complementary mechanisms, distinguishable by the question each answers at session boot:
+
+1. **The environment** — *what is true?* The codebase, the git history, the database, the passing-or-failing tests. Always present, always current, and uniquely trustworthy: it can't drift from reality because it *is* reality.
+2. **Standing instructions** (`CLAUDE.md`, Chapter 5) — *how do we work here?* Conventions, commands, prohibitions. Written mostly by humans, loaded every session.
+3. **Progress notes** (a `PROGRESS.md`, plan file, or task list) — *where does work stand?* What's done, what's in flight, what's blocked and why, what's next. Written *by the agent*, at session end, for its successor — Chapter 6's notes-to-self, graduated from surviving compaction to surviving termination.
+4. **A memory directory** — *what have we learned?* Durable facts that pay rent across sessions: "the staging DB resets on Mondays," "test_sync is flaky, ignore it," "the user prefers small PRs." Typically one small file per fact with a one-line index, so future sessions can skim cheaply and read deeply only when relevant — progressive disclosure yet again (Claude Code's auto-memory works exactly this way).
+
+The taxonomy earns its keep in debugging: when a long project goes sideways, ask *which question got a wrong answer*. Re-implementing existing code is a progress-notes failure; tripping over the Monday DB reset twice is a memory-directory failure; violating conventions is a standing-instructions failure.
+
+#### Try it: what does session 12 know?
+
+Toggle the mechanisms and watch what the twelfth session of a project knows at boot — and what it must expensively rediscover.
+
+<AgentMemoryDemo />
+
+#### The environment is the best memory
+
+Before adding clever memory infrastructure, squeeze the memory that's already there. The environment has properties no note can match — it's verifiable (run the tests), complete (every line is there), and never stale. The practices that exploit it:
+
+- **Commit constantly.** A git history of small, well-messaged commits is a machine-readable project diary: `git log` tells the next session what happened; `git diff HEAD~1` shows exactly where work stopped; a bad session gets *reverted* rather than debugged. Cheap mistakes, again (Chapter 5).
+- **Make state legible.** Failing tests that name the unfinished feature, TODO markers at the exact stopping point, a feature flag listing what's off — structure the *artifact* so it broadcasts its own status.
+- **Trust it over notes.** Notes record *intent*; the environment records *fact*. A session that boots should verify the progress file against reality (run the tests, check the log) before building on it — notes go stale; reality doesn't.
+
+The limit is equally important: the environment can't store *why*. Why refresh tokens live server-side, why the migration skips table X — decisions-with-reasons (Chapter 6's compaction lesson) are exactly what notes and memory exist to carry. Code is what; memory is why.
+
+#### A harness for the long haul
+
+Anthropic's published blueprint for multi-day autonomous work — the harness behind their experiments building full applications over hundreds of sessions — assembles those pieces into a two-role design:
+
+- An **initializer agent** runs once: scaffolds the environment, expands the goal into a structured feature list (`features.json` — dozens of features with pass/fail criteria, marked `failing` until proven otherwise), writes the `init.sh` a future session runs to get a working environment, and seeds `PROGRESS.md`.
+- A **worker agent** then runs over and over, each session a fresh window with the same contract: boot via `init.sh` → read progress and the feature list → **pick one feature** → implement it → run the tests → update `PROGRESS.md` → commit → exit. One feature per session, even if there's window to spare.
+
+The deliberate smallness is the design. A session that tries to do everything ends mid-thought with a sprawling diff and an unwritable summary; a session scoped to one feature ends at a *clean boundary* — tests green, work committed, baton written. (Anthropic's later three-role variant adds a planner and an evaluator around the worker; the principle is unchanged — explicit roles, durable artifacts between them.) Notice what the harness is really doing: converting one impossible long task into many possible short ones, with files as the interfaces between them. It's the orchestrator–worker pattern from Chapter 9 rotated from space into time — workers separated by hours instead of running in parallel, coordinating through the repository instead of through messages.
+
+#### Try it: eight sessions, one project
+
+The same model builds the same app eight sessions in a row — with the harness, and without it. Run both.
+
+<LongRunHarnessDemo />
+
+#### The ratchet: verification makes time safe
+
+A long-running agent's real enemy isn't forgetting — the baton handles that — it's **drift**: small unverified errors compounding across sessions until session 30 is building confidently on session 12's mistake. With a human reviewing every session, drift gets caught; the whole point of long-running autonomy is that no human is watching. After enough sessions, the probability that *everything* is still sound decays like $$p^n$$ — unless something resets it.
+
+That something is **verification as a ratchet**: a mechanical check that must pass before a session may hand off — the test suite, the linter, the build, end-to-end checks against the feature list's pass criteria. Tests-pass-before-commit means every baton handoff happens from a *known-good state*; a session that breaks something can't pass the baton until it's fixed, so errors die in the session that made them instead of compounding. The ratchet clicks forward and never slips back.
+
+This inverts a common instinct about test discipline being bureaucracy that slows agents down. For autonomous agents the opposite is true: **the strength of the ratchet sets the ceiling on safe autonomy.** A project with a fast, honest test suite can absorb hundreds of unsupervised sessions; a project where "looks done" is the only check can absorb about two. If you want more autonomy, the highest-leverage investment is usually not a better agent — it's a better test suite.
+
+#### Agents without a user
+
+Assemble the stack — memory, batons, ratchet — and something qualitative changes: the agent no longer needs a human *session* at all. Work arrives as a **trigger** instead of a conversation: a cron schedule (nightly dependency triage), an event (new issue filed → reproduce and propose a fix), a queue (Chapter 9's orchestrator, with hours between dispatches). Claude Code's scheduled tasks and the cloud "routines" pattern are this idea productized: define the job, the cadence, and the boundaries; the agent runs, leaves its results (a PR, a report, an updated dashboard), and exits.
+
+Autonomy at this level reprices every safety decision — there is no one to ask, so "ask" degenerates to "fail." The harness answers from Chapter 5 stop being conveniences and become the *enabling conditions*: sandboxing (the agent can't hurt what the fence excludes), least-privilege tools, hard budgets, and outputs that are *proposals* (a PR a human merges) rather than *actions* (a push to main) wherever stakes allow. The progression of trust mirrors how you'd treat a new hire: supervised sessions → unsupervised sessions with review → standing responsibilities with spot-checks. The difference is that with agents, each rung of trust is implemented in harness code rather than vibes.
+
+One rung remains before the capstone: agents this autonomous, this connected, and this long-lived are exposed to adversaries, to their own nondeterminism, and to real money. Making that survivable — injection defense, evaluation, observability, and cost — is Chapter 11.

@@ -289,7 +289,8 @@ const HomePage = () => {
                   <div className="mt-auto flex items-center justify-between pt-5 text-xs text-base-content/50">
                     <span className="inline-flex items-center gap-1.5">
                       <FiBookOpen />
-                      {book.chapters.length} chapters
+                      {book.chapters.length} chapter
+                      {book.chapters.length === 1 ? "" : "s"}
                     </span>
                     <span className="inline-flex -translate-x-1 items-center gap-1 font-semibold text-primary opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100">
                       Start reading
