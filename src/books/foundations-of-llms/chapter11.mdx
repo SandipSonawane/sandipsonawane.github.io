@@ -96,7 +96,7 @@ There's even a middle ground worth knowing by name: the **prefix-LM**, a decoder
 
 Step back, and the deepest lesson of this chapter isn't the third box in the taxonomy — it's that **"encode with full context, generate with cross-attention into it" is a pattern, not a model class**. Flamingo bolted cross-attention layers into a frozen decoder LLM so it could consult a vision encoder — encoder-decoder thinking, retrofitted. Today's multimodal models that "see" images by projecting vision-encoder outputs into the decoder's token stream are the same idea with a cheaper bridge. Whisper applies the pattern to sound; Donut to pixels; the diffusion models apply *half* of it to prompts. Even RAG (Chapter 8) is the pattern at system scale: an encoder reads and indexes the world; a decoder writes, consulting what was read.
 
-You now hold all three wiring diagrams and the bridge between them. One chapter remains: watching every part of this book run, in order, through a real model's forward pass.
+You now hold all three wiring diagrams and the bridge between them. Two chapters remain: first, opening the black box — making the model show which input tokens drove its predictions — and then watching every part of this book run, in order, through a real model's forward pass.
 
 ##### Key Takeaways:
 

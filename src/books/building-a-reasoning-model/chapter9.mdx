@@ -1,0 +1,69 @@
+---
+chapter: 9
+title: "Distillation: Teaching Small Models to Reason"
+description: "Reasoning as a transferable behavior: SFT on thinking traces, the STaR flywheel, R1-Distill, and s1's thousand-example surprise with budget forcing."
+sections:
+  - "The third lever"
+  - "What distillation means for reasoning"
+  - "The flywheel: models writing their own textbook"
+  - "Try it: run the STaR loop"
+  - "R1-Distill: the result that democratized reasoning"
+  - "s1: a thousand examples and a Wait token"
+  - "Try it: budget forcing"
+  - "What distillation can't do"
+---
+
+import StarLoopDemo from "./components/StarLoopDemo";
+import BudgetForcingDemo from "./components/BudgetForcingDemo";
+
+#### The third lever
+
+Chapter 8 closed on a quietly subversive note: if RLVR's gains are substantially about *amplifying behavior patterns* — decompose, verify, backtrack — then those patterns are, in some sense, ordinary sequence data. And LLMs have exactly one superpower: learning patterns from sequence data. So here is the third lever from Chapter 1, the cheap one: skip the RL entirely, collect transcripts *from a model that already thinks well*, and fine-tune a smaller model on them with plain supervised learning. No groups, no advantages, no KL terms — just next-token prediction on high-quality thinking.
+
+That this works at all is mildly surprising. That it works *spectacularly* — matching or beating RL-trained models many times the size, with a few thousand GPU-hours — reshaped the industry's economics within months of R1's release.
+
+#### What distillation means for reasoning
+
+Terminology check, because "distillation" carries old baggage. Classic knowledge distillation (Hinton, 2015) trains a student to match a teacher's *full output distribution* — its logits, soft probabilities over every token. What the reasoning literature calls distillation is simpler: **supervised fine-tuning on teacher-generated text**. The teacher solves problems with its long chain of thought visible; you keep the (problem, thinking, answer) transcripts; the student learns them like any other SFT corpus. Sequence-level, hard targets, no logit access needed — which is why open models could be distilled from any teacher with an API.
+
+The data pipeline is where all the craft lives, and it has one non-negotiable stage: **rejection sampling** — generate, then *keep only transcripts whose final answer the verifier accepts* (Chapter 6's machinery again, now as a data filter). Beyond correctness filtering, production pipelines filter for readability (R1's team dropped language-mixed and rambling chains) and diversity (dedupe near-identical solutions; cap per-problem counts).
+
+#### The flywheel: models writing their own textbook
+
+The idea predates R1 by years. **STaR** ("Self-Taught Reasoner", 2022) noticed that a model doesn't need a *better* teacher — it can be its own: sample several attempts per problem, keep the verified-correct chains, fine-tune on them, and repeat. Each round's slightly-better model writes slightly-better training data for the next. Two details made STaR sing. First, sampling $$K$$ attempts means the model harvests problems it solves only *occasionally* (coverage $$1-(1-p)^K$$, Chapter 4's pass@k put to work as a data engine). Second, for problems it never solves, **rationalization**: show the model the correct answer as a hint and let it backfill a derivation — extending coverage at the cost of sometimes teaching post-hoc justification rather than genuine solving (a faithfulness tension we'll meet again in Chapter 11).
+
+#### Try it: run the STaR loop
+
+Run a few rounds. Watch the gap between pass@1 and coverage — that gap is the flywheel's fuel, converted each round into training signal. Notice it converging: when the model solves everything it can cover, the loop stalls — self-training cannot escape its own coverage. Toggle rationalization to see the ceiling move.
+
+<StarLoopDemo />
+
+The same loop, run once with a *stronger external* teacher instead of the model itself, is exactly the modern distillation recipe — and the self-taught version, run *inside* the R1 pipeline (sampling 600k verified chains from an RL checkpoint), is how R1 generated its own SFT data. One mechanism, three deployments.
+
+#### R1-Distill: the result that democratized reasoning
+
+Alongside R1 itself, DeepSeek released something arguably more consequential: six small models (1.5B to 70B, on Qwen and Llama bases) fine-tuned on ~800k R1-generated samples. *No RL at all* — pure SFT on a strong teacher's traces. The results broke the field's intuitions: the 7B distill outscored much larger non-reasoning models on AIME and MATH-500; the 32B distill landed in the neighborhood of o1-mini. The report's pointed ablation: applying RLVR *directly* to the small base models did far worse than distilling from the big teacher. For a small model, imitating a great reasoner beats discovering reasoning alone — discovery seems to need scale that 7B models don't have, but the *pattern*, once discovered by someone, compresses into surprisingly few parameters.
+
+The street found its own uses immediately: within weeks, "generate traces from a frontier reasoning model, SFT a small open model" became the default playbook for labs, startups, and hobbyists — reasoning, as a capability, had been commoditized to the price of an API bill and a fine-tuning run. (Model licenses and terms of service became the actual constraint — a legal story, not a technical one.)
+
+#### s1: a thousand examples and a Wait token
+
+If 800k examples work, what's the floor? Stanford's **s1** (January 2025) made the most extreme bid: **1,000 examples**. Not random ones — 1,000 problems curated from 59k candidates for *difficulty* (frontier models fail them), *diversity* (50 domains), and *quality* (clean traces from Gemini's thinking mode). SFT on a 32B base took 26 minutes on 16 GPUs. The result approached o1-preview on competition math — and beat it after the paper's second trick.
+
+That trick, **budget forcing**, gives the model a thinking thermostat at inference time. To cap deliberation, force-insert the end-of-thinking delimiter. To *extend* it, do the opposite: when the model tries to close its thinking block, suppress the delimiter and append a single word — *"Wait"* — and the model, reading its own transcript, re-examines it. Often it catches its own error. Accuracy climbs as the budget rises: clean test-time scaling from a thousand-example SFT model and one decoding hack.
+
+#### Try it: budget forcing
+
+Drag the budget and watch both the curve and the transcript. At the low end, truncation forces an answer before the model has noticed the slanted triangle; past 2k tokens, the injected *Wait* triggers the vertex-order re-check that fixes the answer.
+
+<BudgetForcingDemo />
+
+#### What distillation can't do
+
+A fair ledger has a debit column:
+
+- **The student inherits, it doesn't transcend.** Distillation's ceiling is the teacher's distribution; STaR's is the model's own coverage. New capability enters the ecosystem through search and RL at scale (Chapters 5–8) — distillation only *spreads* it. R1's authors say this plainly: pushing past the current frontier still needed RL on a big base.
+- **Pattern without foundation cracks.** Distilled models inherit the *form* of reflection more reliably than its *substance* — off-distribution, they can perform the choreography of "Wait, let me verify" around defective arithmetic. Several groups stabilize this with a light RLVR pass *after* distillation, re-grounding the imitated behavior in actual reward.
+- **Style transfers alongside skill.** Mixed languages, verbosity, characteristic phrasings — the student absorbs the teacher's quirks wholesale. Data filtering is the only firewall.
+
+Still: three levers, and we've now pulled all three — inference-time compute (Chapters 3–5), RL (Chapters 7–8), and distillation. No production model uses just one. How they're sequenced into the pipelines behind R1, Qwen3, and today's hybrid thinkers is the next chapter's assembly job.

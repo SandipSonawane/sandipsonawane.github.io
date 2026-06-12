@@ -1,0 +1,137 @@
+---
+chapter: 13
+title: "Evaluation: How Do We Know It's Any Good?"
+description: "Loss and perplexity with their fine print, precision/recall and pass@k, the benchmark exam culture, LLM-as-judge, and arena Elo — the measurement layer of the field."
+sections:
+  - "The question behind every leaderboard"
+  - "Loss and perplexity: the model's native score"
+  - "Perplexity's fine print"
+  - "Right or wrong: classification metrics"
+  - "Scoring generated text: overlap metrics and their limits"
+  - "pass@k: grading code by running it"
+  - "Benchmarks: the exam culture"
+  - "Judges and arenas: evaluating what has no answer key"
+  - "Evaluating in production: build your own evals"
+---
+
+import PerplexityDemo from "./components/PerplexityDemo";
+import PrecisionRecallDemo from "./components/PrecisionRecallDemo";
+import PassAtKDemo from "./components/PassAtKDemo";
+import EloArenaDemo from "./components/EloArenaDemo";
+
+#### The question behind every leaderboard
+
+Every chapter so far ended with a claim: this trick *improves* the model, that method *matches* full fine-tuning. Time to confront the word doing all the work. *Improves at what? Measured how?* Evaluation is the field's measurement layer — and it deserves a chapter, because it's where the most consequential decisions get made (which model to ship, whether the fine-tune helped, what "state of the art" even means), and because it's far less settled than the architecture math. The numbers in a model card are answers to *very specific questions*, and reading them well means knowing exactly which question each metric asks.
+
+One law governs everything below, so it goes first. **Goodhart's law**: *when a measure becomes a target, it ceases to be a good measure.* Every metric in this chapter was informative when introduced and every one of them degraded as the field optimized against it. Evaluation isn't a solved checklist; it's an arms race between measurement and optimization — which is why the chapter ends in 2025-era exams designed to survive being aimed at.
+
+#### Loss and perplexity: the model's native score
+
+Start with the metric the model is literally built from. Chapter 8's cross-entropy loss — $$L = -\log \Pr_\theta(x^*_t \mid x_{<t})$$, averaged over a held-out corpus the model never trained on — *is* an evaluation: how surprised is the model by real text it hasn't seen? It's the metric of pretraining papers, the y-axis of every scaling-law plot, and the most sensitive instrument we have (a 1% loss improvement is real and reproducible in a way no benchmark score is).
+
+Its human-readable form is **perplexity**:
+
+$$
+\text{PPL} = e^{L}
+$$
+
+The exponential turns an information quantity back into a *count*: a perplexity of 29 means the model is, on average, exactly as uncertain as if it were choosing uniformly among 29 candidate next tokens. That "effective branching factor" reading makes model progress tangible — GPT-2 hedged among ~29 tokens on WikiText; a strong modern model hedges among ~5:
+
+<PerplexityDemo />
+
+#### Perplexity's fine print
+
+Perplexity is the cleanest metric in this chapter *and* the easiest to misuse. Three pieces of fine print, each of which has burned real papers:
+
+- **It's tokenizer-dependent — so it doesn't compare across models.** Perplexity is *per token*, and Chapter 2 taught you that tokens aren't a unit: Llama 3's 128k-vocab tokenizer packs more text into each token than GPT-2's 50k one, so their per-token perplexities describe different quantities. Comparing them is comparing meters to feet. The fix when comparing across tokenizers is to renormalize per *byte* of text — **bits-per-byte** — turning perplexity back into honest compression (Chapter 1's predict-equals-compress equivalence, now used as a ruler).
+- **It only works where you can read probabilities.** Closed APIs rarely expose log-probs, so perplexity quietly stopped being reportable for frontier models — one reason benchmark culture took over.
+- **It measures prediction, not usefulness.** Perplexity loves what's frequent: a model can polish boilerplate ever more confidently while staying mediocre at the rare, hard tokens you actually care about — and an *aligned* chat model often has mildly *worse* perplexity than its base (Chapter 8's alignment tax), while being vastly more useful. Low loss is necessary-ish; it is not the product.
+
+Hence the rest of this chapter: when the native score stops discriminating, you grade *outcomes* instead.
+
+#### Right or wrong: classification metrics
+
+For tasks with a correct label — the classification heads of Chapter 9, the encoder workloads of Chapter 10, or an LLM answering multiple-choice — the vocabulary is older than deep learning. **Accuracy** (fraction correct) works until classes are imbalanced: a sepsis screener that says "no sepsis" always is 99% accurate and 100% useless. The honest pair is **precision** (of my alarms, how many were real?) and **recall** (of the real cases, how many did I catch?), fused into **F1**, their harmonic mean:
+
+$$
+\text{F1} = \frac{2 \cdot P \cdot R}{P + R}
+$$
+
+What the formulas hide is that precision and recall aren't properties of the *model* — they're properties of the model *plus a threshold*, and the threshold is a policy decision:
+
+<PrecisionRecallDemo />
+
+One more property matters enormously in production and gets almost no leaderboard space: **calibration** — when the model says 80%, is it right 80% of the time? Chapter 9 argued calibrated scores are why heads beat prompting for decisions; a well-known wrinkle is that RLHF tends to *damage* calibration (base models' probabilities track reality better than their aligned descendants') — one more reason high-stakes pipelines keep a dedicated head where confidence has to mean something.
+
+#### Scoring generated text: overlap metrics and their limits
+
+Now the hard case: the output is a *paragraph*. The classic answer — born in machine translation, the encoder-decoder world of Chapter 11 — is n-gram overlap with human references. **BLEU** (2002) asks what fraction of the candidate's n-grams appear in the reference (precision-flavored, with a brevity penalty so you can't game it with three safe words); **ROUGE** (2004) flips it recall-ward for summarization — did you *cover* the reference's content? Plus the blunt instruments: **exact match** for short answers, normalized edit distance, and embedding-based scorers like **BERTScore** (cosine similarity between token embeddings — Chapter 3's geometry, hired as a grader, catching paraphrases BLEU misses).
+
+For translation and summarization these still earn their keep. For open-ended generation they quietly collapse, for a structural reason worth stating: *good answers are too diverse*. "The meeting moved to Thursday" and "Thursday works better for everyone, so we rescheduled" share almost no n-grams and the same meaning; a chatbot's reply has no reference to overlap *with* at all. When the space of right answers is large, overlap-with-one-reference measures *similarity to a sample*, not quality. The field needed graders that understand meaning — which is where judges (below) come in.
+
+#### pass@k: grading code by running it
+
+One domain escaped the reference problem entirely: code has an executable ground truth. **HumanEval** (2021) set the pattern — generate a function from a docstring, *run the unit tests*, count solved problems. No references, no overlap, no judge: the compiler doesn't grade on a curve. Because sampling (Chapter 7) makes every attempt different, the standard metric is **pass@k** — the probability that at least one of $$k$$ sampled solutions passes:
+
+$$
+\text{pass@}k = 1 - (1 - p)^k
+$$
+
+<PassAtKDemo />
+
+The exponential in that formula is why "k" is never fine print: a 10%-per-attempt model crosses 99% within fifty samples. (Papers compute it with an unbiased combinatorial estimator over $$n > k$$ samples rather than the naive formula, but the shape — and the lesson — is this one.) Execution-graded evaluation has since become the backbone of agentic coding benchmarks like **SWE-bench**, where the "test" is a real GitHub issue and the unit tests of the actual repository.
+
+#### Benchmarks: the exam culture
+
+For everything between perplexity and running code sits the **benchmark**: a fixed dataset of questions with an automatic grading rule, the standardized exams of the field. The canon you'll see in every model card lineage: **MMLU** (57 subjects of multiple-choice knowledge — *the* headline metric of the GPT-4 era), **GSM8K** (grade-school math word problems, the original chain-of-thought showcase), **HellaSwag** and **ARC** (commonsense), **HumanEval/MBPP** (code), **GPQA** (PhD-level science, written to be "Google-proof").
+
+Then Goodhart arrived on schedule, in two forms. **Saturation**: frontier models cluster in the low-90s on MMLU and near-perfect on GSM8K and HumanEval — when everyone scores 92, the exam ranks nobody. **Contamination**: benchmarks live on the public web, and Chapter 8's pretraining crawl eats the web — so a score may measure *memory*, not ability. (The field's countermeasures are themselves instructive: held-out canary strings, n-gram overlap audits, and **LiveBench**-style benchmarks that refresh questions monthly so there's nothing old enough to leak.)
+
+The response, visible on any 2026 model card, is a harder generation of exams: **MMLU-Pro** (ten choices, reasoning-required), **AIME**-level competition math and **FrontierMath** (research-grade problems), **GPQA-Diamond**, **SWE-bench Verified** (real software issues, human-validated), **ARC-AGI-2** (abstraction puzzles built to resist the methods that cracked its predecessor), and **Humanity's Last Exam** — ~2,500 expert-written questions across dozens of fields, explicitly designed as the *last* closed-ended academic benchmark, where frontier models still score well under half. The treadmill is the point: each generation of exams buys a few years of discriminating power and then joins the saturated pile — Goodhart's law, operating exactly as advertised.
+
+#### Judges and arenas: evaluating what has no answer key
+
+Which leaves the question users actually care about: *is this model nicer to talk to, more helpful, more right* — in open conversation, where there is no answer key? Two machineries dominate.
+
+**LLM-as-judge.** Use a strong model to grade outputs — score this answer 1–10, or pick the better of two (**MT-Bench**, **AlpacaEval**, and most production eval pipelines). It scales like software and correlates surprisingly well with human raters — *if* you manage its now well-documented biases: **position bias** (the first-shown answer wins too often — randomize order), **length bias** (longer reads as better — AlpacaEval had to ship a length-corrected version), **self-preference** (models favor their own family's prose), and style-over-substance drift. The 2025-era literature is full of audits and debiasing recipes; treat a judge like any other measurement instrument — calibrate it against a sample of human judgments before trusting it.
+
+**Arenas.** Crowdsource the comparison: show real users two anonymous models side by side, let them vote, and aggregate thousands of votes into a ranking with the **Elo** system from chess — each battle updates both players based on how surprising the outcome was:
+
+$$
+R_A \leftarrow R_A + K\,\big(S_A - \tfrac{1}{1 + 10^{(R_B - R_A)/400}}\big)
+$$
+
+**LMArena** (née Chatbot Arena) made this the field's de-facto vibes metric, prominent on every frontier model card. Run your own:
+
+<EloArenaDemo />
+
+Arenas inherit crowd biases (voters reward confidence, formatting, and flattery — a mechanism by which leaderboard pressure can *push* models toward sycophancy), but they measure the one thing nothing else does: unscripted human preference at scale.
+
+#### Evaluating in production: build your own evals
+
+The chapter's last lesson is the one practitioners learn fastest: **public benchmarks don't measure your application.** MMLU says nothing about whether the model handles *your* claim-denial letters, *your* clinical abbreviations, *your* tone guidelines. The craft that actually ships:
+
+- **Build a golden set** — even 50–200 real examples from your domain, with what "good" looks like, beats any leaderboard for choosing between models. Version it, grow it from production failures, and never train on it.
+- **Grade with the cheapest faithful grader**: exact/structured checks where outputs are parseable (Chapter 7's constrained generation makes this easy), a calibrated LLM judge with written rubrics where they aren't, and periodic human audits to keep the judge honest.
+- **Wire evals into the loop** — every prompt change, fine-tune (Chapter 9's forgetting warning!), and model upgrade runs the suite; A/B tests on real traffic settle what offline evals can't.
+- **Measure the failure modes that matter**, not just averages: hallucination rate on answerable-from-context questions, refusal correctness, calibration on decisions — the tails are where production risk lives.
+
+And with measurement in hand, the book has earned its ending. Everything is built, tuned, explained, and now graded — one chapter remains: the grand tour through a real model, stage by stage.
+
+##### Further reading:
+
+- [Humanity's Last Exam](https://arxiv.org/abs/2501.14249) — the frontier exam, and a good read on *designing* benchmarks to resist saturation.
+- [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685) — the paper that formalized both judge evaluation and the arena.
+- [Evaluating Large Language Models Trained on Code](https://arxiv.org/abs/2107.03374) — HumanEval and the unbiased pass@k estimator.
+- [SWE-bench](https://arxiv.org/abs/2310.06770) — execution-graded evaluation on real software issues.
+
+##### Key Takeaways:
+
+- **Every metric answers a specific question** — and Goodhart's law guarantees each one decays once it becomes a target; evaluation is an arms race, not a checklist.
+- **Loss is the native score, perplexity its human-readable form** ($$e^L$$ = effective branching factor) — sensitive and clean, but per-token (never compare across tokenizers without bits-per-byte), API-unfriendly, and a measure of prediction rather than usefulness.
+- **Classification metrics are model + threshold:** precision/recall trade off along a policy choice, F1 compromises, and calibration — whether 80% means 80% — is the underrated production metric that RLHF tends to erode.
+- **Overlap metrics (BLEU/ROUGE) grade similarity to a reference** — fine for translation, structurally wrong for open generation, where good answers are too diverse to overlap.
+- **pass@k grades code by execution:** $$1-(1-p)^k$$ — the k is never fine print, and the run-it-and-see paradigm now powers agentic benchmarks like SWE-bench.
+- **The benchmark treadmill is real:** MMLU/GSM8K/HumanEval are saturated and contamination-prone; the 2025–26 generation (MMLU-Pro, GPQA-Diamond, SWE-bench Verified, ARC-AGI-2, Humanity's Last Exam, LiveBench) was built specifically to survive being targeted.
+- **Judges and arenas measure the unmeasurable** — at the price of position/length/self-preference bias (judges) and crowd taste (Elo arenas); calibrate both against humans.
+- **Your application needs your evals:** a versioned golden set, faithful graders, eval-gated changes, and failure-mode metrics beat any public leaderboard.

@@ -1,0 +1,84 @@
+---
+chapter: 6
+title: "Evaluating Reasoning Models"
+description: "Building the measuring stick: answer extraction and symbolic verification, the benchmark landscape, pass@k done honestly, and the statistics of small test sets."
+sections:
+  - "Measure first, train later"
+  - "Four ways to grade a model"
+  - "Building a math verifier"
+  - "Try it: the verifier pipeline"
+  - "The benchmark landscape"
+  - "Try it: the statistics of small benchmarks"
+  - "Contamination, judges, and other fine print"
+  - "The verifier becomes the teacher"
+---
+
+import VerifierPipelineDemo from "./components/VerifierPipelineDemo";
+import BenchmarkVarianceDemo from "./components/BenchmarkVarianceDemo";
+
+#### Measure first, train later
+
+It might seem odd to put evaluation in the middle of a book about *building* reasoning models, before any training has happened. The order is deliberate, and it mirrors how real labs work: until you can measure reasoning reliably, every technique is indistinguishable from wishful thinking. Reasoning models make evaluation unusually treacherous, too — their outputs are long, their answers are buried in pages of deliberation, their benchmark scores are quoted in marketing materials, and (as Chapter 8 will make vivid) *the evaluator itself becomes the training signal*. A bug in your grader doesn't just mislead your dashboard; under RL it actively teaches your model the wrong thing.
+
+#### Four ways to grade a model
+
+Almost every published evaluation falls into one of four buckets, split along one axis: does grading rely on *ground truth* (benchmark-based) or on *opinion* (judgment-based)?
+
+| Method | Type | How it grades | Weakness |
+| ------ | ---- | ------------- | -------- |
+| **Multiple choice** | benchmark | compare chosen letter to key | tests recognition, not generation; guessing floor |
+| **Verifiers** | benchmark | check free-form answer with a checker | only works in checkable domains |
+| **Leaderboards** | judgment | humans pick the better of two responses (Elo-style) | popularity ≠ correctness; verbosity bias |
+| **LLM-as-judge** | judgment | a strong model grades the response | judge biases: position, length, self-preference |
+
+Multiple choice (MMLU and kin) dominated the previous era because it's trivially gradable, but it's a poor instrument for reasoning — a model can pick "C" for the wrong reason, and the format caps how much deliberation can possibly help. Judgment methods (covered properly in the evaluation chapter of *Foundations of Large Language Models*) excel for open-ended quality, exactly where reasoning models aren't special. The reasoning workhorse is the **verifier**: let the model produce its full chain of thought and free-form answer, then check that answer mechanically. It rewards exactly what reasoning training tries to improve — *getting the right answer to a hard problem* — and it's the method we'll build.
+
+#### Building a math verifier
+
+A verifier sounds grand; it's mostly careful string handling followed by a little computer algebra. The pipeline that grades a model on MATH-500 (following the reference implementation in Raschka's *Build a Reasoning Model*) has four stages:
+
+1. **Extract.** Find the model's final answer in the transcript. Convention: instruct the model to put it in LaTeX `\boxed{…}`; then scan for the *last* `\boxed` and walk the braces to pull out its contents (a regex fails on nested braces like `\boxed{\frac{14}{3}}`). Models mostly comply with the format because benchmark solutions in their training data use it.
+2. **Normalize.** Strip the LaTeX and notation noise: `\dfrac{14}{3}` → `14/3`, drop `x =` prefixes, units, thousands separators, surrounding text. Every rule in a production normalizer was added because some real model output broke the previous version.
+3. **Parse.** Feed both the candidate and the ground truth to a symbolic math engine (SymPy in practice). Now `28/6` and `14/3` become the *same object* — we compare mathematics, not strings.
+4. **Compare and grade.** Check symbolic equality (parsed difference simplifies to zero), fall back to string equality when parsing fails, score 1 or 0, average over the dataset.
+
+#### Try it: the verifier pipeline
+
+Walk the four stages on four real-world-flavored outputs below. The two cases to internalize: the unreduced fraction (why symbolic beats string comparison) and the missing box (why mathematically-close-but-unparseable still grades wrong — format compliance is part of what these benchmarks measure).
+
+<VerifierPipelineDemo />
+
+#### The benchmark landscape
+
+What do labs actually run? A reasonable 2026 starter map, by what each set stresses:
+
+- **GSM8K** — grade-school word problems. Saturated by frontier models (≥95%); still useful for small models and ablations.
+- **MATH-500** — a 500-problem slice of competition math; the standard "is the recipe working" set for open reasoning work, and this book's reference benchmark.
+- **AIME 2024/2025** — 30 olympiad-qualifier problems per year, integer answers (easy to verify!), hard enough that reasoning models are separated from non-reasoning ones by 50+ points. The de facto headline number — o1's "74.4" and R1's "79.8" are AIME 2024.
+- **GPQA Diamond** — 198 PhD-level science questions, "Google-proof" by construction.
+- **HumanEval → LiveCodeBench / SWE-bench** — code, graded by running tests: the other great verifiable domain, with LiveCodeBench refreshing problems over time specifically to dodge contamination.
+- **ARC-AGI, FrontierMath, HLE** — deliberately unsaturated frontier sets, designed to still have headroom when everything above is solved.
+
+Read any reported number with three questions: *what k* (pass@1 from one sample, or averaged over 64?), *what decoding* (greedy? temperature? thinking budget?), and *what prompt* (zero-shot? few-shot? tools?). Identical models commonly move several points across reasonable choices of these — which is why a model card's eval table footnotes matter more than its headline.
+
+#### Try it: the statistics of small benchmarks
+
+The dirtiest secret of reasoning evals is sample size. AIME has *thirty questions*: one lucky problem is 3.3 points. The demo below treats a benchmark run as what it is — a binomial sample — and shows the 95% confidence interval and, more bracingly, the probability that a single run *reverses the ranking* of two models whose true gap you control.
+
+<BenchmarkVarianceDemo />
+
+The professional habits this should install: average over many runs on small sets (R1's report averages AIME over 64 samples per question), report the variance, and treat any single-run gap smaller than the interval as noise — especially your own "improvements."
+
+#### Contamination, judges, and other fine print
+
+**Contamination.** Benchmarks live on the internet; models train on the internet. A model that has memorized MATH-500's solutions isn't reasoning, it's recalling — one reason new AIME problems each year and "live" benchmarks are precious, and why a model acing 2024 problems but stumbling on 2025's tells you something important.
+
+**Verifier gaps.** Your grader is part of the experiment. Too-strict normalization deflates scores (correct answers in unexpected formats); too-lenient parsing inflates them. Published verifiers differ enough to move scores by a point or two — when comparing to a paper, run *their* grader.
+
+**Judges for the unverifiable.** The moment you leave math and code, you're back to LLM-as-judge or human preference, with their known biases (length, position, self-preference). The pragmatic split used across the industry: verifiable domains get verifiers; everything else gets judged — and Chapter 10 shows modern pipelines using *both as reward sources in the same training run*.
+
+#### The verifier becomes the teacher
+
+Here is the pivot on which the whole book turns. Everything in this chapter was framed as *measurement*: extract, normalize, parse, compare, score 0 or 1. But look at what that pipeline really is — an automatic function that takes a *(problem, model response)* pair and emits a number. That is precisely what reinforcement learning calls a **reward function**, and it needs no human in the loop: it can grade millions of attempts per day at the cost of CPU time.
+
+The idea of **reinforcement learning with verifiable rewards** (RLVR) is nothing more than connecting this chapter's grader to a training loop: let the model attempt problems, grade the attempts, and nudge the weights toward what scored 1. The grader we built to *watch* the model is about to start *teaching* it. How that nudging works — policy gradients, baselines, PPO, and then GRPO — is the business of the next two chapters.

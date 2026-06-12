@@ -1,0 +1,90 @@
+---
+chapter: 2
+title: "The Engine: How a Base LLM Generates Text"
+description: "The autoregressive loop, the sampling knobs that control it, and the KV-cache economics that make long thinking expensive — the machinery every reasoning method is built on."
+sections:
+  - "Start from a model that already speaks"
+  - "One token at a time"
+  - "Try it: the loop with the meter running"
+  - "From logits to choices: the sampling knobs"
+  - "Greedy or sampled? What reasoning needs"
+  - "Special tokens: where thinking lives"
+  - "What the base model can't do yet"
+---
+
+import GenerationLoopDemo from "./components/GenerationLoopDemo";
+import SamplingControlsDemo from "./components/SamplingControlsDemo";
+
+#### Start from a model that already speaks
+
+Nobody builds a reasoning model from random weights. The starting point is always a **conventional, already-trained LLM** — pre-trained on terabytes of text, usually instruction-tuned — that can follow basic instructions and produce coherent prose. Raschka's *Build a Reasoning Model* codebase starts from Qwen3-0.6B, a model small enough to run on a laptop; frontier labs start from their flagship base models. Either way, the reasoning techniques in Chapters 3–9 are a layer *on top*.
+
+That makes this chapter the load-bearing one. Every method later in the book — voting, search, RL, distillation — is built out of one primitive: *run the model forward, get a distribution over the next token, choose one*. If you understand that primitive precisely, including what it costs, nothing later will be mysterious.
+
+#### One token at a time
+
+Generation is a loop. The prompt is tokenized into IDs; the model runs one forward pass and outputs, for the last position, a vector of **logits** — one raw score per vocabulary entry (151,936 of them for Qwen3). One token is chosen from those scores, appended to the context, and the loop runs again. The model never plans the whole sentence; it only ever scores *the very next token*:
+
+$$
+x_{t} \sim \Pr(\cdot \mid x_1, \ldots, x_{t-1}), \qquad t = 1, 2, 3, \ldots
+$$
+
+The loop stops when the model emits a special end-of-sequence token or hits a token budget. Three consequences matter enormously for reasoning:
+
+1. **A chain of thought is just this loop running longer.** "Thinking" tokens and "answer" tokens are produced by identical machinery; the only difference is whether the UI shows them.
+2. **Each token costs a full forward pass.** A 5,000-token deliberation costs ~50× a 100-token reply. Reasoning's costs scale *linearly in visible length* — this is the price tag on every technique in this book.
+3. **Each chosen token conditions everything after it.** Once "Step 2: 3:40 pm" is in the context, later tokens can *read* it. The token stream is the model's only working memory — append-only, fully visible.
+
+#### Try it: the loop with the meter running
+
+Click through the loop below. At each step the model proposes candidates; greedy decoding takes the top one, sampling draws by weight. Watch the cost meters: the attention computation each new token needs, with and without the **KV cache** (the standard optimization that stores each token's attention keys and values so they aren't recomputed every step).
+
+<GenerationLoopDemo />
+
+The cache turns a quadratic re-read into a linear append — it's why long chains of thought are *possible* at all — but the cache itself occupies GPU memory in proportion to context length. Long-thinking models are therefore memory-hungry at serving time, a thread we pick up in Chapter 12 (and which the companion book *Foundations of Inference Engineering* treats in depth).
+
+#### From logits to choices: the sampling knobs
+
+Logits become probabilities through a **softmax with temperature** $$T$$:
+
+$$
+\Pr(\text{token } i) = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}
+$$
+
+Temperature rescales how peaked the distribution is: $$T \to 0$$ concentrates all mass on the argmax (greedy), $$T = 1$$ uses the model's raw beliefs, $$T > 1$$ flattens toward uniform. Two truncation filters are usually applied after temperature: **top-k** keeps only the $$k$$ highest-probability tokens; **top-p** (nucleus) keeps the smallest set whose probabilities sum to at least $$p$$. Both exist for the same reason: an LLM's distribution has a long tail of barely-plausible tokens, and one unlucky draw from the tail ("banana") can derail an entire reasoning chain.
+
+<SamplingControlsDemo />
+
+#### Greedy or sampled? What reasoning needs
+
+Here is where decoding settings stop being a footnote and become reasoning policy.
+
+**For evaluation you often want determinism.** Greedy decoding makes runs reproducible — the same model, prompt, and code produce the same answer, which is exactly what you want when comparing checkpoints (Chapter 6). The trade-off: greedy can commit to an early wrong token that sampling would have escaped, and it measures only the *single most likely* chain.
+
+**For voting you need diversity.** Self-consistency (Chapter 4) only works if different samples explore *different reasoning paths* — at temperature 0 every sample is identical and the vote is meaningless. Typical recipes sample at $$T \approx 0.6$$–$$1.0$$ with top-p around 0.95.
+
+**For RL training you need exploration.** GRPO (Chapter 8) samples a *group* of responses per question and learns from the spread between good and bad ones. No spread, no learning signal. Sampling temperature during RL rollouts is a real hyperparameter with real consequences.
+
+A useful mental model: **temperature is the explore/exploit dial of the whole reasoning stack.** Verification, voting, and RL are all machinery for harvesting the upside of exploration while filtering its garbage.
+
+#### Special tokens: where thinking lives
+
+Instruction-tuned models don't see raw text; they see a **chat template** — a structured wrapping with special tokens marking who is speaking:
+
+```text
+<|im_start|>user
+What is 23 + 48?<|im_end|>
+<|im_start|>assistant
+```
+
+Reasoning models extend this convention with **thinking delimiters**. DeepSeek-R1 and Qwen3 wrap deliberation in `<think> … </think>` before the visible answer; o1-style models keep an equivalent hidden region. Three practical notes:
+
+- The delimiters are ordinary tokens in the vocabulary. The model *learns* to open a think block, fill it, close it, and then answer — there is no hard-coded mode switch.
+- The convention is what makes **hybrid thinking** implementable: Qwen3's no-think mode simply forces an empty `<think></think>` block into the context (Chapter 10).
+- During RL, reward functions often check this format explicitly — answers outside the expected structure score zero (Chapter 8). Format is part of the contract.
+
+#### What the base model can't do yet
+
+Run a small instruction-tuned model on a competition math set and you'll see the gap this book exists to close. It produces fluent prose. It answers one-step questions confidently. On multi-step problems, it makes arithmetic slips mid-stream and never notices; it almost never backtracks; sampled twice, it cheerfully gives two different wrong answers. Its accuracy on MATH-500 sits far below what its own weights are capable of with the right scaffolding — as we're about to see.
+
+The cheapest scaffolding requires no training at all: just ask the model to show its work. That trick — chain-of-thought prompting, the discovery that started the entire field — is Chapter 3.
