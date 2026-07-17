@@ -1,0 +1,81 @@
+---
+chapter: 11
+title: "The Predictive Modeling Playbook"
+description: "Building claims-based models end to end — adherence, cancer risk, cost — cohorts and labels, feature engineering, leakage traps, evaluation, fairness, and deployment."
+sections:
+  - "The shape of every healthcare model"
+  - "Worked example 1: an adherence model"
+  - "Worked example 2: a cancer-risk model"
+  - "Worked example 3: cost and utilization"
+  - "The leakage bestiary"
+  - "Evaluation and fairness"
+  - "Try it: deploy against a budget"
+  - "Deployment: where models go to die"
+---
+
+import TargetingLabDemo from "./components/TargetingLabDemo";
+
+#### The shape of every healthcare model
+
+Nearly every claims-based predictive model — adherence, cancer risk, readmission, cost, churn — is the same construction with different fillings:
+
+1. **Cohort**: who is eligible (age, enrollment continuity, condition definitions from Chapter 6's phenotyping rules).
+2. **Index date**: the moment prediction happens. Everything before it may be a feature; everything after it may only be a label. Most leakage is a violation of this sentence.
+3. **Feature window**: typically 12–24 months of history before index — diagnoses (grouped: CCSR, Charlson, HCC flags), procedures and utilization counts (ED visits, admissions, distinct prescribers), drug exposure (class-level flags, PDC-so-far, out-of-pocket per fill), demographics, and increasingly area-level SDOH (ADI — the Area Deprivation Index — or SVI joined on ZIP+4).
+4. **Label window**: the future period where the outcome is observed — with claims run-out (Chapter 9) respected, or your negatives are just late-arriving positives.
+5. **Model**: gradient boosting (XGBoost/LightGBM) remains the workhorse on tabular claims — the healthcare-specific finding, replicated in many head-to-heads, is that *feature and label design move performance far more than architecture*. Sequence models and code embeddings (Chapter 6) earn their complexity only at large data scale.
+6. **Action**: the intervention the score triggers, and its capacity. Decided *first*, in a real project — a model without an owner for its top-k list is a dashboard.
+
+The three worked examples below are deliberately the ones hiring managers ask about.
+
+#### Worked example 1: an adherence model
+
+*Goal*: by mid-year, rank members on statins/oral diabetics/RAS antagonists by risk of finishing below PDC 80% (the Stars measures of Chapter 10).
+
+- **Cohort**: members with ≥1 fill in the measure class, continuously enrolled year-to-date.
+- **Index**: monthly scoring runs (e.g., July 1), using year-to-date fills.
+- **Label**: year-end PDC < 80%, computed with Chapter 8's rules (class-level grouping via GCN/GPI, overlap shifting, inpatient-day credit).
+- **Features that carry the model**, in rough order of importance in most published and industrial versions: *PDC-so-far and current gap length* (is the member late for a refill right now?), refill-history regularity, days-supply mix (90-day and mail flags), out-of-pocket cost per fill and recent cost jumps (plan-design changes in January are a lapse machine), new-to-therapy flag (first-year discontinuation is dramatically higher — persistence and adherence are different problems), pharmacy count and prescriber count, recent rejects/reversals (Chapter 9's abandonment signal), comorbidity burden, and polypharmacy count.
+- **The honest subtleties**: mid-year PDC is an autoregressive giveaway — a member at 95% in July almost can't fail; a member at 40% almost can't pass. The operationally valuable target is the *movable middle*, so teams either restrict scoring to the undetermined band or model month-ahead gap probability instead. And because the intervention (a call, a letter) has a small absolute effect, the ranking that maximizes measured lift is an **uplift** ranking — predict *response to outreach*, not just risk — which requires historical intervention data with something resembling randomization. If your outreach history is purely risk-targeted, your uplift model inherits that confounding.
+
+#### Worked example 2: a cancer-risk model
+
+*Goal*: flag members at elevated near-term risk of a cancer diagnosis — e.g., to drive screening outreach (colorectal, lung, breast) or oncology care-management enrollment at diagnosis.
+
+- **Label construction is the whole game.** "First cancer diagnosis" from claims needs the confirmed-condition conventions of Chapter 6 (≥2 claims on distinct dates, or claims + a treatment signal like chemo J-codes / radiation CPT), an incidence washout (no cancer codes in the prior 24 months), and a decision about carcinoma-in-situ and history-of codes (Z85.x is *history*, not active disease). Tumor registries (SEER-linked data) are the gold standard label source when linkable.
+- **Features**: screening history (mammogram/colonoscopy CPTs — their *absence* is both a risk factor and an intervention opportunity), symptom breadcrumbs (the rare-disease-finder trick from Chapter 4: iron-deficiency anemia codes + GI complaints preceding colorectal cancer by months is a replicated pattern in claims studies), family-history Z-codes (sparse but potent), smoking codes (F17.x, Z87.891 — badly under-coded; treat as one-sided evidence), age/sex interactions, and lab values if EHR-linked (published models like QCancer in the UK, or claims+lab industrial models, gain materially from CBC and metabolic panels).
+- **The honest subtleties**: a claims model largely predicts *diagnosed* cancer — i.e., partly predicts who interacts with the system enough to get diagnosed (Chapter 6's observability bias, in oncology form). For screening outreach that's tolerable (you're driving diagnosis); for anything resembling clinical triage it demands calibration against registry truth. Rare outcomes (≲1% annual incidence per site) mean precision@k economics, class weighting, and lots of care with confidence intervals. And genomics-era humility: claims features top out well below what polygenic scores + imaging add; know which league your model plays in.
+
+#### Worked example 3: cost and utilization
+
+*Goal*: predict next-year total allowed cost (stop-loss, underwriting, care-management prioritization) or specific utilization events (ED visits, admissions).
+
+- The distribution is the boss: zero-inflated, wildly right-skewed (Chapter 2's 5%/50% concentration), with a persistent-but-regressing top tail — the classic finding, going back to the actuarial literature and MEPS analyses, is that most of this year's top-1% are *not* top-1% next year. Two-part models (probability of any cost × conditional severity), quantile objectives, or top-k classification framing all outperform naive MSE regression on the raw dollars.
+- **Features**: prior cost decomposed by category (Rx trajectory is the best single leading indicator — new specialty starts foreshadow medical spend), HCC/Charlson burden, utilization velocity (counts *and* trend), condition-specific flags with known cost cliffs (dialysis initiation, transplant listing, high-cost gene-therapy indications).
+- **The honest subtlety** is Chapter 2's Obermeyer lesson made concrete: cost is an access-weighted proxy for need. If the score allocates care management, consider need-side labels (avoidable-utilization measures, condition burden) alongside dollars, and test the allocation for group-level skew before launch.
+
+#### The leakage bestiary
+
+Healthcare data offers leakage opportunities beyond any Kaggle nightmare. The recurring species:
+
+- **Post-index information in features**: any claim *about* the label event (the admission's own claims predicting the admission). Enforce the index-date wall mechanically, not by convention.
+- **Run-out asymmetry**: features computed on mature months, labels on immature ones (or vice versa) — Chapter 9's IBNR appearing as spurious signal.
+- **Treatment-as-feature**: "on chemotherapy" predicts cancer perfectly; oxygen supplies predict COPD. Fine for *finding undiagnosed disease today*, fatal for *predicting future onset*. Decide which problem you're solving.
+- **Eligibility leakage**: requiring survival/enrollment through the label window silently drops the sickest members (they died or churned) — immortal time bias, the epidemiologists' oldest trap.
+- **Code-entry lag**: the EHR/claims timestamp when a code became *visible* trails the service date by weeks; retrospective joins on service date overstate what was knowable at scoring time. Build features from data *as of* the scoring date (bitemporal snapshots) or your deployed model underperforms its backtest forever.
+
+#### Evaluation and fairness
+
+- **Metrics that match deployment**: capacity-constrained programs live on **precision/recall at top-k** and lift charts, not AUC (the demo below makes this visceral). Calibration matters wherever scores feed expected-value math (Stars ROI, underwriting) — check it by subgroup, not just overall.
+- **Temporal validation is mandatory**: train on 2023, validate on 2024. Random row splits flatter every claims model because members' own history straddles the split, and payment-policy drift (V28! new Stars cut points!) is part of what you must generalize across.
+- **Fairness is a label-choice problem before it is a threshold problem.** The Obermeyer et al. *Science* 2019 result is the field's standing exhibit: identical model machinery, biased outcome, purely from choosing cost as the label. Standard practice now: report performance and selection rates by race/ethnicity (often imputed via BISG where unrecorded — itself contested), sex, dual-status, and geography; stress-test the label; document intended use. Regulators have arrived — Section 1557 rules (2024) prohibit discrimination via clinical algorithms, and state laws (Colorado's SB21-169 for insurers) require bias testing.
+
+#### Try it: deploy against a budget
+
+<TargetingLabDemo />
+
+#### Deployment: where models go to die
+
+The graveyard is operational, not statistical: scores that arrive after the outreach list is locked; care managers who won't trust an unexplained rank (ship reason codes — top contributing features per member — not SHAP lectures); interventions whose capacity is 1% of the flagged population; drift unmonitored until a formulary change silently breaks a feature. The disciplines that keep models alive are boring and decisive — monthly scoring SLAs, input-data freshness checks, score-distribution and subgroup drift monitors, an owner for the list, and a measurement design (holdouts, stepped-wedge rollouts) that can actually attribute impact, because "the members we called did better" is confounded by construction — that's exactly the selection your model created.
+
+One chapter remains: what happens when the models stop being tabular — NLP, LLMs, imaging, and the regulatory rails being laid under them.

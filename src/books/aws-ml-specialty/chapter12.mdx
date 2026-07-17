@@ -1,0 +1,106 @@
+---
+chapter: 12
+title: "Security, Cost, and Exam Day"
+description: "IAM, VPC isolation, encryption, audit, the cost levers, keyword reflexes, and a final mini-exam sampling the whole book."
+sections:
+  - "IAM and the SageMaker execution role"
+  - "Networks: VPC, PrivateLink, and isolation"
+  - "Encryption everywhere"
+  - "Audit and logging"
+  - "The cost levers"
+  - "Exam-day tactics"
+  - "Keyword→answer reflexes"
+  - "Try it: a final mini-exam"
+  - "Try it: the 50-question bank"
+  - "Where to go from here"
+---
+
+import ExamSimulatorDemo from "./components/ExamSimulatorDemo";
+import PracticeExamDemo from "./components/PracticeExamDemo";
+
+#### IAM and the SageMaker execution role
+
+SageMaker security starts with two identities the exam wants you to keep straight: the **user's** IAM identity (permission to *call* SageMaker APIs — create jobs, open Studio) and the **execution role** the job or notebook *assumes* (permission for SageMaker to touch S3 buckets, ECR images, CloudWatch on your behalf). "The training job can't read the S3 bucket" is an execution-role problem, not a user problem. Apply **least privilege**: scope the role to the specific buckets and actions, no wildcard `s3:*`. Identity-based policies attach to users/roles; resource-based policies (bucket policies) attach to the bucket — either can grant the access, both can block it.
+
+#### Networks: VPC, PrivateLink, and isolation
+
+By default, SageMaker resources run in AWS-managed networks with internet access. Locked-down environments demand the exam's favorite hardening set:
+
+- Launch notebooks/training/endpoints **inside your VPC** (specify subnets + security groups) so traffic obeys your network controls.
+- Reach S3 without the internet via a **VPC gateway endpoint**; reach SageMaker APIs and runtime via **interface endpoints (PrivateLink)**. The phrase *"traffic must not traverse the public internet"* → VPC endpoints, every time.
+- **Disable direct internet access** on notebook instances; set **network isolation** on training jobs and endpoints (containers can't make *any* outbound calls — note it blocks pulling from arbitrary registries too).
+- **Inter-container traffic encryption** for distributed training in regulated settings (slower, but the compliance answer).
+
+#### Encryption everywhere
+
+- **At rest:** everything SageMaker persists — notebook volumes, training volumes and outputs, model artifacts in S3 — encrypts with **KMS** keys; the exam answer to "encrypt training data and artifacts with keys the company controls" is *customer-managed KMS keys (CMKs)* passed to the job. S3 offers SSE-S3 (AWS-managed), **SSE-KMS** (auditable, customer-managed), and client-side encryption.
+- **In transit:** TLS on all API calls and endpoint invocations by default, plus the inter-container option above.
+- **Sensitive data hygiene:** Macie discovers PII in S3; Comprehend/Transcribe can redact PII in text/transcripts; and least-privilege S3 prefixes keep training data on a need-to-read basis.
+
+#### Audit and logging
+
+**CloudTrail** records *who called which API* (governance: "prove who launched that training job"); **CloudWatch** records *how the system behaved* (metrics, logs, alarms). Model-level accountability adds **SageMaker Model Monitor** (drift), **Clarify** (bias and SHAP explainability), and **Lineage/Model Registry** (which data and code produced the deployed model). Compliance scenario → some combination of CloudTrail + KMS + VPC endpoints + Clarify; pick the option containing all the mentioned requirements.
+
+#### The cost levers
+
+The exam's cost questions reward a short mental list, most-savings first:
+
+1. **Spot for training** (up to ~90% off, with checkpointing — Chapter 11).
+2. **Right-size and right-*kind*** — CPU for XGBoost/Linear Learner, GPU only where it pays (deep learning); use Inference Recommender / Debugger's GPU-utilization rule to catch waste.
+3. **Match deployment to traffic** — serverless or async instead of idle 24/7 endpoints; batch transform for offline scoring; multi-model endpoints for model sprawl.
+4. **Storage tiers and formats** — S3 lifecycle to IA/Glacier for cold data; Parquet + partitioning to shrink Athena/Glue bills.
+5. **Stop what idles** — notebook instances bill while running; lifecycle configs can auto-stop them.
+6. **Savings Plans** for steady, predictable SageMaker usage.
+
+#### Exam-day tactics
+
+- **Pace:** 65 questions in 180 minutes ≈ 2.7 min/question. Bank time on easy ones; **flag and move on** past 3 minutes.
+- **Eliminate first.** Almost every question has two obviously-wrong options; the real decision is between two plausible ones, settled by a qualifier ("least overhead", "most cost-effective", "real-time").
+- **Answer the question asked** — the *most cost-effective* option, not the best-engineered one; the *quickest* fix, not the most thorough.
+- **Multiple-response questions state the count** ("choose TWO") — partial credit doesn't exist, so treat each selection as its own true/false.
+- **Never leave blanks** — no wrong-answer penalty.
+- **Don't fight the scenario.** If it says the team has no ML experience, the hand-rolled SageMaker option is wrong even though you could build it.
+
+#### Keyword→answer reflexes
+
+The distilled table — if you memorize one page of this book, make it this one:
+
+| The stem says… | Reflex |
+| --- | --- |
+| "real-time" / sub-second | Kinesis Data Streams; real-time endpoint |
+| "near-real-time, into S3, least management" | Kinesis Data Firehose |
+| "SQL on streaming data / anomaly on stream" | Kinesis Data Analytics (`RANDOM_CUT_FOREST`) |
+| "serverless SQL on S3" | Athena (+ Glue Catalog, Parquet, partitions) |
+| "no code / analysts" | DataBrew (prep), Canvas (models), QuickSight (BI) |
+| "imbalanced" | SMOTE / class weights; F1, PR curve — never accuracy |
+| "model overfits" | Regularize, dropout, early stopping, more data, simpler model |
+| "too many features" | PCA (train-time), t-SNE (visualization), L1 (selection) |
+| "tabular prediction" | XGBoost |
+| "forecast many related series" | DeepAR / Amazon Forecast |
+| "no labels, group/detect odd ones" | K-Means / Random Cut Forest |
+| "documents: themes / sentiment / entities" | LDA-NTM / Comprehend |
+| "forms and tables from scans" | Textract |
+| "fewest training jobs to tune" | Bayesian optimization (warm start to reuse) |
+| "cheapest training" | Managed spot + checkpoints |
+| "intermittent traffic" / "huge payloads" / "bulk scoring" | Serverless / async / batch transform |
+| "no public internet" | VPC endpoints (PrivateLink), network isolation |
+| "company-controlled keys" | KMS CMK |
+| "drift after deployment" | Model Monitor |
+| "explain predictions / detect bias" | Clarify (SHAP) |
+| "label data cheaply" / "human review in production" | Ground Truth (active learning) / A2I |
+
+#### Try it: a final mini-exam
+
+Ten questions, sampled across all twelve chapters, in exam phrasing. Aim for 8+ — that's passing pace.
+
+<ExamSimulatorDemo />
+
+#### Try it: the 50-question bank
+
+The mini-exam checks pace; this bank checks coverage. Fifty fresh questions — none repeated from the chapter demos — tagged with the exam domain they belong to, in roughly the blueprint's proportions. Run all fifty for a full readiness check, or filter to a single domain to drill the one your Chapter 1 self-rating flagged. The results screen scores each domain separately: a domain bar below ~72% tells you which chapters to reread before booking the exam.
+
+<PracticeExamDemo />
+
+#### Where to go from here
+
+Between finishing this book and sitting the exam: take the official **AWS practice question sets** on Skill Builder, read the **SageMaker developer guide** pages for any algorithm you missed in Chapter 9's demo, and do at least one full-length timed practice exam — the endurance is its own skill. Re-run this book's demos until the pickers feel insulting; that boredom is what exam readiness feels like. Good luck — go collect the badge.

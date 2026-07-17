@@ -1,0 +1,13 @@
+export default {
+  id: "us-healthcare-landscape",
+  title: "The US Healthcare Landscape",
+  subtitle:
+    "How the five-trillion-dollar American healthcare machine actually works — insurers, providers, drug makers, PBMs, and pharmacies; the coding systems that turn care into data (ICD-10, CPT, NDC, GCN, ATC); the claims pipelines that move that data; and the predictive models and AI built on top of all of it.",
+  author: "Sandip Sonawane",
+  publishDate: "July 2026",
+  tags: "Healthcare / ML",
+  description:
+    "US healthcare is the largest industry in the largest economy on earth — roughly $4.9 trillion a year, 17.6% of GDP by CMS's National Health Expenditure accounts — and almost nobody can draw its org chart. Money flows from employers and taxpayers through insurers, then splits into two great rivers: one through hospitals and physicians (the medical benefit), one through PBMs and pharmacies to drug manufacturers (the pharmacy benefit), with rebates flowing back upstream. Every event along the way is captured in code: diagnoses as ICD-10-CM, procedures as CPT and HCPCS, hospital stays as DRGs, drugs as NDC, GCN, HICL, GPI, RxNorm, and ATC. Those codes travel on X12 837 claims and NCPDP pharmacy transactions into the data warehouses where health plans, PBMs, and analytics teams build the models that increasingly run the system: HCC risk scores that set Medicare Advantage payments, PDC-based adherence predictions, readmission and cancer-risk models, fraud detection, Stars optimization, and now LLMs reading charts and drafting prior authorizations. This book walks the whole landscape in order: first the players and the money (insurance, providers, pharma, PBMs), then the vocabularies (a full chapter each on diagnosis, procedure, and drug coding), then the data plumbing (claims lifecycles, EDI, EHRs, FHIR, HIPAA), then quality and risk adjustment (HEDIS, Stars, HCCs), and finally two chapters on the machine learning: an end-to-end playbook for building claims-based predictive models — adherence, cancer risk, cost — including the label, leakage, and fairness traps specific to healthcare data, and a tour of where AI is landing next. Interactive demos throughout: trace a dollar through the system, adjudicate a claim, decompose an ICD-10 code, walk a drug from NDC to ATC, compute a PDC from fill dates, and build an HCC risk score condition by condition.",
+  audience:
+    "For data scientists, analysts, and engineers landing in healthcare — at a payer, PBM, provider system, pharma company, or health-tech startup — and for anyone who wants to understand how American healthcare fits together. No clinical or actuarial background needed.",
+};

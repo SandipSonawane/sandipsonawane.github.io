@@ -1,0 +1,80 @@
+---
+chapter: 4
+title: "Drug Manufacturers: From Molecule to Market"
+description: "The R&D pipeline and FDA approval, patents and the generic cliff, biologics and biosimilars, list-vs-net pricing — and ML across pharma."
+sections:
+  - "The industry in one paragraph"
+  - "The pipeline: 10,000 molecules, one drug"
+  - "Patents, exclusivity, and the generic cliff"
+  - "Biologics and biosimilars"
+  - "Pricing: the benchmarks and the waterfall"
+  - "Try it: gross-to-net"
+  - "Policy pressure: the IRA"
+  - "ML across pharma"
+---
+
+import PricingWaterfallDemo from "./components/PricingWaterfallDemo";
+
+#### The industry in one paragraph
+
+Pharmaceutical manufacturers turn capital and chemistry into approved therapies, protected temporarily by patents, sold through a distribution chain they don't control (wholesalers → pharmacies), and paid for by intermediaries they negotiate with adversarially (PBMs and payers, Chapter 5). The business model is a barbell: enormous fixed R&D costs and failure rates on one end, near-zero marginal manufacturing cost (for small molecules) on the other — which is why *pricing power during the patent window* is the entire economic engine, and why the industry's fiercest fights are about who captures the gap between list and net price.
+
+Scale check: Americans filled about 6.7 billion prescriptions in 2023 (IQVIA), over 90% of them generic — yet the ~10% of prescriptions that are brand-name drive roughly 80% of drug spending. Both halves of that sentence shape everything in this chapter.
+
+#### The pipeline: 10,000 molecules, one drug
+
+The canonical funnel, with numbers from Tufts CSDD and the FDA's own statistics:
+
+1. **Discovery & preclinical** (3–6 years): target identification, screening, animal studies. Thousands of candidates enter; a handful file an IND (Investigational New Drug application) to begin human testing.
+2. **Phase I** (~70% advance): 20–100 healthy volunteers; safety and dosing.
+3. **Phase II** (~33% advance): 100–300 patients; efficacy signal. This is where most drugs die.
+4. **Phase III** (~55–60% advance): 300–3,000+ patients, randomized controlled trials; the pivotal evidence.
+5. **FDA review**: an NDA (small molecules) or BLA (biologics); standard review targets ~10 months, priority review ~6. Accelerated pathways (Fast Track, Breakthrough Therapy, Accelerated Approval on surrogate endpoints) shortcut pieces of this — Accelerated Approval, in particular, is chronically controversial when confirmatory trials lag.
+6. **Phase IV**: post-market surveillance — adverse-event reporting (FAERS), REMS programs, and real-world evidence studies.
+
+End to end: 10–15 years, with an oft-cited (and much-debated) capitalized cost of ~$2.6B per approved drug (DiMasi et al., Tufts CSDD, 2016 — critics like Wouters et al. in *JAMA* 2020 estimate a lower ~$1.3B median). Either number explains the industry's structure: failures must be paid for by winners, so winners are priced accordingly, and big pharma increasingly *buys* de-risked assets from biotech startups rather than discovering in-house — roughly two-thirds of new approvals now originate outside the company that markets them.
+
+#### Patents, exclusivity, and the generic cliff
+
+Two clocks protect a new drug: **patents** (20 years from filing — but filed years before approval, so effective market life is ~8–14 years) and **regulatory exclusivity** granted by the FDA independent of patents (5 years for new chemical entities, 7 for orphan drugs, 12 for biologics' data exclusivity).
+
+When protection ends, the **Hatch-Waxman Act (1984)** takes over: a generic maker files an ANDA showing *bioequivalence* — no new trials needed — and the first generic to successfully challenge a patent gets 180 days of exclusivity. Then the cliff: with one generic competitor, prices drop modestly; with 5+, the FDA's own analyses show prices falling toward 15–20% of brand. Lipitor did ~$13B/year at peak; generic atorvastatin costs pennies a pill. The predictable response is **lifecycle management**: patent thickets (AbbVie's Humira famously held off US biosimilars until 2023 with a wall of 100+ patents), authorized generics, and reformulations. For analysts, the **loss-of-exclusivity (LOE) calendar** is a first-class input to any drug-spend forecast — trend models that ignore upcoming LOEs are wrong on arrival.
+
+#### Biologics and biosimilars
+
+Small molecules are chemicals (aspirin: 21 atoms); **biologics** are proteins grown in living cells (an antibody: ~25,000 atoms) — insulins, monoclonal antibodies (the "-mab"s), cell and gene therapies. They can't be copied exactly, so their generics are **biosimilars**: "highly similar, no clinically meaningful differences," approved under the BPCIA pathway created by the ACA. Biosimilar competition arrived slowly in the US (Europe led by a decade) but is now real — Humira's 2023 biosimilar wave was the industry's biggest test case, and its lesson was pure Chapter 5 foreshadowing: biosimilar uptake depended less on price than on *PBM formulary placement*, because a high-list/high-rebate originator can be more attractive to a rebate-driven formulary than a cheap biosimilar.
+
+Why this matters beyond pharma: biologics are the core of **specialty drugs** — roughly 2% of prescriptions but now ~55% of drug spend (Evernorth and IQVIA trend reports agree on the direction). Specialty is where PBMs built specialty pharmacies, where medical-vs-pharmacy-benefit billing gets messy (J-codes, Chapter 7), and where every payer's drug-trend problem lives.
+
+#### Pricing: the benchmarks and the waterfall
+
+Nobody pays "the price" of a drug; they pay off benchmarks. Learn these five acronyms — they appear in every pharmacy dataset:
+
+- **WAC (Wholesale Acquisition Cost)**: the manufacturer's official list price to wholesalers. The anchor for everything.
+- **AWP (Average Wholesale Price)**: a legacy benchmark, mechanically ≈ WAC × 1.2. Long ridiculed as "Ain't What's Paid," it survives because pharmacy reimbursement contracts are written as "AWP minus X%."
+- **ASP (Average Sales Price)**: actual average net of discounts, reported to CMS; Medicare Part B pays physicians ASP + 6% for administered drugs (an incentive structure with its own literature on drug-choice distortion).
+- **NADAC**: CMS's survey of what pharmacies actually pay to acquire drugs — the most honest public number, used in Medicaid.
+- **Best Price / 340B**: Medicaid statutorily gets the best price given to anyone (minimum 23.1% off brand WAC); 340B hospitals and clinics buy outpatient drugs at similar steep discounts — a program that has grown into a major (and hotly debated) revenue stream for hospitals.
+
+The key concept tying them together is **gross-to-net**: list price (gross) minus rebates, discounts, and fees equals what the manufacturer actually keeps (net). Drug Channels Institute estimates the total gross-to-net gap at well over $300B/year. The perversity everyone in the system knows: *member cost-sharing is usually computed off a number near list, while the plan's true cost is net* — so a diabetic in the deductible phase could pay more for insulin than their insurer effectively did, a dynamic that drove the 2023–24 insulin list-price cuts (Lilly, Novo, Sanofi all slashed WAC ~70% once Medicaid rebate math made high lists uneconomical).
+
+#### Try it: gross-to-net
+
+<PricingWaterfallDemo />
+
+#### Policy pressure: the IRA
+
+The Inflation Reduction Act (2022) is the biggest drug-pricing law since Part D itself, with three levers: (1) **Medicare negotiation** — CMS negotiates "maximum fair prices" for selected high-spend drugs; the first 10 (Eliquis, Jardiance, Xarelto, Januvia, Enbrel, Imbruvica, Farxiga, Entresto, Stelara, NovoLog) took effect January 2026, with discounts of 38–79% off list; (2) **inflation rebates** — raise a price faster than CPI, pay the excess back; (3) the **Part D redesign** — the $2,000 member out-of-pocket cap, with manufacturers and plans absorbing more catastrophic-phase cost. Industry strategy is visibly adapting: small-molecule drugs get 9 years before negotiation eligibility vs. 13 for biologics (the "pill penalty" pharma lobbies against), which shifts portfolio incentives toward biologics.
+
+#### ML across pharma
+
+Pharma's ML spans the widest technical range in healthcare — from molecular deep learning to sales-force optimization:
+
+- **Discovery.** Structure-based deep learning arrived for real: DeepMind's **AlphaFold 2** (Jumper et al., *Nature* 2021) effectively solved single-chain protein structure prediction, and generative chemistry companies (Insilico Medicine, Recursion, Isomorphic Labs) now push AI-designed candidates into trials. Honest status: several AI-originated molecules have reached Phase II; none has yet completed the full journey to approval, so the thesis remains "faster and cheaper preclinical," not "solved drug discovery."
+- **Clinical development.** Trial-site selection (which sites will actually enroll?), patient-recruitment models mining EHR/claims for eligible patients, synthetic control arms from historical trial + real-world data (the FDA's RWE framework, mandated by the 21st Century Cures Act, governs when this is acceptable), and dropout/adherence prediction inside trials.
+- **Pharmacovigilance.** NLP over FAERS reports, literature, and social media for safety-signal detection — a regulatory obligation and an early industrial NLP success.
+- **Commercial analytics.** The quiet giant. Manufacturers buy longitudinal anonymized claims (IQVIA, Symphony/ICON, Komodo) and model: launch uptake forecasting, HCP (prescriber) targeting — which physicians treat eligible patients — next-best-action for field teams, patient-journey models that find undiagnosed rare-disease patients from diagnosis-code breadcrumb trails (a genuinely impressive ML use case: rare-disease finder models routinely surface patients years before diagnosis), and payer-mix / gross-to-net forecasting feeding the CFO's guidance.
+
+Note the through-line: almost all commercial pharma ML runs on *the same claims data* payers and PBMs use, purchased de-identified. The vocabularies of Chapters 6–8 are its feature space too.
+
+Next: the most misunderstood player in the chain — the PBM.

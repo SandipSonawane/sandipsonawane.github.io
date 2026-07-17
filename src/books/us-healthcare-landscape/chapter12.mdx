@@ -1,0 +1,64 @@
+---
+chapter: 12
+title: "AI in Healthcare: NLP, LLMs, and What Comes Next"
+description: "Clinical NLP and ambient documentation, LLMs across payer/provider/pharma workflows, imaging AI and FDA regulation, the governance landscape — and where the industry goes from here."
+sections:
+  - "From tabular models to language and pixels"
+  - "Clinical NLP grows up"
+  - "LLMs across the landscape"
+  - "Imaging and diagnostic AI"
+  - "The rules of the road"
+  - "Try it: match the use case to its lane"
+  - "Closing the loop: the landscape, seen whole"
+---
+
+import AiUseCaseLanesDemo from "./components/AiUseCaseLanesDemo";
+
+#### From tabular models to language and pixels
+
+Everything through Chapter 11 ran on structured codes. But most clinical information never becomes a code: it lives in notes, faxes (still!), PDFs, images, and conversations. Estimates commonly put ~80% of healthcare data in unstructured form, and the industry's oldest data problem — the chart is written for humans — is exactly the problem large language models are good at. That's why healthcare, a famously slow adopter, became one of the fastest enterprise adopters of the LLM era: the technology finally matched the data.
+
+#### Clinical NLP grows up
+
+The pre-LLM lineage matters because its systems still run in production: rule-and-dictionary engines (cTAKES, MetaMap) mapping note text to UMLS/SNOMED concepts; the negation problem ("no evidence of malignancy" must not become a cancer flag — the classic NegEx algorithm, Chapman et al. 2001); then transformer-era domain models — ClinicalBERT/BioBERT, and Google's Med-PaLM 2 famously reaching expert-level scores on USMLE-style benchmarks (Singhal et al., *Nature* 2023). The commercial center of gravity has always been prosaic: **computer-assisted coding and risk-adjustment NLP** (Chapter 10's chart mining), **prior-auth document extraction**, and **registry abstraction**. The LLM shift is that one general model with good prompting now matches or beats bespoke pipelines on most extraction tasks — the moat moved from NLP engineering to workflow integration, evidence linking, and governance.
+
+#### LLMs across the landscape
+
+Where language models are actually deployed, organized by the players you now know:
+
+- **Providers — ambient documentation** is the breakout: the model listens to the visit (with consent), drafts the note, the clinician edits and signs. Nuance DAX Copilot, Abridge, and Ambience scaled to thousands of physicians within two years; peer-reviewed and health-system evaluations (e.g., the Permanente Medical Group's large pilot, published 2024) report meaningful documentation-time and burnout reductions with high clinician retention of the tool. Behind it queue chart summarization ("what happened to this patient across 400 pages?"), draft replies to patient portal messages (deployed at scale in Epic via Azure OpenAI), and discharge-instruction generation.
+- **Payers/PBMs — the paperwork machine**: prior-auth intake (extracting clinical facts from faxed PDFs against policy criteria), appeals-letter drafting and review, call-center copilots that surface benefits answers with citations to the plan document, HEDIS abstraction from charts, and the coding/risk-adjustment assistants of Chapter 10 — always with the same architecture: **LLM proposes with linked evidence, licensed human disposes**, because the False Claims Act and CMS's prior-auth rules concentrate accountability on the human signature.
+- **Pharma**: regulatory-document drafting (clinical study reports are thousands of templated pages — an obvious LLM target), literature surveillance for pharmacovigilance, medical-information response drafting, and trial-protocol eligibility parsing (matching patients to trials by reading both the protocol and the chart — a task with real published wins).
+- **Members/patients**: benefits navigation ("is this covered? what will it cost me?" — a question this book has equipped you to appreciate the difficulty of), and symptom-checker chatbots that live carefully upstream of diagnosis.
+
+The honest scorecard: hallucination is managed, not solved — production systems constrain outputs to extractive/evidence-linked forms; evaluation is maturing from benchmarks toward task-specific audit sets; and the deployment pattern that survives contact with compliance is uniformly *assistive*. The fully autonomous versions of all these workflows exist as demos and as lawsuits waiting for a defendant.
+
+#### Imaging and diagnostic AI
+
+The deep-learning-era headliners were diagnostic: Gulshan et al. (*JAMA* 2016) matching ophthalmologists on diabetic retinopathy; CheXNet (Rajpurkar et al., 2017) on chest X-rays; McKinney et al. (*Nature* 2020) on mammography. A decade on, the field's shape is clear: the **FDA lists 1,200+ cleared AI/ML-enabled devices**, roughly three-quarters in radiology, almost all *assistive* — triage, prioritization, quantification. Landmarks worth knowing: **IDx-DR** (2018), the first FDA-authorized *autonomous* AI diagnostic (diabetic retinopathy screening in primary care — it has its own CPT code, 92229, closing the loop to Chapter 7); **Viz.ai's** stroke-triage system, which won Medicare's first new-technology add-on payment for AI; and the FDA's **Predetermined Change Control Plan (PCCP)** framework, which finally lets cleared models retrain under a pre-agreed protocol instead of freezing 2019 weights forever. The recurring science lesson is external validity: the Epic Sepsis Model result (Chapter 3) and a long literature on cross-site imaging degradation made "validate locally, monitor continuously" the field's standard of care.
+
+#### The rules of the road
+
+The governance stack a healthcare AI team navigates in 2026, top to bottom:
+
+- **FDA** regulates software that diagnoses/treats (SaMD); pure administrative and wellness software is out of scope, and the 21st Century Cures Act carved out most clinical-decision-support *if* the clinician can independently review the basis — the carve-out every "copilot" is designed into.
+- **ONC's HTI-1 rule** (2024) requires certified EHRs to expose "source attributes" for predictive decision-support — algorithmic transparency requirements (training data characteristics, validation, fairness testing) for anything plugged into the EHR.
+- **CMS** governs payer-side automation: the 2024 Interoperability and Prior Authorization rule (FHIR-based prior auth, decision timelines, reason codes) plus MA guidance that coverage decisions must reflect the individual patient, not just an algorithm's output.
+- **Civil-rights and state law**: Section 1557's 2024 final rule prohibits discrimination through clinical algorithms; Colorado's insurance-AI law and a spreading set of state statutes require bias testing and disclosure; the naviHealth/UnitedHealth litigation over post-acute coverage algorithms is the case everyone cites.
+- **Privacy**: HIPAA (Chapter 9) governs the data feeding the models; the sharp new edges are LLM vendors as business associates, patient consent for ambient recording, and the non-HIPAA status of consumer chat.
+
+The strategic summary for a practitioner: *the regulatory gradient rewards assistive, evidence-linked, human-signed designs* — which conveniently are also the designs that fail safest. Build in the lane, and the lane is generous.
+
+#### Try it: match the use case to its lane
+
+<AiUseCaseLanesDemo />
+
+#### Closing the loop: the landscape, seen whole
+
+End where Chapter 1 began, but with the whole machine assembled. Money flows from employers and taxpayers through payers, splits into the medical river (providers, DRGs, CPT) and the pharmacy river (PBMs, pharmacies, NDCs, rebates flowing back upstream). Every event is coded — ICD-10 for why, CPT/HCPCS for what, the NDC→GCN/GPI→ATC stack for drugs — and every code travels the X12 and NCPDP pipes into warehouses. There, deterministic formulas (HEDIS, Stars, HCC) convert codes into quality scores and payment, and predictive models convert them into decisions: who gets the outreach call, whose chart gets reviewed, which claim gets investigated, which member's cancer gets screened for a year earlier.
+
+Which is why this book insisted on the unfashionable order — players, then vocabularies, then pipes, then models. The ML is the easy part to learn and the last part to matter: a mediocre model wired into a real lever (a Stars cut point, an outreach team, a prior-auth queue) moves more health and more dollars than a brilliant model without one. The durable skills are the ones no framework update deprecates: read a claim line and see the encounter; hear "PDC" and know the denominator; hear "the model says" and ask what the label was, what it's a proxy for, and who bears the error.
+
+The system you now understand is not static — the IRA is repricing drugs, V28 is repricing sickness, FHIR is unsticking the data, vertical integration is redrawing the org chart, and LLMs are rewriting who does the documentation that feeds everything else. But its grammar — codes, claims, risk, and the incentives wired between them — changes slowly. Learn the grammar once, and every new headline in this industry parses.
+
+Thanks for reading.

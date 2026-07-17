@@ -1,0 +1,69 @@
+---
+chapter: 8
+title: "Drugs in Data: NDC, GCN, HICL, GPI, RxNorm, and ATC"
+description: "The full drug-coding stack from package-level NDCs to WHO ATC classes, the commercial compendia (First Databank, Medi-Span), and how adherence is actually measured."
+sections:
+  - "Why drugs need six coding systems"
+  - "NDC: the barcode of American pharmacy"
+  - "The compendia: GCN, HICL, GPI"
+  - "RxNorm: the public Rosetta stone"
+  - "ATC: the world's therapeutic map"
+  - "Try it: one drug, five altitudes"
+  - "Measuring adherence: MPR and PDC"
+  - "Try it: compute a PDC"
+---
+
+import DrugHierarchyDemo from "./components/DrugHierarchyDemo";
+import PdcCalculatorDemo from "./components/PdcCalculatorDemo";
+
+#### Why drugs need six coding systems
+
+A single clinical idea — "this patient takes atorvastatin 20mg" — exists in pharmacy data at wildly different resolutions: the exact bottle dispensed (manufacturer, package size), the formulation (ingredient + strength + dose form), the molecule, the therapeutic class, and the international category. Different jobs need different altitudes: billing needs the bottle; interaction checking needs the molecule; an ML feature usually wants the class. The US never picked one system, so the working data scientist inherits a stack: **NDC** for claims, **GCN/HICL** (First Databank) or **GPI** (Medi-Span) inside PBMs and pharmacies, **RxNorm** in EHRs and public interoperability, **ATC** in research. This chapter is the map — and it ends with the measurement those codes exist to enable: adherence.
+
+#### NDC: the barcode of American pharmacy
+
+The **National Drug Code**, born in the 1972 Drug Listing Act and maintained by the FDA, identifies drugs at the **package level** in three segments:
+
+- **Labeler** (who makes/markets it — assigned by FDA),
+- **Product** (ingredient + strength + dose form for that labeler),
+- **Package** (bottle of 30 vs 90 vs unit-dose blister).
+
+The famous annoyance: the FDA formats NDCs as 10 digits in three patterns (4-4-2, 5-3-2, 5-4-1), while claims (HIPAA standard) use an **11-digit 5-4-2** format, zero-padded in the segment that's short. Every pharmacy-data team on earth has a `ndc_10_to_11()` function and a war story about mangled joins. Two more field notes: NDCs are retired and *reused* over long horizons (join on service date, not just code), and one drug concept can have *hundreds* of live NDCs — brand + every generic labeler × every package. That last fact is why nobody models at NDC level, and why the next section exists.
+
+#### The compendia: GCN, HICL, GPI
+
+Raw NDCs need clinical organization, and in US pharmacy practice that organization is bought from two commercial **drug compendia** whose identifiers you will meet inside any PBM or pharmacy warehouse:
+
+- **First Databank (FDB)** — its MedKnowledge product carries the **GCN** (Generic Code Number): one number per *clinical formulation* — ingredient(s) + strength + dose form — collapsing brand and all generics of atorvastatin 20mg tablets into one key (the stable, sequence-safe version is **GCN_SEQNO**). Above it sits **HICL** (Hierarchical Ingredient Code List), identifying the *ingredient* across all strengths and forms; HICL underpins FDB's interaction and allergy modules.
+- **Medi-Span** (Wolters Kluwer) — the competitor, whose **GPI** (Generic Product Identifier) is a beautiful 14-digit *positional hierarchy*: 2 digits each for drug group → class → subclass → base ingredient → ingredient name → dose form → strength. Truncate a GPI at 6 digits and you have a therapeutic subclass; at 14 you have the formulation. Analysts love GPI because the hierarchy is legible in the identifier itself.
+
+Which you use is an accident of which compendium your employer licenses (PBMs commonly license both). Functionally, GCN ≈ GPI-at-14-digits, and HICL ≈ the ingredient level. The practical workflow in adherence analytics: map every NDC on every claim to GCN/GPI, group refill sequences at that level (so a member switching from brand to generic mid-year doesn't look like a discontinuation), and roll up to class for features.
+
+#### RxNorm: the public Rosetta stone
+
+**RxNorm**, from the National Library of Medicine, is the free, public normalizer: every drug concept gets an **RxCUI**, structured in a graph of term types — ingredient (IN: atorvastatin) → clinical drug component (SCDC: atorvastatin 20mg) → clinical drug (SCD: atorvastatin 20mg oral tablet) → branded drug (SBD: Lipitor 20mg oral tablet) — with mappings to NDCs, and crosswalks toward FDB/Medi-Span concepts. It's the drug vocabulary of FHIR resources and EHR data (e-prescribing runs on it), and the standard bridge when you must join pharmacy claims (NDC) to clinical data (RxNorm) to research classifications (ATC). NLM's free APIs (RxNav) make it the right default for anything that must be reproducible outside a compendium license.
+
+#### ATC: the world's therapeutic map
+
+The WHO's **Anatomical Therapeutic Chemical** classification assigns each drug a 7-character code in five levels: anatomical main group (1 letter) → therapeutic subgroup (2 digits) → pharmacological subgroup (1 letter) → chemical subgroup (1 letter) → substance (2 digits). Atorvastatin = **C10AA05**: Cardiovascular → lipid-modifying → plain → HMG-CoA reductase inhibitors → atorvastatin. Paired with the WHO's **DDD** (Defined Daily Dose) unit, ATC enables cross-country drug-utilization comparisons, and it's the lingua franca of pharmacoepidemiology journals. US claims don't carry ATC natively — you get there via RxNorm crosswalks — and the classic gotcha is multi-membership: aspirin legitimately holds ATC codes as an analgesic (N02BA01) and an antiplatelet (B01AC06). ATC classifies *uses*, not just molecules.
+
+#### Try it: one drug, five altitudes
+
+<DrugHierarchyDemo />
+
+#### Measuring adherence: MPR and PDC
+
+Now the payoff. Pharmacy claims record every *fill* with a **days supply** — which means claims can measure whether a member possesses medication over time. Two standard metrics:
+
+- **MPR (Medication Possession Ratio)**: total days supplied ÷ days in period. Simple, but early refills double-count — stockpile refills can push MPR over 100%, flattering the estimate.
+- **PDC (Proportion of Days Covered)**: the fraction of days in the period on which the member *had supply on hand*, counting each day at most once; overlapping supply shifts forward (refill 5 days early → the new supply starts when the old runs out). PDC ≤ 1 by construction and is the measure endorsed by the **Pharmacy Quality Alliance (PQA)** and used in **Medicare Star Ratings** for the big three chronic classes: statins, oral diabetes medications, and RAS antagonists (hypertension).
+
+The consensus threshold — **PDC ≥ 80% = "adherent"** — traces to work on antihypertensives and statins showing outcome differences concentrate below that line; it's a convention (the literature debates it), but it's the convention *payment* is built on, so it's the label your models will predict. The clinical stakes are established in the classics: Osterberg & Blaschke (*NEJM* 2005) put typical chronic-disease adherence near 50%; Sokol et al. (*Medical Care* 2005) showed higher adherence → lower total medical spend for diabetes and heart disease; Choudhry et al. (*NEJM* 2011, the MI FREEE trial) proved even *eliminating copays* moves adherence only modestly — adherence is behaviorally deep, which is exactly why targeting scarce interventions with prediction (Chapter 11) beats blanketing everyone.
+
+Measurement fine print that separates professionals from tourists: the member must be **continuously enrolled** for the period (or you're measuring insurance churn, not adherence); hospital stays typically count as covered days (inpatient drugs don't hit retail claims); the treatment period conventionally starts at *first fill* in the year; switches within the class count as covered (that's why you group at GCN/GPI or class level); and 90-day fills mechanically lift PDC — one reason mail-order conversion is itself an adherence intervention, and a confounder in any naive mail-vs-retail comparison.
+
+#### Try it: compute a PDC
+
+<PdcCalculatorDemo />
+
+You now hold all three vocabularies: what's wrong (ICD-10), what was done (CPT/HCPCS), what was dispensed (the NDC stack). Next chapter: the pipes those codes travel through — claims lifecycles, EDI, EHRs, and the interoperability rules slowly connecting them.

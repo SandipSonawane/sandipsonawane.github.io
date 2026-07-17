@@ -1,0 +1,69 @@
+---
+chapter: 4
+title: "Exploratory Data Analysis"
+description: "Data types, distributions, correlation, visualization, and the repair kit — imputation, outliers, transforms, scaling, and binning — that Domain 2 tests hardest."
+sections:
+  - "Kinds of data, kinds of distributions"
+  - "Summary statistics and correlation"
+  - "Visualization and QuickSight"
+  - "Missing data: the imputation ladder"
+  - "Try it: repair a dataset"
+  - "Outliers"
+  - "Transforms, scaling, and binning"
+  - "Try it: reshape a skewed feature"
+---
+
+import ImputationLabDemo from "./components/ImputationLabDemo";
+import TransformLabDemo from "./components/TransformLabDemo";
+
+#### Kinds of data, kinds of distributions
+
+The exam's vocabulary starts with three data types: **numerical** (continuous like temperature, or discrete like counts), **categorical** (unordered labels — color, city), and **ordinal** (ordered categories — star ratings, shirt sizes — where *order matters but spacing doesn't*). The type dictates the treatment: numerical features get scaled, categorical features get encoded (Chapter 5), and treating an ordinal as plain categorical throws away its order.
+
+Distributions you must recognize by shape and use case: the **normal** (Gaussian) bell curve, where ~68% of data falls within one standard deviation of the mean and ~95% within two; the **binomial** (count of successes in $$n$$ yes/no trials); and the **Poisson** (count of events per interval — arrivals per hour, defects per batch). Time-series questions add three components to spot in a plot: **trend** (long-run drift), **seasonality** (repeating cycles), and **noise** — vocabulary that returns with Forecast and DeepAR later.
+
+#### Summary statistics and correlation
+
+Mean, median, mode — with the exam angle being *robustness*: the **median resists outliers**, the mean doesn't. A distribution with a long right tail (income, house prices) has mean > median; that gap is your skewness detector. Spread is variance and standard deviation; quartiles and the **interquartile range (IQR)** — the middle 50% — power both box plots and the standard outlier rule below.
+
+**Correlation** measures linear association between two variables, from −1 to +1, with 0 meaning "no *linear* relationship" (a perfect U-shape can score 0). A correlation matrix is the standard first look at which features relate to the target — and to each other, since highly correlated feature *pairs* (multicollinearity) destabilize linear models. And the chant that never stops being true: **correlation is not causation**.
+
+#### Visualization and QuickSight
+
+Chart-choosing is tested as "which visualization shows X?": **histograms** for a single feature's distribution; **box plots** for distribution + outliers, especially compared across groups; **scatter plots** for the relationship between two numerical variables; **heatmaps** for correlation matrices; **line charts** for time series; **bar charts** for categorical comparisons.
+
+The AWS tool is **Amazon QuickSight**, the serverless BI service: dashboards over Athena/Redshift/S3/RDS, with an in-memory engine called **SPICE** for fast interactive queries. Its exam-relevant ML features: **ML Insights** (built-in anomaly detection and forecasting inside a dashboard) and **Q** (natural-language questions). Reflex: *"business dashboards, no infrastructure"* → QuickSight. For code-first exploration, the venue is a SageMaker notebook with matplotlib/seaborn — but the exam rarely tests plotting libraries, only chart choice.
+
+#### Missing data: the imputation ladder
+
+Real datasets have holes, and Domain 2 loves asking what to do about them. The options form a ladder from crude to sophisticated:
+
+1. **Drop rows** — acceptable only when few rows are affected *and* the missingness is random; if missingness correlates with the target (e.g., high earners skip the income field), dropping biases the data.
+2. **Drop the column** — when a feature is mostly empty, it carries little signal.
+3. **Mean/median imputation** — fill with the column's mean (or median, for skewed columns). Fast and exam-safe, but it flattens variance and ignores relationships between features. For categorical columns, the analog is the **mode** (most frequent value).
+4. **Model-based imputation** — predict the missing value from the other features: **KNN imputation** (average of the $$k$$ most similar rows) or **MICE** (Multiple Imputation by Chained Equations, iteratively regressing each column on the rest). When the question asks for the *most accurate* imputation, these beat mean-fill.
+5. **Domain defaults / flags** — sometimes missing *is* information: add a "was_missing" indicator so the model can learn from the hole itself.
+
+The recurring exam framing: "*most accurate*" → KNN/MICE; "*simplest/fastest*" → mean or median; "*column is 80% empty*" → drop it.
+
+#### Try it: repair a dataset
+
+<ImputationLabDemo />
+
+#### Outliers
+
+Detecting them: the **standard-deviation rule** (flag points beyond ~3σ from the mean — appropriate for roughly normal data) and the **IQR rule** (flag points below $$Q_1 - 1.5 \times IQR$$ or above $$Q_3 + 1.5 \times IQR$$ — robust, powers box-plot whiskers). At AWS scale, **Random Cut Forest** — available in SageMaker and as a Kinesis Data Analytics SQL function — is the exam's named anomaly-detection algorithm.
+
+Handling them is a judgment call the exam encodes in the scenario: a *data-entry error* (a 999 sentinel age) gets corrected or removed; a *genuine rare event* (a real million-dollar transaction) gets kept — and if it's fraud you're hunting, the outliers are the entire point. Robust alternatives (median, IQR, log transforms) reduce outlier influence without deleting data.
+
+#### Transforms, scaling, and binning
+
+Three families of numeric surgery:
+
+- **Scaling.** **Min-max normalization** squashes a feature to $$[0, 1]$$: $$x' = (x - min)/(max - min)$$ — simple, but one outlier drags the whole scale. **Standardization** (z-score) recenters to mean 0, standard deviation 1: $$x' = (x - \mu)/\sigma$$ — the robust default. Why scale at all? Distance-based and gradient-trained models (KNN, K-Means, neural networks, SVMs, linear/logistic regression) let large-scale features dominate small ones; tree-based models (decision trees, random forests, XGBoost) split on thresholds and **don't need scaling** — a distinction worth a question.
+- **Log transform.** For right-skewed features (income, prices, counts), $$\log(x)$$ compresses the long tail toward something symmetric, which linear models and normality-assuming statistics repay. Box-Cox is the generalized version.
+- **Binning (discretization).** Convert a numeric feature to categories — equal-width bins or **quantile (equal-frequency) bins**, which handle skew better. Binning trades precision for robustness to noise and enables categorical treatment of a numeric variable (then encode the bins, Chapter 5).
+
+#### Try it: reshape a skewed feature
+
+<TransformLabDemo />

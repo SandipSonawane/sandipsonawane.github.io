@@ -1,0 +1,81 @@
+---
+chapter: 8
+title: "Evaluation and Tuning"
+description: "Confusion matrices, precision vs recall, ROC-AUC vs PR-AUC, regression metrics, and SageMaker automatic model tuning — the scoring half of Domain 3."
+sections:
+  - "The confusion matrix, once and for all"
+  - "Precision, recall, and the threshold dial"
+  - "Try it: move the threshold"
+  - "ROC-AUC vs PR-AUC"
+  - "Regression metrics"
+  - "Hyperparameter tuning on SageMaker"
+  - "Exam traps in this domain"
+---
+
+import ThresholdPlaygroundDemo from "./components/ThresholdPlaygroundDemo";
+
+#### The confusion matrix, once and for all
+
+Every binary classifier's performance reduces to four counts. Predictions versus reality:
+
+| | Predicted positive | Predicted negative |
+| --- | --- | --- |
+| **Actually positive** | True Positive (TP) | False Negative (FN) — the *miss* |
+| **Actually negative** | False Positive (FP) — the *false alarm* | True Negative (TN) |
+
+Everything else is arithmetic on these four:
+
+- **Accuracy** $$= (TP + TN) / total$$ — fine on balanced data, *meaningless on imbalanced data* (the 99%-accurate fraud model that catches nothing).
+- **Precision** $$= TP / (TP + FP)$$ — of everything we *flagged*, how much was real? Precision punishes false alarms.
+- **Recall** (sensitivity, true positive rate) $$= TP / (TP + FN)$$ — of everything *real*, how much did we catch? Recall punishes misses.
+- **Specificity** (true negative rate) $$= TN / (TN + FP)$$ — how well we clear the innocent.
+- **F1** $$= 2 \cdot \frac{precision \cdot recall}{precision + recall}$$ — the harmonic mean; high only when *both* are high. The single-number summary for imbalanced problems.
+
+The exam tests metric *choice* through cost asymmetry. When a **miss is expensive** — cancer screening, fraud, safety recalls — optimize **recall**. When a **false alarm is expensive** — spam filters eating real mail, arresting the innocent — optimize **precision**. When both hurt, F1. Expect at least two questions decided purely by this mapping, and at least one that makes you compute a metric from a filled-in matrix.
+
+#### Precision, recall, and the threshold dial
+
+A classifier outputs a *probability*; the label comes from comparing it to a **threshold**, 0.5 by default. That threshold is a free knob you can turn *after training*: **lower it** and you flag more → recall rises, precision falls; **raise it** and you flag less → precision rises, recall falls. Precision and recall are not two numbers but two ends of one dial — which is why "the model's recall is too low; retraining is expensive; what's the quickest fix?" has the answer *lower the classification threshold*, not *train a new model*.
+
+#### Try it: move the threshold
+
+<ThresholdPlaygroundDemo />
+
+#### ROC-AUC vs PR-AUC
+
+Sweep the threshold from 1 to 0 and plot the trade-off, and you get the two named curves:
+
+- The **ROC curve** plots true positive rate (recall) against false positive rate. **AUC** — the area under it — summarizes ranking quality across all thresholds: 1.0 is perfect, **0.5 is a coin flip** (the diagonal), below 0.5 means predictions are inverted. AUC is threshold-independent and scale-invariant — the standard single number for comparing classifiers on reasonably balanced data.
+- The **precision-recall (PR) curve** plots precision against recall. On **heavily imbalanced data**, ROC-AUC flatters: with a million negatives, even many false positives barely dent the false-positive *rate*, so the ROC looks great while precision is terrible. **PR-AUC** exposes exactly that — so the reflex is: *imbalanced (fraud, rare disease)* → PR curve / PR-AUC / F1; *balanced* → ROC-AUC.
+
+For multiclass problems, the confusion matrix grows to $$k \times k$$ and is read as a heatmap — the bright off-diagonal cells name which classes get confused — with metrics averaged per-class (macro) or per-instance (micro).
+
+#### Regression metrics
+
+No thresholds here; you're measuring distance between predicted and true numbers:
+
+- **MSE / RMSE** — mean of squared errors, and its square root (back in the target's units). Squaring punishes large errors disproportionately — RMSE is the default, but it's outlier-sensitive.
+- **MAE** — mean absolute error: robust to outliers, treats all error sizes linearly. "Outliers in the target; which metric?" → MAE.
+- **R²** — fraction of the target's variance the model explains; 1 is perfect, 0 is "no better than predicting the mean," negative is worse than the mean. Adjusted R² penalizes piling on features.
+- **Residual plots** — errors vs predictions should look like structureless noise; a pattern (curve, funnel) means the model misses structure or errors grow with the prediction.
+
+#### Hyperparameter tuning on SageMaker
+
+Hyperparameters — learning rate, tree depth, regularization strength — are set *before* training, and searching them is expensive: each trial is a full training job. **SageMaker Automatic Model Tuning** runs the search for you: you declare the tunable ranges, the **objective metric** (e.g., `validation:auc`), and a budget of jobs; it launches training jobs and homes in. The strategies, in exam order:
+
+- **Grid search** — try every combination; exhaustive and exponentially wasteful.
+- **Random search** — sample combinations at random; embarrassingly parallel, surprisingly strong baseline.
+- **Bayesian optimization** — SageMaker's marquee strategy: treat tuning as a regression problem, model *metric = f(hyperparameters)* from completed trials, and choose the next trial where improvement looks likeliest. Fewer jobs to reach a good optimum — the answer for "*most efficient* search."
+- **Hyperband** — start many trials, kill the losers early, reallocate budget to the promising; great when training is long and early epochs are predictive.
+
+Supporting cast worth points: **warm start** reuses results from previous tuning jobs instead of starting cold; **early stopping** in tuning kills clearly-bad trials; and best practices the exam quotes — tune *few* hyperparameters at a time, use *log-scaled* ranges for rates and regularization constants, and don't run too many jobs concurrently (Bayesian optimization learns from finished jobs; total parallelism makes it random search).
+
+#### Exam traps in this domain
+
+- **Accuracy on imbalanced data is always the wrong answer.** The question will dangle a 99% accuracy figure; look for the class ratio.
+- **Recall vs precision by cost of error.** Misses expensive → recall; false alarms expensive → precision. Medical screening → recall, essentially always.
+- **Threshold before retraining.** Trading precision for recall (or back) is a threshold change, not a new model.
+- **AUC = 0.5 means random**, not "half right."
+- **PR beats ROC when positives are rare.**
+- **RMSE vs MAE** is an outlier-sensitivity question in disguise.
+- **Bayesian > random/grid** when the exam asks for the search that reaches a good result in the fewest training jobs.

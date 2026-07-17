@@ -1,0 +1,79 @@
+---
+chapter: 5
+title: "Feature Engineering"
+description: "Encodings, text features and TF-IDF, dimensionality reduction, imbalanced data, and labeling with Ground Truth — the craft half of Domain 2."
+sections:
+  - "Why feature engineering wins exams (and projects)"
+  - "The curse of dimensionality"
+  - "Encoding categorical data"
+  - "Text features: bag-of-words, n-grams, TF-IDF"
+  - "Try it: size a TF-IDF matrix"
+  - "Dimensionality reduction: PCA and t-SNE"
+  - "Imbalanced data"
+  - "Try it: rebalance a fraud dataset"
+  - "Labeling with SageMaker Ground Truth"
+---
+
+import TfidfDemo from "./components/TfidfDemo";
+import ImbalanceLabDemo from "./components/ImbalanceLabDemo";
+
+#### Why feature engineering wins exams (and projects)
+
+Feature engineering is turning raw columns into representations a model can learn from — and the exam treats it as a first-class skill because in practice it moves accuracy more than swapping algorithms does. The moves are few and repeatable: encode what's categorical, vectorize what's text, compress what's too wide, rebalance what's lopsided, and label what's unlabeled. This chapter is those five moves.
+
+#### The curse of dimensionality
+
+The recurring villain: as the number of features grows, the volume of the feature space grows *exponentially*, and a fixed number of training points becomes hopelessly sparse in it. Distances lose meaning (everything is far from everything), models overfit, and training slows. The exam invokes the curse to justify two families of fixes: **feature selection** (keep the informative columns, drop the rest) and **dimensionality reduction** (project many columns into few, e.g. PCA below). When a scenario complains of "thousands of features" plus overfitting or slow training, the curse is the diagnosis.
+
+#### Encoding categorical data
+
+Models eat numbers, so categories must become numbers — and *how* depends on whether order exists:
+
+- **One-hot encoding** — one binary column per category. The default for **nominal** (unordered) data: `city ∈ {Austin, Denver, Miami}` becomes three 0/1 columns. Its failure mode is **high cardinality**: one-hot encoding a ZIP-code column mints 40,000 columns and summons the curse of dimensionality.
+- **Label / ordinal encoding** — map categories to integers. Correct for **ordinal** data (`S=1, M=2, L=3`), a trap for nominal data: it invents a fake order (is Miami really "greater than" Denver?) that linear and distance-based models will happily learn.
+- **Target encoding** — replace each category with the mean of the target for that category; compact for high-cardinality features but leaks the target if computed carelessly (must be done inside cross-validation folds).
+- **Binary / hashing tricks** — hash categories into a fixed number of columns; the pragmatic answer for extreme cardinality.
+
+The exam's most common encoding question is exactly the one-hot vs label choice, decided by "is there an order?"
+
+#### Text features: bag-of-words, n-grams, TF-IDF
+
+Text becomes numbers through a pipeline of steps the exam names individually: **tokenization** (split into words), lowercasing, **stop-word removal** (drop "the", "and"), and **stemming/lemmatization** (reduce "running" to "run"). Then vectorize:
+
+- **Bag-of-words**: each document becomes a vector of word counts over the vocabulary. Order is discarded.
+- **N-grams** restore local order: **unigrams** are single words, **bigrams** are adjacent pairs ("machine learning"), trigrams are triples. An $$n$$-gram vectorizer with range (1, 2) produces *both* all unigrams and all bigrams — a counting detail the exam tests directly.
+- **TF-IDF** (term frequency × inverse document frequency) reweights counts so that words frequent *in this document* but rare *across documents* score highest — separating signal words from filler. **TF** is how often the term appears in the document; **IDF** is $$\log(N / n_t)$$, shrinking toward zero for words that appear in every document.
+
+The classic exam computation: a TF-IDF matrix over $$D$$ documents with unigrams + bigrams has dimensions $$D \times (U + B)$$ where $$U$$ is the number of unique unigrams and $$B$$ the number of unique bigrams in the corpus.
+
+#### Try it: size a TF-IDF matrix
+
+<TfidfDemo />
+
+#### Dimensionality reduction: PCA and t-SNE
+
+**PCA** (principal component analysis) finds the orthogonal directions of maximum variance and projects the data onto the top few — turning 1,000 correlated features into, say, 50 uncorrelated **components** that retain most of the variance. It's unsupervised, linear, fast, and the exam's default answer for "too many features"; SageMaker ships it as a built-in algorithm (Chapter 9) with `regular` and `randomized` modes for moderate vs very large feature counts. The costs: components are linear mixtures with no human-readable meaning, and features should be standardized first.
+
+**t-SNE** is the other named method: nonlinear, built for **visualizing** high-dimensional data in 2–3 dimensions, preserving local neighborhoods. The exam distinction: PCA for *reducing features before training*; t-SNE for *plotting clusters for humans* — it's too slow and unstable to feed a model pipeline.
+
+#### Imbalanced data
+
+Fraud, defects, rare diseases: the positive class is 1% of rows, and a model that predicts "negative" every time scores 99% accuracy while catching nothing. Domain 2 tests the toolkit; Chapter 8 tests the metrics (precision, recall, PR curves — never accuracy). The toolkit:
+
+- **Undersample the majority**: throw away negatives until classes balance. Cheap, but discards data.
+- **Oversample the minority**: duplicate positives. No information lost, but exact copies invite overfitting.
+- **SMOTE** (Synthetic Minority Over-sampling Technique): manufacture *new* minority points by interpolating between a real minority point and its nearest minority neighbors — the exam's favorite named technique, better than naive duplication.
+- **Class weights**: keep the data, change the loss — penalize minority mistakes more. Many algorithms (including XGBoost's `scale_pos_weight`) expose this.
+- **Threshold moving**: train as-is, then lower the decision threshold to favor recall (Chapter 8's demo makes this physical).
+
+One rule outranks them all: **resample only the training set** — never the validation or test set, which must reflect real-world class balance, and always split *before* resampling so synthetic points can't leak across.
+
+#### Try it: rebalance a fraud dataset
+
+<ImbalanceLabDemo />
+
+#### Labeling with SageMaker Ground Truth
+
+Supervised learning needs labels, and **SageMaker Ground Truth** is AWS's managed labeling service: it routes labeling tasks to a **workforce** — Amazon Mechanical Turk (public), your own private team (for sensitive data), or third-party vendors — through built-in task UIs for image classification, object detection (bounding boxes), semantic segmentation, and text tasks.
+
+Its exam-famous feature is **automated data labeling** (active learning): Ground Truth trains a model *on the labels collected so far*, lets it auto-label the examples it's confident about, and sends only the ambiguous ones to humans — reducing labeling cost by up to ~70% on typical workloads. Reflexes: *"label a large dataset at lowest cost"* → Ground Truth with automated labeling; *"confidential images"* → private workforce; and for *ongoing human review of model predictions* in production, the sibling service is **Amazon A2I** (Chapter 10).

@@ -1,0 +1,71 @@
+---
+chapter: 5
+title: "PBMs and the Pharmacy Supply Chain"
+description: "What a PBM actually does — formularies, rebates, pharmacy networks, mail and specialty pharmacy — the controversies, and the ML inside a PBM."
+sections:
+  - "The middleman everyone argues about"
+  - "The five things a PBM does"
+  - "Try it: place the drug on the formulary"
+  - "How PBMs make money"
+  - "Specialty pharmacy: the new center of gravity"
+  - "The controversies and the reform push"
+  - "ML inside a PBM"
+---
+
+import FormularyLeverDemo from "./components/FormularyLeverDemo";
+
+#### The middleman everyone argues about
+
+A **Pharmacy Benefit Manager** sits between four parties who all handle the same pill: the plan sponsor who pays for it, the manufacturer who makes it, the pharmacy that dispenses it, and the member who swallows it. PBMs began in the 1960s–80s as claims processors — the companies that made the plastic drug card work at the register — and evolved into the entities that decide, for most insured Americans, *which drugs are covered, at what member cost, from which pharmacies*.
+
+Concentration is extreme: **CVS Caremark, Express Scripts (Cigna/Evernorth), and OptumRx (UnitedHealth) process roughly 80% of US prescriptions** (Drug Channels Institute), and each is vertically integrated with a top-five insurer and with mail and specialty pharmacies. That integration is why Chapter 1 warned you the org-chart boxes have merged: when Caremark steers a prescription to CVS Specialty, the same conglomerate is the benefit manager, the pharmacy, and often the insurer.
+
+#### The five things a PBM does
+
+1. **Claims adjudication.** The technical core: when a pharmacist scans your prescription, an NCPDP transaction (Chapter 9) hits the PBM and returns in ~1–2 seconds with coverage, member price, and clinical edits. Billions of these per year, at four-nines uptime — an underappreciated piece of national infrastructure.
+2. **Formulary management.** A **formulary** is the covered-drug list, arranged in tiers (typically: Tier 1 generics, Tier 2 preferred brands, Tier 3 non-preferred brands, Tiers 4–5 specialty) with escalating member cost. A **P&T (Pharmacy & Therapeutics) committee** of physicians and pharmacists rules on clinical appropriateness; *within* clinically interchangeable options, the business team negotiates placement — the auction the demo below lets you feel.
+3. **Rebate negotiation.** In classes with competing brands, the PBM trades formulary position for rebates — payments from the manufacturer per dispensed unit, typically defined as a percentage of WAC. Large plan sponsors now commonly receive 90–100% rebate pass-through by contract; PBMs increasingly keep economics via fees instead (see below).
+4. **Pharmacy network management.** PBMs contract pharmacies at "AWP minus X% plus dispensing fee," build narrow/preferred networks, and run **DIR/performance fee** programs (pharmacy pay clawed back after the fact — reformed for Medicare in 2024 to move to point-of-sale).
+5. **Utilization management.** Prior authorization, step therapy ("fail first"), quantity limits, and (their biggest clinical program) **drug utilization review** — real-time safety edits for interactions, duplications, and early refills at the point of sale.
+
+#### Try it: place the drug on the formulary
+
+<FormularyLeverDemo />
+
+#### How PBMs make money
+
+Four streams, in rough order of historical importance:
+
+- **Retained rebates** — the share of manufacturer rebates not passed through to the plan sponsor. Shrinking under contractual and political pressure, but the mechanics survive in a mutated form: the big three each operate **rebate-aggregating GPOs** (Zinc for CVS, Ascent for Express Scripts, Emisar for Optum) that collect *fees from manufacturers* upstream of the "pass-through" calculation — a structure the FTC's 2024 interim report on PBMs flagged directly.
+- **Spread pricing** — charging the plan more for a generic claim than the PBM reimburses the pharmacy, keeping the difference. Multiple state Medicaid audits (Ohio's 2018 audit found ~$224M/year in spread) triggered bans in Medicaid managed care and a broad shift toward pass-through contracts.
+- **Mail and specialty pharmacy margin** — dispensing through owned pharmacies. This is now the profit engine: Drug Channels analyses consistently show the majority of big-PBM gross profit comes from their specialty pharmacies, not from classic PBM services.
+- **Admin and clinical fees** — per-claim and per-member fees, the transparent baseline everyone claims to prefer.
+
+The strategic summary: regulation and scrutiny keep squeezing whichever revenue stream is most visible, and the conglomerates keep shifting economics to the next layer — rebates → spread → specialty dispensing → GPO fees. Analysts who model PBM economics learn to ask not "what's the rebate?" but "where does the margin sit *this* contract cycle?"
+
+#### Specialty pharmacy: the new center of gravity
+
+Specialty drugs — biologics, oncology orals, rare-disease therapies, now GLP-1-adjacent pipelines — are ~2% of prescriptions and over half of drug spend, growing double digits annually (Evernorth's and IQVIA's trend reports concur). PBMs built dedicated **specialty pharmacies** (Accredo at Evernorth, CVS Specialty, Optum Specialty) because these drugs need cold chain, patient training, hub services, and manufacturer-mandated **limited distribution networks**. Two data consequences: specialty fills carry rich program data (patient support enrollment, nurse touchpoints) that ordinary retail claims lack, and the medical-vs-pharmacy benefit split (Chapter 7's J-codes vs. NDC claims) means *no single dataset sees all specialty utilization* — a chronic analytic headache when a drug can be billed either way.
+
+#### The controversies and the reform push
+
+Be able to state both sides honestly:
+
+- **The case for PBMs**: they are the only entity in the chain whose job is to push back on manufacturer prices; generic dispensing rates above 90% and aggressive biosimilar adoption are largely their doing; economists note that plan sponsors, not PBMs, choose the benefit designs members complain about.
+- **The case against**: rebate-driven formularies can prefer high-list/high-rebate drugs over cheaper equivalents (the Humira-biosimilar saga made this visible); member cost-sharing computed off list price in the deductible phase; opacity — the FTC's 2024 interim staff report and its 2024 lawsuit over insulin rebate practices allege the model inflated list prices; independent pharmacies argue reimbursement below acquisition cost plus steering to PBM-owned pharmacies is a squeeze play.
+- **The reform agenda**: rebate pass-through mandates, "delinking" proposals (PBM compensation as flat fees rather than percent-of-list), transparency reporting, and state-level moves — most notably Arkansas's 2025 law (first in the nation) barring PBMs from owning pharmacies in-state, now in litigation. Watch this space; the business model is actively being renegotiated in public.
+
+#### ML inside a PBM
+
+PBM data science enjoys the industry's best raw material: real-time, clean, complete drug-exposure data (every fill, every dose change, every abandonment), refreshed daily. The canonical portfolio:
+
+- **Adherence prediction** — the flagship. Predict which members will fall below 80% PDC (proportion of days covered — computed properly in Chapter 8) on statins, oral diabetics, or RAS antagonists, then trigger interventions: refill reminders, 90-day/mail conversion, pharmacist outreach. The financial hook is concrete: those three PDC measures are triple-weighted Medicare Star measures (Chapter 10), so moving them moves plan bonus revenue. Foundational literature: Osterberg & Blaschke's *NEJM* 2005 adherence review, and Choudhry et al.'s post-MI free-drug RCT (*NEJM* 2011) showing cost-sharing itself suppresses adherence.
+- **Abandonment / non-initiation** — models predicting a new prescription will never be picked up (probability rises steeply with out-of-pocket cost; specialty hubs use these to prioritize benefits-investigation calls).
+- **Drug-trend forecasting** — plan-level spend projections blending utilization models with the LOE calendar, pipeline launches (GLP-1s being the stress test of the decade), and formulary changes.
+- **Formulary and rebate analytics** — simulate market-share shifts from tier moves (the demo above, industrialized), optimize exclusion lists, model rebate-guarantee exposure.
+- **Clinical safety programs** — opioid-risk models (concurrent benzodiazepine flags, morphine-milligram-equivalent trajectories), polypharmacy review targeting for the elderly.
+- **Fraud and diversion** — pharmacy-level anomaly detection: impossible dispensing volumes, brand-switch patterns, phantom refills.
+
+A pattern to notice: every one of these models consumes the drug hierarchy of Chapter 8 (you never model at raw NDC level — you roll up to GCN/GPI or class) and produces actions inside the benefit machinery this chapter described. In healthcare ML, the model is rarely the hard part; knowing *which lever the score pulls* is.
+
+Next: we switch from players to vocabularies — starting with how the system names disease.
