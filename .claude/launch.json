@@ -4,8 +4,22 @@
     {
       "name": "vite-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173,
+      "autoPort": true
+    },
+    {
+      "name": "evelytics-studio",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/sandipsonawane/Developer/my projects/healthcare AI studio/evelytics-studio",
+        "run",
+        "dev"
+      ],
       "autoPort": true
     }
   ]

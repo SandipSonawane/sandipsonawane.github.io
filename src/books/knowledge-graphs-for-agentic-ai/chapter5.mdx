@@ -1,0 +1,49 @@
+---
+chapter: 5
+title: "Communities, Leiden, and DRIFT Search"
+description: "The community-detection machinery that makes Global search work: why Louvain wasn't good enough, what Leiden fixes, how the hierarchy forms, and DRIFT's hybrid answer to entity questions that need broader context."
+sections:
+  - "Community detection as compression"
+  - "Louvain, and where it breaks"
+  - "Try it: why Leiden replaced Louvain"
+  - "Hierarchical communities: a table of contents at every zoom level"
+  - "Try it: DRIFT's hybrid path"
+  - "Choosing a level"
+---
+
+import LeidenClusterDemo from "./components/LeidenClusterDemo";
+import DriftSearchDemo from "./components/DriftSearchDemo";
+
+#### Community detection as compression
+
+Global search (Chapter 4) only works because the community summaries it map-reduces over are few enough to be affordable and large enough to actually mean something. That balance is entirely the job of **community detection**: partitioning the entity graph into clusters of nodes that are more densely connected to each other than to the rest of the graph. It's worth naming what this actually buys you — community detection is a form of lossy compression. A 940-node, 2,600-edge graph (Chapter 4's example) compresses down to ~150 communities at the finest level, each summarizable in one LLM call. Without it, "summarize the whole corpus" has no unit of work smaller than the whole corpus.
+
+GraphRAG's specific choice of algorithm — the **Leiden algorithm** (Traag, Waltman, and van Eck) — matters more than it might look, because the algorithm it replaced has a real, documented failure mode.
+
+#### Louvain, and where it breaks
+
+**Louvain** was, for years, the default community-detection algorithm for large graphs: fast, simple, and good enough for most applications. It works in rounds — locally move each node to whichever neighboring community most improves a quality score called modularity, then collapse each community into a single "super-node" and repeat on the smaller, aggregated graph.
+
+That aggregation step is also Louvain's weakness. Once nodes are merged into a super-node, the algorithm can no longer see the individual connectivity inside it — so a later round can assign new nodes to a community based on the super-node's *aggregate* connections, even if those new nodes share no actual edge with most of the community's members. The result, documented as a known limitation of Louvain: it can output communities that are **internally disconnected** — not just weakly connected, but literally containing an unreachable sub-piece, while still being reported as one community.
+
+#### Try it: why Leiden replaced Louvain
+
+<LeidenClusterDemo />
+
+Leiden's fix is a single added step: a **refinement phase** that runs after Louvain-style aggregation and explicitly checks that every proposed community is internally well-connected, splitting off any piece that isn't before finalizing. It's a small algorithmic addition with an outsized effect on downstream quality — a disconnected "community" produces a community summary that's really describing two unrelated things at once, which quietly degrades every Global search answer that draws on it.
+
+#### Hierarchical communities: a table of contents at every zoom level
+
+GraphRAG doesn't run community detection once — it runs it **hierarchically**, recursively subdividing each community into smaller sub-communities until they can't be meaningfully split further. This produces multiple levels of resolution over the same graph: Level 0 might be 150+ tight clusters of 5–10 closely related entities; Level 1 groups those into 30-odd broader themes; Level 2 collapses further into a handful of top-level categories.
+
+The reason this matters for retrieval, not just for graph theory: Global search's map step (Chapter 4) picks *which level* to map over, and that choice is a direct trade of cost against granularity. Map over Level 0 and you get 150+ LLM calls, each covering a narrow slice — precise, expensive. Map over Level 2 and you get a handful of calls, each summarizing a huge swath of the corpus — cheap, coarse. There's no universally correct level; it depends on how broad the question is and what you're willing to pay to answer it.
+
+#### Try it: DRIFT's hybrid path
+
+<DriftSearchDemo />
+
+DRIFT's trick is using the hierarchy for something other than Global search's map-reduce: instead of mapping over every community at a level, it looks up *one* community — the one near the question's starting entity — and lets that single lookup surface facts a pure 1-hop traversal would never reach. It's a small addition in mechanism and a large one in what it can answer, which is exactly the kind of trade this book keeps returning to: a little precomputed structure, spent carefully, buys a disproportionate amount of retrieval quality.
+
+#### Choosing a level
+
+There's no shortcut around this being a judgment call, so it's worth stating the practical heuristic plainly: use Local search when the question names an entity and the answer is nearby; use DRIFT when the question names an entity but the useful context is a hop or two of *topic*, not graph distance, away; use Global search, at the coarsest level that still separates the corpus's real themes, when the question has no entity to start from at all. Chapter 10 turns this heuristic into something an agent applies automatically instead of a human choosing per query — but every version of that routing logic, automated or not, is really just this section's judgment call encoded as a decision rule.

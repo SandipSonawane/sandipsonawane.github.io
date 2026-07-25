@@ -1,0 +1,55 @@
+---
+chapter: 4
+title: "Microsoft GraphRAG: From Local to Global"
+description: "The paper that started this book's arc: entity graphs, hierarchical community summaries, and the Local/Global search split that finally answers query-focused summarization questions."
+sections:
+  - "The paper: query-focused summarization"
+  - "Try it: step through the indexing pipeline"
+  - "Local search: fan out from an entity"
+  - "Global search: map-reduce over communities"
+  - "Try it: local vs. global, same corpus"
+  - "DRIFT: a hybrid third mode"
+  - "What it costs"
+---
+
+import GraphRAGIndexPipelineDemo from "./components/GraphRAGIndexPipelineDemo";
+import LocalVsGlobalSearchDemo from "./components/LocalVsGlobalSearchDemo";
+
+#### The paper: query-focused summarization
+
+Microsoft Research's *"From Local to Global: A Graph RAG Approach to Query-Focused Summarization"* (Edge, Trinh, Cheng, Bradley, Chao, Mody, Truitt, Metropolitansky, Ness, and Larson; April 2024) is the paper that gave this whole space its name, and it earns the position at the center of this book: nearly every framework covered from here on is either an optimization of this pipeline or a direct reaction against one of its costs. The paper's framing is precise about what problem it's solving, and it's worth repeating exactly because it's easy to blur: standard RAG answers *explicit* retrieval questions — find the passage that contains the answer. GraphRAG targets **query-focused summarization (QFS)** — questions like "what are the main themes in this dataset?" that have no single passage to find, because the answer is a property of the whole corpus. Chapter 1's thematic-question demo was this exact problem, staged.
+
+The paper's method, at a high level: build an entity knowledge graph from the source documents (Chapter 3's extraction pipeline, essentially), detect hierarchical **communities** of closely related entities within that graph, and have an LLM pre-write a summary for every community — before a single user question ever arrives. Query time then becomes a search over these summaries rather than over raw text.
+
+#### Try it: step through the indexing pipeline
+
+<GraphRAGIndexPipelineDemo />
+
+Notice how much of the total pipeline runs before any question is asked. That's not incidental — it's the entire strategy. GraphRAG trades a large, one-time, offline cost (chunking, extraction, community detection, summarization) for a query-time cost that's cheap relative to searching raw text at that scale. Whether that trade is worth it — and for which corpora — is a live debate this book returns to repeatedly, starting with Chapter 6's LazyGraphRAG, which argues the trade isn't worth it nearly as often as the original paper assumed.
+
+#### Local search: fan out from an entity
+
+**Local search** is GraphRAG's answer to entity-centered questions: start from the entity (or entities) the question names, walk outward through the graph to gather directly connected entities, relationships, and their source text, and fold in the community context around that neighborhood. It's conceptually close to the multi-hop traversal from Chapter 1's demo, with one addition — it also pulls in the *community report* for the neighborhood, which supplies context an isolated 1-hop traversal would miss (why does this cluster of entities matter, as a group).
+
+#### Global search: map-reduce over communities
+
+**Global search** is the mode built specifically for query-focused summarization. It has no entity to start from, so instead it runs a **map-reduce** over the community summaries computed at indexing time:
+
+1. **Map**: send the question to every community summary at a chosen hierarchy level, in parallel. Each summary independently produces a partial answer plus a self-rated importance score for how relevant it is.
+2. **Reduce**: discard low-scoring partial answers (most communities, for most questions, contribute nothing) and combine the survivors into one final response.
+
+This is the mechanism that let the demo in Chapter 1 answer "what are the recurring root causes across all our postmortems?" — no search, just a filtered aggregation over precomputed summaries. The paper reports substantial improvements over a standard RAG baseline on comprehensiveness and diversity for this class of question, evaluated across datasets in the roughly 1-million-token range — exactly the scale where "find one relevant chunk" stops meaning anything.
+
+#### Try it: local vs. global, same corpus
+
+<LocalVsGlobalSearchDemo />
+
+The lesson to take from switching between the two modes: **the question tells you which search mode to use, and getting it wrong doesn't just cost accuracy, it costs money** — running Global search's dozens of parallel LLM calls on a question Local search could answer in one is pure waste. Chapter 10 turns this observation into an actual engineering pattern: an agent that reads the question and picks the search mode itself, instead of a human hard-coding one path.
+
+#### DRIFT: a hybrid third mode
+
+GraphRAG ships a third mode, **DRIFT search**, aimed at a gap between the other two: questions that are entity-shaped enough for Local search to find a starting point, but that benefit from the broader context a community summary provides — richer than plain Local search, cheaper than a full Global search map-reduce. DRIFT folds community information into the local fan-out itself, giving Local search's precision a dose of Global search's context without paying for a corpus-wide map step. It's a reasonable default when you're not sure which of the other two modes a question needs — a concern Chapter 6's LazyGraphRAG addresses from a completely different angle: don't precompute the summaries at all, decide what to look at when the question actually arrives.
+
+#### What it costs
+
+The honest accounting, because it's the reason the next three chapters exist: indexing cost in this pipeline scales with corpus size in two compounding ways — extraction-plus-gleaning runs once per chunk (Chapter 3), and summarization runs once per community, where the community count itself grows with corpus size. For a modest corpus this is a few hundred LLM calls, entirely tractable. For a large enterprise corpus, practitioners reported indexing bills running into the tens of thousands of dollars — a cost that has to be paid again in full every time the underlying documents change meaningfully, since the original pipeline has no notion of incremental updates. That single limitation — expensive to build, expensive to rebuild — is the shared target of LazyGraphRAG (Chapter 6) and LightRAG (Chapter 7), each attacking it from a different direction.

@@ -36,6 +36,17 @@ const PLAYERS = [
     ml: "Readmission and sepsis prediction, no-show models, clinical documentation AI, imaging AI.",
   },
   {
+    name: "Health Services Cos.",
+    role: "Optum, Evernorth, CVS Health Services",
+    color: "bg-accent/15 border-accent/40",
+    moneyIn:
+      "Per-member-per-month and per-case fees for care management, utilization management, and behavioral health; capitation for owned clinics; dispensing margin on specialty drugs; data and analytics subscriptions — sold to sibling insurers, rival payers, and employers directly.",
+    moneyOut:
+      "Physician and nurse salaries, clinic operations, drug acquisition for specialty pharmacies, technology.",
+    data: "Both a buyer and a seller of it: claims in, risk scores, groupers, chart-review NLP, and de-identified real-world evidence out.",
+    ml: "Risk-adjustment NLP, impactability and outreach targeting, post-acute length-of-stay models, commercial analytics products.",
+  },
+  {
     name: "Drug Manufacturers",
     role: "Discover, make, and price drugs",
     color: "bg-warning/15 border-warning/40",

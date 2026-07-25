@@ -1,0 +1,52 @@
+---
+chapter: 8
+title: "RAPTOR, HippoRAG, and KAG: Three Other Bets on Structure"
+description: "Not every answer to 'beyond flat RAG' is a knowledge graph. RAPTOR's recursive summarization tree, HippoRAG's Personalized-PageRank-over-a-schemaless-graph, and KAG's logical-form reasoning over a schema-constrained one."
+sections:
+  - "Three answers to the same question"
+  - "RAPTOR: recursive clustering instead of a graph"
+  - "Try it: build and query a RAPTOR tree"
+  - "HippoRAG: hippocampal indexing and Personalized PageRank"
+  - "Try it: watch relevance propagate"
+  - "KAG: logical forms over a schema-constrained graph"
+  - "What each teaches"
+---
+
+import RaptorTreeDemo from "./components/RaptorTreeDemo";
+import PersonalizedPageRankDemo from "./components/PersonalizedPageRankDemo";
+
+#### Three answers to the same question
+
+Chapters 4 through 7 all accept the same basic premise: build an entity graph, then get clever about indexing and querying it. This chapter is a deliberate detour — three frameworks that each answer the underlying question, *"what structure should retrieval be built on?"*, differently enough that none of them are just a variation on GraphRAG's theme. Seeing all three side by side is more useful than reading about any one in isolation, because they disagree with each other in instructive ways: RAPTOR skips the graph entirely, HippoRAG uses a graph but refuses to constrain what can go in it, and KAG uses a graph and insists on constraining it tightly.
+
+#### RAPTOR: recursive clustering instead of a graph
+
+**RAPTOR** — *"Recursive Abstractive Processing for Tree-Organized Retrieval"* (Sarthi, Abdullah, Tuli, Khanna, Goldie, and Manning, Stanford, ICLR 2024) — predates GraphRAG by a few months and takes a structurally different approach: no entities, no relationships, no graph at all. Instead, RAPTOR recursively **clusters and summarizes** chunks of text, bottom-up, into a tree — leaf chunks at the bottom, summaries of clusters of chunks above them, summaries of summaries above that, up to a single root.
+
+#### Try it: build and query a RAPTOR tree
+
+<RaptorTreeDemo />
+
+RAPTOR's headline result is on multi-step reasoning benchmarks: coupling RAPTOR retrieval with GPT-4 improved the best prior result on the QuALITY benchmark by 20 absolute percentage points. The reason connects directly to Chapter 1's argument — a question that needs holistic understanding of a long document has, in a flat chunking scheme, no single chunk that answers it, and RAPTOR's tree gives retrieval access to summaries at exactly the altitude the question needs, without requiring any entity extraction at all. It's proof that "beyond flat RAG" and "knowledge graph" are not synonyms — sometimes a smarter *index over the same text*, with no structured facts extracted, gets you most of the way there.
+
+#### HippoRAG: hippocampal indexing and Personalized PageRank
+
+**HippoRAG** — *"Neurobiologically Inspired Long-Term Memory for Large Language Models"* (OSU NLP Group, NeurIPS 2024) — goes back to an explicit graph, but takes Chapter 2's schema question to its logical extreme: no ontology, no predefined entity or relation types at all, an LLM performs open information extraction with whatever categories the text implies, full stop. The authors frame this deliberately around a neuroscience analogy — the **hippocampal indexing theory** of human long-term memory, where the neocortex processes experience and the hippocampus maintains a lightweight index connecting related pieces of it, enabling fast, associative retrieval without re-processing the underlying content each time.
+
+The mechanism that makes this concrete is **Personalized PageRank (PPR)**: instead of retrieving nodes by embedding similarity to the query alone, HippoRAG seeds PageRank mass at the entities the query names and lets that mass propagate outward through the graph's actual edges. A node's final relevance score depends on whether a real path connects it to the query — not on how textually similar it happens to look.
+
+#### Try it: watch relevance propagate
+
+<PersonalizedPageRankDemo />
+
+This is the cleanest possible illustration of Chapter 1's thesis, mechanized: HippoRAG's authors report it dramatically outperforms prior retrievers on multi-hop QA benchmarks (HotpotQA, 2WikiMultiHopQA) specifically on **"all-recall"** — successfully retrieving every supporting passage for a question in a single retrieval pass, rather than needing multiple rounds — while being both faster and cheaper than the baselines it beats, because PageRank propagation over an already-built graph is far cheaper than repeated LLM-driven multi-hop search.
+
+#### KAG: logical forms over a schema-constrained graph
+
+**KAG** — *"Boosting LLMs in Professional Domains via Knowledge-Augmented Generation"* (Ant Group and Zhejiang University, 2024), built on Ant's open-source **OpenSPG** engine — sits at the opposite end of the schema spectrum from HippoRAG. Where HippoRAG deliberately avoids an ontology, KAG leans into one: domain-constrained knowledge modeling, where node and edge types are specified up front, closer to the RDF-with-OWL rigor Chapter 2 described than to the schemaless extraction the rest of this book mostly assumes.
+
+That structure buys KAG something the other frameworks in this chapter don't attempt: a **hybrid reasoning engine guided by logical forms**, which can chain retrieval with explicit logical inference steps rather than relying entirely on an LLM to reason freely over retrieved text. On professional-domain question answering, KAG's authors report a relative F1 improvement of 19.6% on HotpotQA and 33.5% on 2WikiMultiHopQA over prior methods, and the framework has shipped in production at Ant Group for e-government and e-health Q&A — domains where "the model reasoned its way to a plausible-sounding wrong answer" is a materially worse failure than in most consumer use cases, which is exactly where paying the schema tax tends to be worth it.
+
+#### What each teaches
+
+Laid side by side, the three make a coherent argument: **structure helps retrieval, but which structure, and how much of it, is a design decision with real costs on both sides.** RAPTOR shows that structure doesn't have to mean extracted facts at all — recursive summarization over raw chunks gets you a long way for holistic, single-document reasoning. HippoRAG shows that a schemaless graph plus a genuinely graph-native retrieval algorithm (PPR, not just traversal) can solve multi-hop retrieval efficiently, without an ontology's design overhead. KAG shows that when the domain punishes hallucinated reasoning severely enough, the schema and logical-form overhead pays for itself. None of these are strictly better than GraphRAG or LightRAG — they're different points on the same trade-off surface Chapters 4 through 7 have been mapping all along, and the right one depends on your document type, your question shape, and how much a confidently wrong answer costs you. Chapter 9 leaves this surface behind for a different question entirely: what happens when the graph isn't indexing a fixed corpus at all, but remembering a world that keeps changing underneath it.

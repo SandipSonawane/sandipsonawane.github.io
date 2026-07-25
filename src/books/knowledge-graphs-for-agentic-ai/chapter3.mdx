@@ -1,0 +1,53 @@
+---
+chapter: 3
+title: "Building Graphs with LLMs"
+description: "How modern pipelines turn unstructured text into a graph: LLM-based open information extraction, gleaning passes for recall, entity resolution, and the incremental-vs-batch question every framework in this book has to answer."
+sections:
+  - "Open information extraction, on demand"
+  - "Try it: chunk to graph"
+  - "Entity resolution: same thing, different name"
+  - "Try it: merge, or don't?"
+  - "Incremental vs. batch construction"
+  - "What extraction gets wrong"
+---
+
+import ExtractionPipelineDemo from "./components/ExtractionPipelineDemo";
+import EntityResolutionDemo from "./components/EntityResolutionDemo";
+
+#### Open information extraction, on demand
+
+Every framework in this book — GraphRAG, LightRAG, HippoRAG, KAG, RAG-Anything — starts from the same first step: turn a chunk of unstructured text into a set of `(subject, predicate, object)` triples, automatically, with no human in the loop. The technique that makes this possible predates LLMs by over a decade — **open information extraction (OpenIE)**, extraction that doesn't require a predefined schema of relation types, unlike classical relation extraction — but LLMs made it dramatically better and dramatically cheaper to run. A single prompt like *"list every entity and relationship in this text as a JSON list of triples"* now does in one API call what used to require a trained extraction model per relation type.
+
+This isn't zero-cost, though, and the design choices in this step ripple through every later chapter. Get extraction wrong — miss an entity, invent a relationship, extract "Acme Robotics" three different ways — and no amount of clever retrieval downstream will recover the fact that was never captured.
+
+#### Try it: chunk to graph
+
+The demo below walks through Microsoft's GraphRAG indexing pipeline's actual extraction technique, including its answer to the recall problem: a single LLM pass over a dense chunk reliably misses entities, so GraphRAG **gleans** — it explicitly asks the model *"did you miss anything?"* and runs another pass if the answer is yes, capped at a small number of rounds (typically one or two) to bound cost.
+
+<ExtractionPipelineDemo />
+
+Gleaning is a small technique with an outsized effect on recall, and it generalizes past graph construction: any time you're asking an LLM to enumerate something exhaustively from a document — entities, action items, edge cases — a single pass under-counts, and a cheap "are you sure you got everything?" follow-up recovers a meaningful fraction of what was missed.
+
+#### Entity resolution: same thing, different name
+
+Extraction happens chunk by chunk, independently, which means the same real-world entity routinely gets extracted more than once under slightly different names: `"Dr. Jane Smith"` in one document, `"J. Smith"` in another, `"Jane Smith, MD"` in a third. Left alone, this fragments one node's worth of information across three disconnected nodes — exactly the kind of connection-loss Chapter 1 built the whole book's motivation around, just reintroduced at the extraction step instead of the retrieval step.
+
+**Entity resolution** (also called entity deduplication or record linkage — a much older problem in databases, newly relevant here) merges these mentions back into one canonical node. The common recipe blends a few signals: string similarity on the name itself, embedding similarity on the name plus surrounding context, and — when the stakes justify the cost — an LLM verification pass that looks at two candidate mentions side by side and answers "same entity, yes or no?" directly.
+
+#### Try it: merge, or don't?
+
+<EntityResolutionDemo />
+
+The demo's numbers aren't cherry-picked to make a point cleanly — they're a realistic instance of a problem that has no clean threshold. This is why production pipelines rarely rely on a single similarity score: LightRAG (Chapter 7) and KAG (Chapter 8) both layer additional signals — shared properties, graph context, an LLM adjudication step for close calls — precisely because "one number, one threshold" leaves money on the table in both directions at once.
+
+#### Incremental vs. batch construction
+
+The last design fork in this chapter is about *when* extraction runs. **Batch construction** — read the whole corpus, extract everything, resolve everything, build the graph once — is what the original GraphRAG pipeline does, and it has a real advantage: entity resolution and community detection (Chapter 5) both get to see the entire corpus at once, which produces better global structure. The cost is that adding one new document means re-running some or all of that pipeline.
+
+**Incremental construction** — extract from a new document and merge it into the existing graph without touching everything else — is the harder engineering problem, and it's the specific advantage LightRAG (Chapter 7) is built around: new documents merge in without a full reconstruction pass. Whether that trade-off matters to you depends entirely on how often your corpus changes. A quarterly compliance archive can afford nightly batch rebuilds; a live support-ticket system or an agent's own memory (Chapter 9) cannot.
+
+#### What extraction gets wrong
+
+Worth stating plainly before moving on, because every later chapter inherits this risk: LLM extraction hallucinates relationships the same way LLM generation hallucinates facts. A model asked to find relationships will sometimes find ones that aren't really there, especially in dense or ambiguous text, and a schemaless pipeline (Chapter 2) has no ontology to catch the mistake at write time. This is one of the reasons KAG's designers built their hybrid reasoning engine around logical-form verification rather than trusting raw extraction outright (Chapter 8), and it's why any production graph benefits from keeping a pointer back to the source chunk for every extracted triple — not for display polish, but so a wrong answer can be traced to the exact sentence that produced it and fixed at the source.
+
+With extraction covered, Chapter 4 turns to what happens next: how Microsoft's GraphRAG takes this raw, per-chunk graph and turns it into something queryable at the scale of an entire corpus.

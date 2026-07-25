@@ -1,0 +1,48 @@
+---
+chapter: 7
+title: "LightRAG: Dual-Level Retrieval and Incremental Graphs"
+description: "HKU's LightRAG: retrieval that fuses entity-level and theme-level search on every query instead of forcing a mode choice, a graph+vector hybrid index, and updates that don't require reprocessing the corpus."
+sections:
+  - "A different bet: keep the graph, drop the ceremony"
+  - "Dual-level retrieval: low-level and high-level, together"
+  - "Try it: two branches, one query"
+  - "The graph+vector hybrid index"
+  - "Incremental updates without full reconstruction"
+  - "Try it: adding documents to a live corpus"
+  - "How LightRAG compares"
+---
+
+import DualLevelRetrievalDemo from "./components/DualLevelRetrievalDemo";
+import IncrementalUpdateDemo from "./components/IncrementalUpdateDemo";
+
+#### A different bet: keep the graph, drop the ceremony
+
+**LightRAG** — *"LightRAG: Simple and Fast Retrieval-Augmented Generation"* (Guo, Xia, Yu, Ao, and Huang, University of Hong Kong's Data Science and Engineering Lab, October 2024) — takes a different angle on the same cost problem Chapter 6 covers. Where LazyGraphRAG defers community summarization to query time but keeps GraphRAG's basic Local/Global architecture, LightRAG rethinks the architecture itself: no mode selection, no hierarchical community summaries to precompute, and — the feature that gives the framework its name in the paper's own results — updates that don't require touching the rest of the graph.
+
+#### Dual-level retrieval: low-level and high-level, together
+
+GraphRAG asks you (or, later, an agent) to pick a search mode per query — Local, Global, or DRIFT (Chapters 4–5). LightRAG instead decomposes *every* query into two keyword sets automatically: **low-level keywords**, specific entities and relationships the query names directly, and **high-level keywords**, the broader themes and concepts the query implies. Both retrieval branches — low-level fine-grained entity matching, high-level thematic matching against the graph's higher-order structure — run on every query, and their results are fused into one context before generation.
+
+#### Try it: two branches, one query
+
+<DualLevelRetrievalDemo />
+
+The practical upshot: a question that's mostly specific but has a thematic undertone (or vice versa) doesn't force a binary choice the way GraphRAG's mode selection does — both branches contribute, weighted by how strongly each actually matched. It's a real simplification of the retrieval-time decision that Chapter 5 spent a full section on (which level, which mode), traded for less architectural control over exactly how each branch is computed.
+
+#### The graph+vector hybrid index
+
+LightRAG doesn't abandon vector search — it layers the graph on top of it. Entities, relationships, and their source chunks are all embedded and stored in a vector index *alongside* the graph structure, so retrieval can fall back to, or blend with, ordinary similarity search wherever graph structure alone comes up thin. This hybrid design is also what makes LightRAG comparatively light to operate: it's built to run against embedded, lightweight backends — Kùzu (Chapter 2) is one supported option — rather than assuming a dedicated graph database server, which lowers the barrier to trying it against a modest corpus considerably.
+
+#### Incremental updates without full reconstruction
+
+This is LightRAG's headline claim against full GraphRAG, and it follows directly from a structural choice: because LightRAG doesn't rely on hierarchical, whole-graph-optimal community detection (Chapter 5) the way GraphRAG's pipeline does, adding a new document doesn't risk shifting community boundaries somewhere else in the graph. New entities and relationships extract and merge into the existing structure directly — no whole-corpus reprocessing required.
+
+#### Try it: adding documents to a live corpus
+
+<IncrementalUpdateDemo />
+
+This is the single feature that decides whether GraphRAG or LightRAG fits a given deployment more than any accuracy benchmark does. A quarterly compliance archive that's finalized once and queried for months barely notices the difference. A support-ticket system, a changelog, or — the subject of Chapter 9 — an agent's own memory, which is being written to constantly, cannot tolerate a "reindex everything" step on every update, and this is exactly the gap LightRAG was built to close.
+
+#### How LightRAG compares
+
+Its authors report considerable improvements in both retrieval accuracy and efficiency against prior graph-based RAG approaches, and — separately from raw accuracy — meaningfully lower operating cost for updates specifically, which is the metric the two demos in this chapter make concrete rather than abstract. The honest trade against full GraphRAG: what you give up is the deliberate, whole-corpus-aware community hierarchy that makes Global search's map-reduce (Chapter 4) so effective at genuinely corpus-wide summarization. LightRAG's high-level retrieval branch approximates that, but it's an approximation, not the same guarantee — the right choice, again, depends on whether your workload looks more like "static corpus, deep thematic questions" or "living corpus, mixed specific-and-thematic questions arriving constantly." Chapter 8 covers three frameworks that answer the same underlying question — what structure should retrieval actually be built on — with three answers that look nothing like either GraphRAG's communities or LightRAG's dual-level index.
