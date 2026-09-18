@@ -7,13 +7,13 @@ import DemoCard from "./DemoCard";
 const LABS = {
   anthropic: {
     name: "Anthropic",
-    shipped: "Memory tool (memory_20250818) + Managed Agents memory stores",
+    shipped: "Memory tool + Managed Agents memory stores + Dreaming (May 2026)",
     mechanism:
-      "A filesystem. Memory stores mount into the agent's container at /mnt/memory/<store>/ and the agent reads and writes them with ordinary file tools — no dedicated memory API. Every mutation creates an immutable version record, giving an audit trail, rollback, and redaction.",
+      "A filesystem. Memory stores mount into the agent's container at /mnt/memory/<store>/ and the agent reads and writes them with ordinary file tools — no dedicated memory API. Every mutation creates an immutable version record, giving an audit trail, rollback, and redaction. Then Dreaming: a scheduled pass between sessions that reads past sessions and memory stores, merges duplicates, resolves contradictions, and writes plain-text notes and structured \"playbooks\" for future runs.",
     plusContext:
-      "Paired with two context controls: compaction (summarize older turns) and context editing (clear stale tool results outright).",
+      "Dreaming never touches model weights — it rewrites files. Harvey reported roughly 6x task-completion after adopting it. Paired with compaction and context editing for in-session context control.",
     graph: false,
-    bet: "Files + version history + context discipline",
+    bet: "Files + version history + a consolidation loop",
   },
   openai: {
     name: "OpenAI",
@@ -23,6 +23,16 @@ const LABS = {
     plusContext: "Memory is treated as workspace state, not as a queryable structure.",
     graph: false,
     bet: "Vector retrieval + a durable workspace",
+  },
+  google: {
+    name: "Google (Memory Bank + ADK 2.0)",
+    shipped: "Memory Bank, GA with ADK 2.0 on May 19, 2026",
+    mechanism:
+      "Identity-scoped memories, each an independent self-contained record with a name, a scope (agent and user), and a fact. New information is extracted from sessions and consolidated with existing memories so they evolve; retrieval is similarity search.",
+    plusContext:
+      "The documentation describes no entity-relationship or graph structure between memories — they are a flat, consolidating set of facts.",
+    graph: false,
+    bet: "Scoped fact records + consolidation + similarity search",
   },
   moonshot: {
     name: "Moonshot (Kimi K2.5 / K2.6)",
@@ -61,8 +71,8 @@ const FrontierBetsDemo = () => {
 
   return (
     <DemoCard
-      title="Five bets on the same problem"
-      caption="Four frontier labs, one book. Every one of them is trying to get the right information in front of a model at the right moment — and only one of the five reaches for a graph to do it."
+      title="Six bets on the same problem"
+      caption="Five frontier labs, one book. Every one of them is trying to get the right information in front of a model at the right moment — and only one of the six reaches for a graph to do it."
     >
       <div className="flex gap-1.5 flex-wrap mb-3">
         {Object.entries(LABS).map(([k, l]) => (
@@ -101,10 +111,11 @@ const FrontierBetsDemo = () => {
       </div>
 
       <p className="text-xs text-base-content/60 mt-3">
-        Click through all five. The frontier labs bet on making the <em>model</em> better at
-        finding things — more parallelism, better-trained search, stricter context hygiene. This
-        book bets on making the <em>index</em> better structured. Those are different answers to
-        the same question, and the next demo shows what the benchmarks say about which one wins.
+        Click through all six. The frontier labs bet on making the <em>model</em> better at
+        finding things — more parallelism, better-trained search, stricter context hygiene,
+        and now consolidation loops that rewrite memory between sessions. This book bets on
+        making the <em>index</em> better structured. Those are different answers to the same
+        question, and the next demo shows what the benchmarks say about which one wins.
       </p>
     </DemoCard>
   );

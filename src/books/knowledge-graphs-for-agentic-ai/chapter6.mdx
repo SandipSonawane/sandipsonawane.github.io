@@ -24,6 +24,8 @@ It's a genuinely different bet than Chapter 4's design, not a tuning knob on top
 
 Concretely, LazyGraphRAG skips the community-summarization stage of the indexing pipeline (Chapter 4, stage 6) entirely. Indexing still builds the entity graph and detects communities structurally — that part is comparatively cheap, mostly graph algorithms rather than LLM calls — but no LLM ever writes a summary of what a community *means* until a question arrives that needs to know. Microsoft Research reports this brings indexing cost down to roughly the same ballpark as a plain vector index, and around 0.1% of full GraphRAG's indexing cost for comparable corpora.
 
+A practical caveat that has grown more important with time: **LazyGraphRAG never shipped in the open-source GraphRAG library.** Microsoft made it available through Microsoft Discovery, its Azure-hosted agentic platform for scientific research, and the long-running GitHub discussion about integrating it into `microsoft/graphrag` was overtaken by that library entering maintenance mode in 2026 (Chapter 4). So as of September 2026 you can read the design and you can use it inside Discovery, but you cannot `pip install` it — which makes LazyGraphRAG something to learn the idea from and reimplement, rather than adopt as code. The idea, fortunately, is the valuable part.
+
 #### Try it: cost vs. corpus size
 
 <LazyVsFullIndexDemo />

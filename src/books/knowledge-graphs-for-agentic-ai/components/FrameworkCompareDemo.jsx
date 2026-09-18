@@ -13,11 +13,10 @@ const PRIORITIES = [
 
 const FRAMEWORKS = [
   { name: "Plain vector search (baseline)", chapter: 1, global: false, cheap: true, incremental: true, multimodal: false, domainStrict: false, complexity: 0 },
-  { name: "LightRAG", chapter: 7, global: true, cheap: true, incremental: true, multimodal: false, domainStrict: false, complexity: 2 },
+  { name: "LightRAG", chapter: 7, note: "absorbed RAG-Anything in May 2026 — multimodal is now built in", global: true, cheap: true, incremental: true, multimodal: true, domainStrict: false, complexity: 2 },
   { name: "HippoRAG", chapter: 8, global: false, cheap: true, incremental: true, multimodal: false, domainStrict: false, complexity: 2 },
-  { name: "LazyGraphRAG", chapter: 6, global: true, cheap: true, incremental: false, multimodal: false, domainStrict: false, complexity: 3 },
-  { name: "RAG-Anything", chapter: 11, global: true, cheap: false, incremental: true, multimodal: true, domainStrict: false, complexity: 3 },
-  { name: "GraphRAG", chapter: 4, global: true, cheap: false, incremental: false, multimodal: false, domainStrict: false, complexity: 4 },
+  { name: "LazyGraphRAG", chapter: 6, note: "never shipped in the open-source library — Microsoft Discovery only", global: true, cheap: true, incremental: false, multimodal: false, domainStrict: false, complexity: 3 },
+  { name: "GraphRAG", chapter: 4, note: "in maintenance mode: bug fixes and CVEs only, no new features", global: true, cheap: false, incremental: false, multimodal: false, domainStrict: false, complexity: 4 },
   { name: "KAG", chapter: 8, global: false, cheap: false, incremental: false, multimodal: false, domainStrict: true, complexity: 4 },
 ];
 
@@ -35,7 +34,7 @@ const FrameworkCompareDemo = () => {
   return (
     <DemoCard
       title="Which framework fits your constraints?"
-      caption="Toggle the priorities that matter for your corpus. Ties break toward the simpler option — including the vector-search baseline, on purpose: Chapter 11's 'Is GraphRAG even needed?' is the reminder to measure against it before reaching for anything below."
+      caption="Toggle the priorities that matter for your corpus. Ties break toward the simpler option — including the vector-search baseline, on purpose: Chapter 11's 'Is GraphRAG even needed?' is the reminder to measure against it before reaching for anything below. Status notes are current as of September 2026."
     >
       <div className="flex gap-1.5 flex-wrap mb-3">
         {PRIORITIES.map((p) => (
@@ -61,6 +60,9 @@ const FrameworkCompareDemo = () => {
           <div>
             <span className="font-bold">{f.name}</span>{" "}
             <span className="text-base-content/40">— Ch. {f.chapter}</span>
+            {f.note && (
+              <div className="text-[10px] text-base-content/50 mt-0.5">{f.note}</div>
+            )}
           </div>
           <div className="font-mono text-base-content/60">
             {active.length > 0 ? `${f.score}/${active.length} matched` : "—"}

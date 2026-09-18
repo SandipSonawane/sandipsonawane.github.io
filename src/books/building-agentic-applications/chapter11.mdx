@@ -1,91 +1,112 @@
 ---
 chapter: 11
-title: "Production: Safety, Evals, and Cost"
-description: "What separates a demo from a system people depend on: prompt injection and the lethal trifecta, evaluating nondeterministic agents with pass@k and pass^k, observability, and the prompt-caching economics that decide affordability."
+title: "Memory and Long-Running Agents"
+description: "Work that outlives every context window: the four memories an agent needs, the initializer–worker harness, resets versus compaction, verification as a ratchet, outcome loops, dreaming — and agents that run on a schedule instead of a conversation."
 sections:
-  - "The demo-to-product gap"
-  - "Prompt injection and the lethal trifecta"
-  - "Try it: the injection lab"
-  - "Evaluating a thing that won't sit still"
-  - "Try it: pass@k vs. pass^k"
-  - "Observability for agents"
-  - "The economics: caching or bankruptcy"
-  - "A production readiness checklist"
+  - "The goldfish problem"
+  - "Four kinds of memory"
+  - "Try it: what does session 12 know?"
+  - "The environment is the best memory"
+  - "A harness for the long haul"
+  - "Try it: eight sessions, one project"
+  - "Resets, not just compaction"
+  - "The ratchet: verification makes time safe"
+  - "Outcomes: tell it what done looks like"
+  - "Dreaming: memory that consolidates itself"
+  - "Try it: a dreaming pass"
+  - "Agents without a user"
 ---
 
-import InjectionLabDemo from "./components/InjectionLabDemo";
-import AgentEvalDemo from "./components/AgentEvalDemo";
+import AgentMemoryDemo from "./components/AgentMemoryDemo";
+import LongRunHarnessDemo from "./components/LongRunHarnessDemo";
+import DreamingDemo from "./components/DreamingDemo";
 
-#### The demo-to-product gap
+#### The goldfish problem
 
-An agent demo and an agent product look identical for about thirty seconds. The demo runs once, on a friendly input, with the builder watching. The product runs thousands of times a day, on inputs nobody anticipated — some of them written by adversaries — while no one watches, spending real money, where a mistake reaches a customer. Everything in this chapter lives in that gap. None of it makes the agent more *capable*; all of it decides whether the capability is *trustworthy* — and trustworthy is the only kind of capability a business can build on.
+Every technique so far stretches a single session: compaction buys turns, subagents buy windows. But ambition has outrun both. The tasks teams now hand agents — *build this app, migrate this codebase, maintain this pipeline* — span hours or days: dozens or hundreds of sessions, where **each new session begins with no memory of what came before**. Anthropic's harness engineers call this the core challenge of long-running agents, and no bigger window fixes it: million-token contexts arrived in 2026 and the work grew to exceed them within months.
 
-#### Prompt injection and the lethal trifecta
+The fix is the oldest one in computing: if the process can't remember, **write state somewhere durable and design the process to rebuild from it**. A long-running agent is less like a long-thinking mind and more like a relay team — each runner sprints one leg, then hands over a baton that must contain *everything the next runner needs*. This chapter is about engineering the baton — and, by its end, about a second process that improves the baton while no one is running.
 
-Start with the threat that is genuinely new. Classic software keeps code and data in separate lanes; an LLM has only one lane — everything is tokens — so it cannot fundamentally distinguish *instructions from its operator* from *instructions embedded in content it's processing*. That is **prompt injection**: an attacker hides commands inside data the agent will read — a web page, an email, a code comment, a tool result from a compromised MCP server (Chapter 7) — and the agent, helpfully, obeys them.
+#### Four kinds of memory
 
-Security researcher Simon Willison's framing has become the industry's shorthand: the danger spikes when an agent has all three legs of the **lethal trifecta** at once —
+Production agents converge on four complementary mechanisms, distinguishable by the question each answers at session boot:
 
-1. **access to private data** (your files, your database, your secrets),
-2. **exposure to untrusted content** (anything fetched from the outside world), and
-3. **a way to exfiltrate** (any outbound channel — a web request, an email, a commit to a public repo).
+1. **The environment** — *what is true?* The codebase, the git history, the database, the passing-or-failing tests. Always present, always current, and uniquely trustworthy: it can't drift from reality because it *is* reality.
+2. **Standing instructions** (`CLAUDE.md` / `AGENTS.md`, Chapter 5) — *how do we work here?* Conventions, commands, prohibitions. Written mostly by humans, loaded every session.
+3. **Progress notes** (a `PROGRESS.md`, plan file, or task list) — *where does work stand?* What's done, what's in flight, what's blocked and why, what's next. Written *by the agent*, at session end, for its successor — Chapter 6's notes-to-self, graduated from surviving compaction to surviving termination.
+4. **A memory directory** — *what have we learned?* Durable facts that pay rent across sessions: "the staging DB resets on Mondays," "test_sync is flaky, ignore it," "the user prefers small PRs." Typically one small file per fact with a one-line index, so future sessions can skim cheaply and read deeply only when relevant — progressive disclosure yet again.
 
-Hold all three and a single poisoned web page can read your secrets and ship them to an attacker — without exploiting a single bug, just by *asking the agent nicely, in text*. Remove **any one leg** and that specific catastrophe can't complete. This is why the defenses you met piecemeal — egress allowlists, permission gates on sensitive reads, sandboxes (Chapter 5) — are not redundant belt-and-suspenders; each one *severs a different leg*, and the discipline is to never let an agent hold all three over data that matters.
+The taxonomy earns its keep in debugging: when a long project goes sideways, ask *which question got a wrong answer*. Re-implementing existing code is a progress-notes failure; tripping over the Monday DB reset twice is a memory-directory failure; violating conventions is a standing-instructions failure.
 
-#### Try it: the injection lab
+#### Try it: what does session 12 know?
 
-A malicious instruction arrives inside a tool result. Toggle defenses, run the attack, and watch *where* the kill-chain breaks under each combination.
+Toggle the mechanisms and watch what the twelfth session of a project knows at boot — and what it must expensively rediscover.
 
-<InjectionLabDemo />
+<AgentMemoryDemo />
 
-The lab's real lesson is its top row: with no defenses, a forum post owns your machine. Its second lesson is subtler — **no single layer is trustworthy alone**. Trained-in resistance is probabilistic (a cleverer injection slips past); permission gates suffer click-fatigue (the hundredth prompt gets rubber-stamped); allowlists can be misconfigured. So production harnesses run *all* the layers and design assuming each can fail — defense in depth, because the attacker only needs one good day and you need every day. Two field rules fall out: prefer architectures where the agent never simultaneously holds private data *and* an open egress channel while reading untrusted content; and keep a human in the loop for the genuinely irreversible, outward-facing actions (Chapter 5's hard cases) no matter how confident the agent sounds.
+#### The environment is the best memory
 
-#### Evaluating a thing that won't sit still
+Before adding clever memory infrastructure, squeeze the memory that's already there. The environment has properties no note can match — it's verifiable (run the tests), complete (every line is there), and never stale. The practices that exploit it:
 
-You can't ship what you can't measure, and agents resist measurement in a way ordinary software doesn't: run the same agent on the same input twice and you may get different actions, different paths, and *both* correct. Traditional assertions (`assertEqual(output, expected)`) shatter on this. Agent evaluation adapts on three fronts:
+- **Commit constantly.** A git history of small, well-messaged commits is a machine-readable project diary: `git log` tells the next session what happened; `git diff HEAD~1` shows exactly where work stopped; a bad session gets *reverted* rather than debugged. Cheap mistakes, again (Chapter 5).
+- **Make state legible.** Failing tests that name the unfinished feature, TODO markers at the exact stopping point, a feature flag listing what's off — structure the *artifact* so it broadcasts its own status.
+- **Trust it over notes.** Notes record *intent*; the environment records *fact*. A session that boots should verify the progress file against reality (run the tests, check the log) before building on it — notes go stale; reality doesn't.
 
-- **Score outcomes, not transcripts.** Don't assert the agent took *your* path; assert it reached an acceptable *end state* — tests pass, the invoice balances, the booking exists. There are many right roads (this is the point of agents), so grade the destination. Where ground truth is fuzzy (was this a good summary?), an **LLM-as-judge** — a separate model scoring against a rubric — is the standard tool, validated against human ratings before you trust it.
-- **Build the eval set from real transcripts.** Your logs (next section) are the richest source of test cases: every weird production run becomes a regression test. This is the same prototype→evaluate→optimize loop from Chapter 4, now governing the whole agent.
-- **Measure across repetitions, because one run proves nothing.** Which brings us to the metric that matters most — and trips up the most teams.
+The limit is equally important: the environment can't store *why*. Why refresh tokens live server-side, why the migration skips table X — decisions-with-reasons (Chapter 6's compaction lesson) are exactly what notes and memory exist to carry. Code is what; memory is why.
 
-#### Try it: pass@k vs. pass^k
+#### A harness for the long haul
 
-Two metrics, one agent, opposite conclusions. **pass@k** asks: *does at least one of $$k$$ tries succeed?* **pass^k** asks: *do all $$k$$ tries succeed?* Move the per-trial success rate and watch them diverge violently.
+Anthropic's published blueprint for multi-day autonomous work assembles those pieces into a two-role design:
 
-<AgentEvalDemo />
+- An **initializer agent** runs once: scaffolds the environment, expands the goal into a structured feature list (`features.json` — dozens of features with pass/fail criteria, marked `failing` until proven otherwise), writes the `init.sh` a future session runs to get a working environment, and seeds `PROGRESS.md`.
+- A **worker agent** then runs over and over, each session a fresh window with the same contract: boot via `init.sh` → read progress and the feature list → **pick one feature** → implement it → run the tests → update `PROGRESS.md` → commit → exit. One feature per session, even if there's window to spare.
 
-The gap between the green curve and the red one is the gap between a *demo metric* and a *product metric*, and choosing the wrong one is how teams ship agents that dazzle in the lab and disappoint in the field. **pass@k** flatters: with cheap, checkable retries — you run the agent ten times and keep the run whose tests pass — an 80%-per-trial agent clears 99.99%, and that's a legitimate way to *use* an agent. **pass^k** is brutal and honest: when each run faces its own user who experiences *every* outcome, consistency is the product, and that same agent delivers a clean ten-for-ten only 11% of the time. The discipline is to pick your metric from how the agent is *used*, before the score can bias the choice: cheap verifiable retries → pass@k; an autonomous agent acting unsupervised (Chapter 10) → pass^k, because there's no human to keep the good run.
+The deliberate smallness is the design. A session that tries to do everything ends mid-thought with a sprawling diff and an unwritable summary; a session scoped to one feature ends at a *clean boundary* — tests green, work committed, baton written. The 2026 three-role variant (planner, generator, evaluator — Chapter 10) wraps the worker in a skeptical grader; the principle is unchanged — explicit roles, durable artifacts between them. Notice what the harness is really doing: converting one impossible long task into many possible short ones, with files as the interfaces between them. It's the orchestrator–worker pattern rotated from space into time — workers separated by hours instead of running in parallel, coordinating through the repository instead of through messages.
 
-#### Observability for agents
+#### Try it: eight sessions, one project
 
-When an agent misbehaves in production, "it gave a wrong answer" is the report you get and the least useful one possible. Agent observability means capturing the whole trajectory, because the bug is almost always in the *path*, not the final token:
+The same model builds the same app eight sessions in a row — with the harness, and without it. Run both.
 
-- **The full transcript** of every run — system prompt, each tool call with arguments, each result, each model turn. This is the agent's complete state (Chapter 3's lesson made operational), and it's both your debugger and your eval mine.
-- **Decision points** — where the agent chose between tools, where it retried, where it gave up. Most failures are a *wrong turn three steps before* the visible symptom; without the path you debug the symptom and miss the cause.
-- **Resource metrics per run** — tokens, dollars, wall-clock, tool-call counts, cache hit rate. These catch the silent failure mode that never throws an error: the agent that *works* but costs 5× what it should because it re-reads the same file twelve times.
+<LongRunHarnessDemo />
 
-The practical mandate: log trajectories from day one, structured, searchable, with the cost metrics attached. You cannot debug, eval, or budget an agent you can't replay — and unlike a stack trace, an agent's "stack" vanishes the instant the loop returns unless you wrote it down.
+#### Resets, not just compaction
 
-#### The economics: caching or bankruptcy
+Chapter 6 taught compaction: summarize the transcript and continue in a fresh window. Long-running work exposed its limit. Anthropic's harness-design team observed models exhibiting **"context anxiety"** — wrapping up work prematurely as they sensed the window filling — and found that **context resets with structured handoffs** beat compaction for multi-hour builds: instead of summarizing a bloated transcript, *end the session cleanly*, write the baton (progress, decisions, next step), and start the next session empty. The reborn agent reads a deliberate handoff, not a lossy digest of everything.
 
-Chapter 3 warned that the agent loop re-sends the entire growing transcript every turn — cost scaling roughly with the square of turn count. Left alone, this makes serious agents unaffordable. The structural rescue is **prompt caching**, and understanding it is the difference between an agent that pencils out and one that doesn't.
+The two techniques now sit in a hierarchy. Compaction is the emergency brake inside a session — cheap, automatic, imperfect. A reset is the planned pit stop between sessions — slightly more expensive to write, far higher fidelity, and the natural boundary for commits and verification. Harnesses that only compact drift; harnesses that reset at feature boundaries ratchet. Which brings us to the ratchet.
 
-The key property: across an agent's turns, the prompt is *append-only* — turn $$N+1$$ is turn $$N$$'s context plus a little more. So the provider can cache the processed prefix and charge a fraction (often ~10%) to reuse it, billing full price only on the new tail. The effects compound:
+#### The ratchet: verification makes time safe
 
-- **Order your context by stability.** Static first (system prompt, tool definitions, standing instructions), dynamic last (the live transcript). One mutated token *early* invalidates the cache for everything after it; the same change *late* costs almost nothing. This single layout decision can swing an agent's bill several-fold — which is also why a cache-aware harness never edits its own system prompt mid-session.
-- **Caching and compaction interact.** Compaction (Chapter 6) rewrites the prefix and *busts the cache* — a real cost that argues for compacting at deliberate boundaries, not thrashing near the limit.
-- **The other levers are familiar.** Concise tool results (Chapter 4) shrink the tail you pay full price for; subagents (Chapter 9) move exploration into windows that don't bloat the lead's billable prefix; routing (Chapter 9) sends easy turns to cheaper models. Every efficiency technique in this book is also a cost-control technique — which is no coincidence, since tokens are simultaneously the attention budget *and* the invoice.
+A long-running agent's real enemy isn't forgetting — the baton handles that — it's **drift**: small unverified errors compounding across sessions until session 30 is building confidently on session 12's mistake. With a human reviewing every session, drift gets caught; the whole point of long-running autonomy is that no human is watching. After enough sessions, the probability that *everything* is still sound decays like $$p^n$$ — unless something resets it.
 
-The mindset shift production forces: **tokens are a budget you architect around, not an afterthought you optimize later.** A 30× cost difference between a naïve and a cache-aware harness — same model, same task — is routine, and it's decided by structure, not cleverness.
+That something is **verification as a ratchet**: a mechanical check that must pass before a session may hand off — the test suite, the linter, the build, end-to-end checks against the feature list's pass criteria. Tests-pass-before-commit means every baton handoff happens from a *known-good state*; a session that breaks something can't pass the baton until it's fixed, so errors die in the session that made them instead of compounding. The ratchet clicks forward and never slips back.
 
-#### A production readiness checklist
+This inverts a common instinct about test discipline being bureaucracy that slows agents down. For autonomous agents the opposite is true: **the strength of the ratchet sets the ceiling on safe autonomy.** A project with a fast, honest test suite can absorb hundreds of unsupervised sessions; a project where "looks done" is the only check can absorb about two. If you want more autonomy, the highest-leverage investment is usually not a better agent — it's a better test suite.
 
-Before an agent meets real users and real money:
+#### Outcomes: tell it what done looks like
 
-- **Injection:** the agent never holds all three legs of the lethal trifecta over data that matters; egress is allowlisted; sensitive reads and irreversible outward actions are gated; defenses are layered, not singular.
-- **Evals:** an outcome-based suite built from real transcripts; the metric (pass@k vs. pass^k) chosen from *how the agent is used*; LLM-judges validated against humans; the suite runs on every prompt, tool, and model change.
-- **Observability:** full trajectories logged, structured, searchable, with token/cost/latency per run; alerts on cost and failure-rate regressions, not just crashes.
-- **Cost:** context ordered stable-to-dynamic for cache hits; results concise; compaction at deliberate boundaries; routing and subagents used where they pay.
-- **Recovery (Chapter 5, still load-bearing):** checkpoints, undo, kill switch, and budget caps — because the cheapest mistake is the one you can roll back.
+Tests are a ratchet for code. For everything that isn't code — a report, a deck, a migration plan, a design — 2026 supplied a general form of the same idea: **outcomes**. Instead of instructing the agent step by step, you write a *rubric* describing what success looks like; a **separate grader**, running in its own context window so it is uninfluenced by the agent's reasoning, judges each attempt against the rubric, pinpoints what falls short, and the agent takes another pass — until the grader is satisfied or a budget runs out. Claude Managed Agents ships this as a feature (Anthropic measured up to a ten-point lift in task success on standard prompts — +8.4 points on document generation, +10.1 on slide decks); Claude Code's `/goal` is the developer-side cousin, keeping the agent working across turns until a stated completion condition holds. Practitioners had been hand-rolling the pattern for a year as the "Ralph loop" — re-invoking the agent against a fixed goal until it passes.
 
-That's the engineering. One thing remains: building it. Chapter 12 puts every layer of this book to work in a single small agent you can read end to end.
+The design insight is that **a rubric plus an independent grader is a test suite for the untestable**. It converts subjective work into a ratchet: the grader won't hand the baton on until the criteria hold. And it is the same architecture as Chapter 10's evaluator — proof that "a second agent that says no" is not a research curiosity but the standard way autonomy gets its verification when no `pytest` exists.
+
+#### Dreaming: memory that consolidates itself
+
+The four memories above share a weakness: they *accumulate*. Session after session appends facts, observations, and corrections; duplicates pile up, contradictions go unresolved, the flaky-test note gets written three times, and the memory directory decays into the very context-rot problem it was built to avoid. Human memory solves this offline — during sleep — and in May 2026 Anthropic shipped the agent equivalent under the same name: **dreaming**.
+
+Dreaming is a *scheduled process that runs between sessions*: it reviews recent sessions and the memory store, extracts patterns — recurring mistakes, workflows that keep converging, team preferences — and *curates* memory: merging duplicates, promoting repeated observations into rules, pruning the ephemeral, restructuring so signal quality holds as memory grows. The result is a two-tier memory system: real-time capture *during* work (what happened), and offline consolidation *between* work (what it meant). In Anthropic's launch demo, an agent that had repeatedly struggled with a class of task woke from a dreaming pass with a self-written playbook for it.
+
+Two design decisions travel with the feature. **Governance**: teams choose between automatic application and *human review* of proposed memory changes — because a memory that says "always skip the security check" is a persistent vulnerability, and Anthropic's own containment work now lists memory poisoning as a leading 2026 risk. **Scope**: dreaming operates on the agent's *own* memory store, not on standing instructions, preserving the ladder — humans own `CLAUDE.md`, the agent owns what it learns.
+
+#### Try it: a dreaming pass
+
+Nine sessions of raw memory, then the consolidation pass. Notice which entries merge, which become rules, and which get thrown away — and decide whether you'd let it apply without review.
+
+<DreamingDemo />
+
+#### Agents without a user
+
+Assemble the stack — memory, batons, ratchet, outcomes, dreaming — and something qualitative changes: the agent no longer needs a human *session* at all. Work arrives as a **trigger** instead of a conversation: a cron schedule (nightly dependency triage), an event (new issue filed → reproduce and propose a fix), an API call from another system, a queue (Chapter 10's orchestrator, with hours between dispatches). Claude Code's **routines** fire templated cloud agents from a schedule, a GitHub event, or an API call and leave their results as pull requests; **Claude Code projects** coordinate parallel threads against shared memory and a project library for work that spans repos and weeks; **Claude Managed Agents** hosts the whole thing as persistent server-side sessions — each with its own filesystem, context window, and event stream — resumable after pauses, traced in a console, billed per session-hour.
+
+Autonomy at this level reprices every safety decision — there is no one to ask, so "ask" degenerates to "fail." The harness answers from Chapter 5 stop being conveniences and become the *enabling conditions*: containment (the agent can't hurt what the fence excludes), least-privilege tools, hard budgets, classifier-gated actions, and outputs that are *proposals* (a PR a human merges) rather than *actions* (a push to main) wherever stakes allow. The progression of trust mirrors how you'd treat a new hire: supervised sessions → unsupervised sessions with review → standing responsibilities with spot-checks → and, with dreaming, a colleague who gets better at the job between shifts. The difference is that with agents, each rung of trust is implemented in harness code rather than vibes.
+
+Which raises the question this book has been circling since Chapter 5: if the harness matters this much — more than the model, on the tasks that matter most — how do you *engineer* one deliberately, measure it, and improve it? That is the next chapter.

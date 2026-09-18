@@ -1,0 +1,86 @@
+---
+chapter: 14
+title: "Capstone: Build Crab"
+description: "Assemble everything into one small, real coding agent — Crab — across eight milestones, then watch the whole book fire in a single run. What's missing, how to make Crab itself agent-native, where to take it next, and the one idea to keep."
+sections:
+  - "What we're building"
+  - "The eight milestones"
+  - "Try it: building Crab"
+  - "Try it: Crab runs the whole book"
+  - "What Crab is missing (and why that's fine)"
+  - "Making Crab agent-native"
+  - "From Crab to Claude Code"
+  - "The one idea to keep"
+---
+
+import CrabBuildDemo from "./components/CrabBuildDemo";
+import CrabRunDemo from "./components/CrabRunDemo";
+
+#### What we're building
+
+Thirteen chapters of theory now collapse into one artifact. **Crab** is a pocket-sized coding agent — a few hundred lines of plain Python — that nonetheless contains, in miniature, every layer this book has built: an agent loop, well-designed tools, a permission gate, compaction and resets, a skill, a subagent, cross-session memory, and an independent grader that decides when the work is actually done. It will take a real task against a real repository, investigate, edit, run tests, recover from its own mistakes, get told "not yet" by a critic that can't be sweet-talked, fix the gap, commit, and resume tomorrow where it stopped.
+
+The point of building Crab is not to compete with Claude Code; it's to prove to yourself that you *understand* Claude Code — that the commercial agents hold no secret ingredient you haven't met. We build it the way you should build any agent: smallest thing that works first, one layer at a time, each layer earning its place by removing a specific limitation of the last. By the end you'll have an agent you could actually use, and — more valuably — a mental model precise enough to design your own, or to read a runtime like DeepSeek Harness and recognize every plugin.
+
+#### The eight milestones
+
+Each milestone is one or two chapters of this book made executable. The arc is deliberate, and watching its *shape* is the lesson:
+
+1. **The loop + one tool** (Chapters 2–3). The whole engine: a `while` loop, the Messages API, one `bash` tool. Thirty lines, and already an agent — it can run commands and keep going until done.
+2. **Real tools, designed well** (Chapter 4). Replace raw `bash` improvisation with `read_file`, `edit_file`, `grep`, `run_tests` — clear descriptions, truncated output, errors that coach. Crab now edits surgically and stays token-frugal.
+3. **The permission gate** (Chapter 5). Classify every call allow / ask / deny before it runs; deny egress unconditionally. The execution gap becomes *governed*. The `confirm()` call is the seam where a classifier goes when you want auto mode.
+4. **Compaction and resets** (Chapters 6 and 11). Summarize-and-continue when the window fills; at a clean boundary — tests green — prefer to write the baton and *stop*, so the next session starts empty and oriented.
+5. **A skill** (Chapter 8). A `skills/` folder with progressive disclosure — names at boot, bodies on match. Crab gains your conventions for the price of a sentence.
+6. **A subagent** (Chapter 10). A `task` tool that recursively calls the loop — fresh context with a restricted toolset for exploration, or forked with the parent's messages for side quests — returning only a summary. Its output is treated as tool output, never as trusted.
+7. **Memory** (Chapter 11). A `PROGRESS.md` read at boot and written at exit, a `memory/` directory of learned facts with a one-line index, and commit-per-task. Crab now works across sessions — and stops chasing the flaky test it already learned about.
+8. **An outcome grader** (Chapters 10–11). A rubric for "done" and a *separate* grader that judges the result in its own context, blind to Crab's reasoning, and sends it back with specifics until the rubric holds or a budget is spent. Crab no longer certifies its own work.
+
+<CrabBuildDemo />
+
+Step through the build and watch the telling detail: **the loop, written in milestone 1, barely changes for the rest of the project.** Every later milestone adds a layer *around* it — the harness, the context discipline, the extensions, the verification. That distribution of effort is the entire thesis of this book rendered as a commit history: the loop is trivial and solved; the engineering — and the differentiation — is everything wrapped around it. It is also, not coincidentally, the same shape as DeepSeek Harness's plugin list and the Claude Agent SDK's feature list: the field converged on these layers because they are the ones that matter.
+
+#### Try it: building Crab
+
+The demo above is interactive — select any milestone to see exactly what it adds, the chapters it comes from, the new capability it unlocks, and the actual code. Run it start to finish at least once; the code listings are deliberately complete enough to retype.
+
+#### Try it: Crab runs the whole book
+
+Code is one thing; watching the layers cooperate is another. The demo below runs the finished Crab on a realistic task — *add rate-limiting to the login endpoint, against a rubric* — and tags every event with the layer responsible. By the last line, the whole stack has fired: the loop drives, designed tools act and return clean errors, the gate guards the writes, a skill supplies the convention, a subagent absorbs the exploration, memory prevents a wild-goose chase, the test ratchet guards the handoff, the grader catches what Crab skipped, and memory writes the baton — plus one new fact for next time.
+
+<CrabRunDemo />
+
+This run is the book's closing argument, made concrete. None of these layers is exotic; each is a modest, comprehensible piece of engineering. What makes the result feel intelligent isn't any single component — it's the *composition*: a capable model, given good tools, kept safe by a harness, focused by context discipline, extended by skills and subagents, made durable by memory, and held honest by a critic. Remove any layer and you can name exactly what breaks, because you built each one and know what limitation it was there to fix.
+
+#### What Crab is missing (and why that's fine)
+
+Crab is real but not finished, and the gaps are an honest map of the distance to production — every one of them a known technique, not a mystery:
+
+- **Streaming and polished UX** (Chapter 3) — Crab blocks where Claude Code narrates. Logic identical; trust is what's missing.
+- **A classifier in the gate** (Chapter 5) — Crab asks a human; auto mode asks a two-stage model that sees only the user's words and the raw command. The seam is `confirm()`; the classifier is a prompt and a second API call.
+- **OS-level containment** (Chapter 5) — Crab's gate reads the *text* of a command; a real sandbox confines its *consequences*. For untrusted tasks this is non-optional; for autonomous ones it is what makes them possible.
+- **MCP** (Chapter 7) — Crab's tools are hand-written; a stateless MCP client would let it connect to your real systems by configuration.
+- **Evals, traces, and a failure taxonomy** (Chapters 12–13) — Crab logs nothing structured and has no suite of its own. Before trusting it unsupervised, both are mandatory; before improving it deliberately, they are the only way to see what to change.
+- **Dreaming** (Chapter 11) — Crab's `memory/` accumulates but never consolidates. A scheduled pass that merges, promotes, and prunes is a hundred lines and a cron entry.
+- **Injection hardening** (Chapter 13) — give Crab web access and it inherits the lethal trifecta; the egress deny in milestone 3 is the one leg it already severs, and it must stay severed.
+
+That these are *additions to a working agent*, not prerequisites for one, is the most important thing to take from the capstone. You don't need the whole stack to start; you need the loop, and the judgment to add each layer when its limitation actually bites. Production is Crab plus this list — and you now know every item on it.
+
+#### Making Crab agent-native
+
+One more addition deserves its own section, because it closes the loop Chapter 9 opened. Crab is an agent that operates software. It should also be *software that agents can operate* — and with the architecture you've built, that is nearly free:
+
+- Crab's capabilities already live in functions with typed inputs — `crab_session`, `grade`, `spawn`. Expose them through one **actions layer** and give it a CLI: `crab run --task … --rubric … --json`, `crab status --json`, `crab memory list --json`. Structured output, composable verbs.
+- Drop a **`SKILL.md` at the repository root** describing when and how to use Crab — the dual interface. Any tool-using model that lands in the repo can now drive Crab without a human explaining it; a Claude Code session can delegate a task to Crab the way it would to a subagent.
+- Wrap the same actions in a small **MCP server** (stateless, per Chapter 7) and Crab becomes a capability in *someone else's* harness — a specialist worker an orchestrator can call.
+
+Twenty lines each. The reward is that your agent stops being a destination and becomes a component — which is what every agent, and every application, is becoming.
+
+#### From Crab to Claude Code
+
+The honest scaling path, since you'll want one. For a real product you would not keep hand-rolling Crab's loop; you'd build on the **Claude Agent SDK**, which hands you this exact loop with the surrounding layers already production-hardened — streaming, sandboxing, MCP, subagents, compaction, hooks, structured outputs — the same machinery that runs Claude Code; or on a composable runtime like DeepSeek Harness, where each of Crab's milestones corresponds to a plugin you'd select rather than write; or on a hosted platform like Claude Managed Agents, where sessions, memory, outcomes, and orchestration are the service's job and yours is the prompt, tools, skills, and rubric. Crab is the *teaching* implementation; those are the *shipping* ones. The reason we built Crab first is that their feature lists stop being menus of mysterious options and become checklists of things you already understand — every one of them maps to a chapter you've read and a milestone you've built. That's the difference between using a framework and *commanding* it.
+
+#### The one idea to keep
+
+If everything else fades, keep this. A modern agent is **a model in a loop with tools, surrounded by a harness** — and the model gets better on someone else's schedule, while the harness is yours. Every chapter of this book has been about the harness: how to design tools the model can wield (4), govern what it may do (5), spend its attention well (6), connect it to the world (7), teach it your expertise (8), make your own software operable by it (9), give it more windows and an honest critic (10), more time and a memory that improves itself (11), engineer and measure the harness as a thing in its own right (12), and make the whole system safe and affordable (13). The loop is thirty lines. Everything that makes an agent *good* — capable, trustworthy, durable, cheap — lives in the engineering around it, and 2026 proved that engineering moves the needle more than the model does.
+
+Which is the genuinely good news for anyone building now. You don't need to train a model or invent an architecture to build something remarkable. You need to understand the loop — which you do — and then engineer, layer by deliberate layer, the harness around it, measuring as you go and stripping away what the next model makes unnecessary. The frontier models will keep arriving; the durable craft is knowing what to wrap around them. You have it. Go build.

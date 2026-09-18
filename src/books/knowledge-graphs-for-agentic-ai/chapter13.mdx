@@ -45,6 +45,7 @@ Loom is real but not finished, and naming the gaps honestly is worth more than p
 - **Multimodal ingestion** (Chapter 11) — Loom assumes a text corpus; a RAG-Anything-style version would add modality-specific extraction paths before anything reaches the graph.
 - **Hand-written tools instead of MCP** (Chapter 10) — Loom's `TOOLS` list is Python functions Loom itself owns; a production version points an MCP client at a standard server (Neo4j's, for one) instead of maintaining that layer by hand.
 - **No context budget** (Chapter 10) — Loom's `local_search` returns whatever the fan-out finds, and its router reads the full community layer rather than descending it. Adding progressive disclosure — read Level 2, pick a branch, descend — is a small change to milestone 4 with an outsized effect on how much attention the agent has left when it reaches the answer.
+- **No consolidation pass** (Chapters 9 and 12) — Loom's temporal layer closes off old edges but never merges, dedupes, or extracts patterns from what it accumulates; a Dreaming- or Auto-Dreamer-style pass would. Add it *gated*, on a schedule you control, and keep the episode layer intact — Zhang et al.'s finding that ungated consolidation can drop below the no-memory baseline is the whole reason Loom keeps raw episodes at all.
 
 Every one of these is a known technique from a chapter you've already read, not a mystery — which is the point. You don't need the whole stack to start; you need the graph and the routing agent, and the judgment to add each layer when its limitation actually bites.
 

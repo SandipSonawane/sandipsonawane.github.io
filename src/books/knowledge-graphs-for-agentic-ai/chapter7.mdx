@@ -9,6 +9,7 @@ sections:
   - "The graph+vector hybrid index"
   - "Incremental updates without full reconstruction"
   - "Try it: adding documents to a live corpus"
+  - "What changed in 2026: one framework, not two"
   - "How LightRAG compares"
 ---
 
@@ -42,6 +43,12 @@ This is LightRAG's headline claim against full GraphRAG, and it follows directly
 <IncrementalUpdateDemo />
 
 This is the single feature that decides whether GraphRAG or LightRAG fits a given deployment more than any accuracy benchmark does. A quarterly compliance archive that's finalized once and queried for months barely notices the difference. A support-ticket system, a changelog, or — the subject of Chapter 9 — an agent's own memory, which is being written to constantly, cannot tolerate a "reindex everything" step on every update, and this is exactly the gap LightRAG was built to close.
+
+#### What changed in 2026: one framework, not two
+
+LightRAG in September 2026 is a substantially different project from the October 2024 paper, and the biggest change collapses a distinction this book's structure still reflects. **In May 2026, HKUDS merged RAG-Anything into LightRAG** — the multimodal framework Chapter 11 covers is no longer a separate repository but a built-in capability, parsing and extracting text, images, tables, and equations via MinerU or Docling services. The same release added four selectable chunking strategies (fixed, recursive, vector, and paragraph) and **role-specific LLM configuration** — separate model settings for the `EXTRACT`, `QUERY`, `KEYWORDS`, and `VLM` roles, so you can run a cheap model for keyword extraction and a strong one for final generation without writing a custom harness. March 2026 added OpenSearch as a unified storage backend; July 2026 added heading-aware chunking for Word documents. The project ships roughly monthly.
+
+Two things follow. First, when Chapter 11 discusses RAG-Anything, read it as "LightRAG's multimodal mode." Second, and more telling: while the original GraphRAG library went into maintenance mode (Chapter 4), the framework that made incremental updates its headline feature is the one that kept shipping. That isn't a coincidence about which team had more engineers — a design built for a corpus that changes is also easier to keep changing.
 
 #### How LightRAG compares
 

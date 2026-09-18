@@ -75,7 +75,7 @@ One caution in the other direction: don't *over*-coach. If every error suggests 
 The strangest and most useful finding from Anthropic's tool-engineering work: **the best tool reviewer available is the agent itself.** Their recommended workflow is a loop of prototype → evaluate → optimize, where the optimizing engineer is increasingly Claude:
 
 1. **Prototype** the tools quickly; wire them into a real agent (Claude Code can hold your tools as a local MCP server and exercise them).
-2. **Evaluate** on realistic multi-step tasks — not single-call unit tests. Collect full transcripts, score end-task success (Chapter 11 covers the metrics).
+2. **Evaluate** on realistic multi-step tasks — not single-call unit tests. Collect full transcripts, score end-task success (Chapter 13 covers the metrics).
 3. **Hand the transcripts to the model** and ask where it struggled: which descriptions confused it, which results made it dig, which errors dead-ended. Then let it *rewrite the tool descriptions and result formats* and re-run the evals.
 
 When Anthropic did exactly this for their internal Slack and Asana tools, the agent-optimized versions beat the hand-written ones — the model noticed friction its authors couldn't see, because it experiences the contract from the inside. Transcripts are the ground truth of tool design; read them the way a chef reads plates coming back.
@@ -91,6 +91,8 @@ The chapter, compressed for taping above your desk:
 - Bounded by construction: pagination, truncation, server-side filters, `response_format` for the rest.
 - Errors coach the next attempt; permanent failures say so.
 - Namespaced names; defaults that encode judgment; the boring path is the right path.
+- Stable, deterministic tool definitions — same order, same text, every request — so the model's prompt cache stays warm (the 2026 MCP spec now asks servers for exactly this).
 - Evaluate with real agent transcripts, and let the model critique and rewrite its own tools.
+- If you're the one *being* called — building software agents will operate — every rule here applies to your CLI and API too (Chapter 9).
 
 With tools worth using, the next question is governance: an agent that *can* edit files and run commands needs something deciding what it *may* do, when to ask a human, and what's flatly off the table. That layer — the harness — is where an agent stops being a demo and starts being a product.

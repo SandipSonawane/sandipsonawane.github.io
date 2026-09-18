@@ -80,7 +80,7 @@ const PATTERNS = [
     name: "Orchestrator–workers",
     when: "Subtasks can't be predicted up front — a model must decide the decomposition at runtime, then delegate.",
     example: "Lead research agent spawns a subagent per promising source; lead synthesizes summaries.",
-    tradeoff: "The agentic pattern: flexible decomposition + context isolation, at coordination cost. The backbone of Chapter 9.",
+    tradeoff: "The agentic pattern: flexible decomposition + context isolation, at coordination cost. The backbone of Chapter 10.",
     svg: (
       <svg viewBox="0 0 420 96" className="w-full">
         <Box x={10} y={35} label="orchestrator" color="#f59e0b" />

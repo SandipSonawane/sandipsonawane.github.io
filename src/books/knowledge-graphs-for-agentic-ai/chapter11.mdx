@@ -21,7 +21,7 @@ Every framework this book has covered so far shares a second quiet assumption, a
 
 #### RAG-Anything: content as interconnected knowledge entities
 
-**RAG-Anything** — *"RAG-Anything: All-in-One RAG Framework"* (HKUDS, 2025, the same lab behind LightRAG) — reconceives multimodal content as **interconnected knowledge entities**, rather than isolated data types that each need their own bolted-on handling. A table isn't text with formatting stripped; an image isn't alt-text; an equation isn't a rendering artifact. Each becomes its own entity in the same graph the surrounding text populates, connected to whatever text entities describe or reference it. As of a July 2025 update, RAG-Anything supports genuinely multimodal *queries* too — asking a question that requires combining a number from a table with a relationship stated in a paragraph and a formula from an equation, answered from one coherent retrieval pass rather than three separate, disconnected lookups.
+**RAG-Anything** — *"RAG-Anything: All-in-One RAG Framework"* (HKUDS, 2025, the same lab behind LightRAG) — reconceives multimodal content as **interconnected knowledge entities**, rather than isolated data types that each need their own bolted-on handling. A table isn't text with formatting stripped; an image isn't alt-text; an equation isn't a rendering artifact. Each becomes its own entity in the same graph the surrounding text populates, connected to whatever text entities describe or reference it. As of a July 2025 update, RAG-Anything supports genuinely multimodal *queries* too — asking a question that requires combining a number from a table with a relationship stated in a paragraph and a formula from an equation, answered from one coherent retrieval pass rather than three separate, disconnected lookups. One update since: **in May 2026, HKUDS merged RAG-Anything into LightRAG itself** (Chapter 7). Everything in this section still describes how the multimodal pipeline works; what changed is that it now ships as a built-in mode of LightRAG rather than a separate framework installed alongside it.
 
 #### Try it: a table and an equation join the graph
 
@@ -35,11 +35,11 @@ RAG-Anything isn't alone in this direction. **MMGraphRAG**, also from 2025, tack
 
 #### Try it: which framework fits your constraints?
 
-Nine chapters have now covered six frameworks, each optimized for a different point on the same trade-off surface. The demo below recaps them as a single decision tool — toggle the priorities that matter for your corpus and watch which frameworks actually fit.
+Nine chapters have now covered six frameworks — five distinct codebases, now that RAG-Anything has folded into LightRAG — each optimized for a different point on the same trade-off surface. The demo below recaps them as a single decision tool — toggle the priorities that matter for your corpus and watch which frameworks actually fit.
 
 <FrameworkCompareDemo />
 
-No framework dominates on every axis, which is the honest takeaway of this entire book rather than a limitation of the demo: GraphRAG's community hierarchy is unmatched for genuinely global questions over a stable corpus, at real cost; LazyGraphRAG keeps that capability while slashing the cost, at the price of doing the work fresh on every query; LightRAG trades some of GraphRAG's deliberate structure for cheap incremental updates; HippoRAG and KAG bet on structural extremes — schemaless-plus-PageRank versus schema-plus-logic — for different failure modes; RAG-Anything is the only one built from the ground up for content that isn't text. Choosing among them is choosing which of these costs you can actually afford.
+No framework dominates on every axis, which is the honest takeaway of this entire book rather than a limitation of the demo: GraphRAG's community hierarchy is unmatched for genuinely global questions over a stable corpus, at real cost; LazyGraphRAG keeps that capability while slashing the cost, at the price of doing the work fresh on every query; LightRAG trades some of GraphRAG's deliberate structure for cheap incremental updates; HippoRAG and KAG bet on structural extremes — schemaless-plus-PageRank versus schema-plus-logic — for different failure modes; LightRAG, having absorbed RAG-Anything, is the only one with content that isn't text as a first-class capability. Choosing among them is choosing which of these costs you can actually afford — and, as of 2026, which of them is still being maintained.
 
 #### Is GraphRAG even needed?
 

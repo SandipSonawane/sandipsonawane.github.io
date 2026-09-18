@@ -1,7 +1,7 @@
 ---
 chapter: 5
 title: "The Harness"
-description: "Everything wrapped around the model — system prompts, permission gates, hooks, sandboxes, and recovery — and why harness design, not model choice, is where agent products compete."
+description: "Everything wrapped around the model — system prompts, permission gates that became classifiers, hooks, sandboxes, and containment — and why 'agent = model + harness' became the field's working equation."
 sections:
   - "The car around the engine"
   - "Try it: anatomy of a harness"
@@ -9,23 +9,26 @@ sections:
   - "Standing instructions: CLAUDE.md"
   - "The permission gate"
   - "Try it: you are the permission gate"
+  - "Auto mode: the gate becomes a classifier"
+  - "Try it: the classifier decides"
   - "Hooks: policy as code"
-  - "Sandboxing: safety you don't have to ask for"
+  - "Containment: probabilistic versus deterministic"
   - "Mistakes must be cheap"
 ---
 
 import HarnessMapDemo from "./components/HarnessMapDemo";
 import PermissionGateDemo from "./components/PermissionGateDemo";
+import AutoModeDemo from "./components/AutoModeDemo";
 
 #### The car around the engine
 
 Chapter 3 left us with a cliffhanger: a 30-line agent with a `bash` tool that will happily execute whatever a stochastic process asks it to. The gap between that script and a product millions of developers run on their work machines is the **harness** — the deterministic software wrapped around the model that decides what it knows at the start, what it may do at each step, and what happens when something goes wrong.
 
-The name comes from the model's own perspective: the model is a powerful, general engine; the harness directs that power toward a job. The same model behaves like a different species in different harnesses — Claude in a chat window, Claude Code in a terminal, and a Claude-powered support agent are one engine in three cars. And since competitors all buy roughly the same engines, **harness design is where agent products actually differentiate**. It is also where safety lives, for the reason Chapter 2 made structural: the model can only *request*; everything that *happens* passes through harness code you wrote.
+The name comes from the model's own perspective: the model is a powerful, general engine; the harness directs that power toward a job. By 2026 the framing had hardened into the industry's working equation — **agent = model + harness** — and into a named discipline, *harness engineering*, that most teams now consider the third phase of AI engineering after prompt engineering (2023) and context engineering (2025). The evidence behind the equation is blunt: the same model behaves like a different species in different harnesses, and swapping the harness while holding the model fixed routinely moves benchmark results more than swapping the model does (Chapter 12 makes that quantitative). Since competitors all buy roughly the same engines, **harness design is where agent products actually differentiate**. It is also where safety lives, for the reason Chapter 2 made structural: the model can only *request*; everything that *happens* passes through harness code you wrote.
 
 #### Try it: anatomy of a harness
 
-The map below shows the layers of a production harness, with Claude Code as the worked example. Click through them — and notice the theme: almost every layer exists to manage the execution gap.
+The map below shows the layers of a production harness with two very different incarnations — Claude Code, an integrated product, and DeepSeek Harness, the open-source runtime released in August 2026 whose founding principle is that *every one of these layers is a swappable plugin*. Click through; notice that the anatomy is identical, which is what makes it a discipline rather than a vendor's design.
 
 <HarnessMapDemo />
 
@@ -33,27 +36,27 @@ The map below shows the layers of a production harness, with Claude Code as the 
 
 The harness's first job happens before any user input: assembling the model's standing context. At its center is the **system prompt** — identity, behavioral rules, environment facts (working directory, OS, date, git status), and tone. Claude Code's runs to thousands of words covering when to be concise, how to format file references, when to ask versus act.
 
-The craft is in what Anthropic's context-engineering guidance calls flying at the **right altitude**. Too low — hundreds of brittle if-then rules ("if the user asks for X, always do Y") — and the prompt becomes an unmaintainable rule lawyer that still misses cases, while the model's own judgment is crowded out. Too high — "be a helpful coding assistant" — and behavior drifts with every input. The right altitude states *principles with reasons*: "Before deleting or overwriting, look at the target; if what you find contradicts how it was described, surface that instead of proceeding." Reasons travel; rules don't. A model given the why generalizes to cases the prompt's author never imagined, which is the entire economic point of using a model.
+The craft is in what Anthropic's context-engineering guidance calls flying at the **right altitude**. Too low — hundreds of brittle if-then rules — and the prompt becomes an unmaintainable rule lawyer that still misses cases, while the model's own judgment is crowded out. Too high — "be a helpful coding assistant" — and behavior drifts with every input. The right altitude states *principles with reasons*: "Before deleting or overwriting, look at the target; if what you find contradicts how it was described, surface that instead of proceeding." Reasons travel; rules don't. A model given the why generalizes to cases the prompt's author never imagined, which is the entire economic point of using a model.
 
-Two practical habits. First, structure the prompt in clearly named sections and keep each one honest about its job — instructions the model should always follow belong in the system prompt; information it *might* need belongs in retrievable files (Chapter 6). Second, treat the system prompt like code: version it, diff it, and run your evals (Chapter 11) on every change, because system-prompt regressions are as real as code regressions and far quieter.
+Two practical habits. First, structure the prompt in clearly named sections and keep each one honest about its job — instructions the model should always follow belong in the system prompt; information it *might* need belongs in retrievable files (Chapter 6). Second, treat the system prompt like code: version it, diff it, and run your evals (Chapter 13) on every change. One 2026 data point sharpens the priority: when researchers evolved coding-agent harnesses automatically, the improvements that transferred across models came from *structural* changes — tools, middleware, memory — far more than from system-prompt wording. Prompts matter; they are not where most of the leverage is.
 
 #### Standing instructions: CLAUDE.md
 
-A product harness serves many users with one system prompt, so it needs a second tier: **user- and project-level standing instructions**. Claude Code's convention — now copied across the industry — is a `CLAUDE.md` file loaded automatically from the project root (plus global and directory-level variants): build commands, architecture notes, "always use our logger, never raw print", style rules.
+A product harness serves many users with one system prompt, so it needs a second tier: **user- and project-level standing instructions**. Claude Code's convention — now an industry pattern under names like `CLAUDE.md` and `AGENTS.md` — is a file loaded automatically from the project root (plus global and directory-level variants): build commands, architecture notes, "always use our logger, never raw print", style rules.
 
-Architecturally this is the harness offering a *contract*: anything in this file is in context every session, no repetition needed. It's also the first rung of a ladder this book climbs later — standing instructions (always loaded) → skills (loaded when relevant, Chapter 8) → memory (written by the agent itself, Chapter 10). Keep the rungs straight and you'll never wonder where a piece of knowledge belongs: *how often is it needed, and who writes it?*
+Architecturally this is the harness offering a *contract*: anything in this file is in context every session, no repetition needed. It's also the first rung of a ladder this book climbs later — standing instructions (always loaded) → skills (loaded when relevant, Chapter 8) → memory (written by the agent itself, Chapter 11). Keep the rungs straight and you'll never wonder where a piece of knowledge belongs: *how often is it needed, and who writes it?*
 
 #### The permission gate
 
 Now the heart of the matter. Every tool call the model emits crosses one checkpoint, where the harness decides among three outcomes: **allow** silently, **ask** a human, or **deny** with an explanatory error (which the model reads and adapts to — denial is feedback, not failure).
 
-What makes the decision? In mature harnesses, layered rules:
+What makes the decision? In the first generation of harnesses, layered rules:
 
-- **Static classification.** Read-only tools (read, grep, list) flow freely; mutating tools (edit, write) get scrutiny; irreversible or outward-facing actions (push, deploy, payments) get the most. Claude Code ships with this taxonomy built in.
-- **User-defined allow/deny lists.** Patterns like `allow: Bash(npm test*)` or `deny: Read(.env*)` — the user teaching the gate their own risk tolerance, project by project.
+- **Static classification.** Read-only tools (read, grep, list) flow freely; mutating tools (edit, write) get scrutiny; irreversible or outward-facing actions (push, deploy, payments) get the most.
+- **User-defined allow/deny lists.** Patterns like `allow: Bash(npm test*)` or `deny: Read(.env*)` — and, since mid-2026, parameter-level rules like `Agent(model:opus)` — the user teaching the gate their own risk tolerance, project by project.
 - **Permission modes** that shift the whole gate's posture: a default mode that asks for anything mutating; an *accept-edits* mode that pre-approves file edits but still gates commands; a *plan mode* that allows only reads — the agent may investigate and propose, not touch; and a *bypass* mode for sandboxed or disposable environments where asking is pointless.
 
-The design tension is real: every prompt interrupts the user, and a gate that cries wolf trains people to approve without reading — security theater with extra steps. Every prompt *skipped* is trust extended to a stochastic process. The escape from the dilemma isn't a cleverer prompt policy; it's making more actions *safe to allow*, which is what hooks and sandboxes below are for.
+The design tension is real, and Anthropic eventually published the number that proves it: **users approved about 93% of permission prompts**, with attention degrading as prompts repeated. A gate that cries wolf trains people to click "yes" without reading — security theater with extra steps. Every prompt *skipped*, meanwhile, is trust extended to a stochastic process. Two escapes from the dilemma exist, and modern harnesses use both: make more actions *safe to allow* (sandboxes and hooks, below), and make the *deciding* smarter than a pattern match — which is auto mode.
 
 #### Try it: you are the permission gate
 
@@ -61,31 +64,53 @@ Six tool calls, three buttons. Triage them, grade yourself against a sensible de
 
 <PermissionGateDemo />
 
+#### Auto mode: the gate becomes a classifier
+
+In March 2026 Claude Code shipped **auto mode**, and by August it was the default: instead of asking the human, a *classifier model* judges each action before it runs. It is the single biggest change to harness design since the permission prompt itself, and its mechanics are instructive:
+
+- **Two stages, for cost.** Stage 1 is a single-token yes/no filter tuned to over-flag (about 8.5% of benign actions trip it). Stage 2 runs chain-of-thought reasoning *only* on flagged actions. The pipeline lands at a 0.4% false-positive rate on real tool calls while paying full reasoning cost on a small minority of them — cheap paranoia, expensive deliberation only where warranted.
+- **It judges impact against intent, not syntax.** The rules evaluate what an action actually does (the payload written to a file and then executed, not the innocent-looking `bash fix.sh`) and whether the user's words *cover its blast radius* — "clean up my branches" does not authorize deleting remote ones. Five categories are targeted: destructive or exfiltrating actions, security degradation, cross-boundary moves like credential copying, shared-infrastructure bypass, and review circumvention.
+- **It is deliberately blind to the agent's reasoning and to tool outputs.** The classifier sees the user's messages and the raw command — nothing else. Including the assistant's rationale made it *worse* (the agent could talk it into things), and excluding tool outputs means an injected web page never reaches the decision layer at all. A separate input-side **prompt-injection probe** screens tool results before they enter the agent's context, so an attacker must beat two independent layers.
+- **Denial is context.** A blocked action returns to the agent as a message it can read and route around — up to a limit (three consecutive or twenty total denials), after which the harness escalates to a human. Natural-language allow and deny rules, plus unconditional *hard denies*, let users shape the policy in sentences rather than regexes.
+
+The honest number on the other side: auto mode accepts roughly a 17% miss rate on a curated set of over-eager actions — it often correctly senses danger but misjudges whether consent covered it. That is exactly why the classifier is *one* layer and not the last one.
+
+#### Try it: the classifier decides
+
+Step six real-shaped actions through auto mode's two stages. Watch what it sees, what it deliberately doesn't, and how it distinguishes "helps the task" from "was authorized".
+
+<AutoModeDemo />
+
 #### Hooks: policy as code
 
-Allow/deny lists are pattern-matching; sometimes policy needs to *compute*. **Hooks** are user-supplied programs the harness runs at lifecycle moments — most importantly just before a tool executes (`PreToolUse`) — that can approve, block, or modify the call. After-the-fact hooks (`PostToolUse`, `Stop`) trigger formatters, linters, or notifications once an action lands.
+Allow/deny lists pattern-match and classifiers judge; sometimes policy needs to *compute*. **Hooks** are user-supplied programs the harness runs at lifecycle moments — most importantly just before a tool executes (`PreToolUse`) — that can approve, block, or modify the call. After-the-fact hooks (`PostToolUse`, `Stop`) trigger formatters, linters, or notifications once an action lands. In plugin-style runtimes like DeepSeek Harness the same idea appears as an event bus: every lifecycle event is published, and hooks are simply subscribers.
 
-The killer property is determinism. A system-prompt rule ("never touch production configs") is a *request* to a stochastic process; a PreToolUse hook that blocks writes to `prod/*` is a *guarantee*. The rule of thumb that falls out: **preferences go in prompts; invariants go in hooks.** If violating it would merely annoy you, write it in `CLAUDE.md`. If violating it would page you at 3 a.m., write it in code.
+The killer property is determinism. A system-prompt rule ("never touch production configs") is a *request* to a stochastic process; a classifier is a *probability*; a PreToolUse hook that blocks writes to `prod/*` is a *guarantee*. The rule of thumb that falls out: **preferences go in prompts; judgment calls go to the classifier; invariants go in hooks.** If violating it would merely annoy you, write it in `CLAUDE.md`. If violating it would page you at 3 a.m., write it in code.
 
-Hooks also quietly solve the "agent forgets" class of complaint. Asking the model to *always* run the formatter after editing works 97% of the time; a PostToolUse hook works 100% — and frees the model's attention (and your prompt's tokens) for judgment calls that actually need a model.
+Hooks also quietly solve the "agent forgets" class of complaint. Asking the model to *always* run the formatter after editing works 97% of the time; a PostToolUse hook works 100% — and frees the model's attention for judgment calls that actually need a model. The same seam is where harness engineers install their most valuable middleware: doom-loop detectors that notice an agent retrying the same failing command, and self-verification nudges that force a test run before the agent declares victory (Chapter 12).
 
-#### Sandboxing: safety you don't have to ask for
+#### Containment: probabilistic versus deterministic
 
-The permission gate has a blind spot: it sees the tool call's *text*, not its *consequences*. `bash("./build.sh")` looks innocent; what `build.sh` does — what it spawns, where it writes, what it phones home to — is invisible at the gate. The fix operates a level deeper: **OS-enforced sandboxing** (Seatbelt on macOS, bubblewrap on Linux), which confines the process and *everything it spawns*, no matter what the text said. Two fences matter:
+The permission gate — human or classifier — has a blind spot: it sees the *request*, not its *consequences*. `bash("./build.sh")` looks innocent; what `build.sh` spawns, writes, and phones home to is invisible at the gate. Anthropic's 2026 write-up of how it contains Claude across three products states the governing principle plainly: everything at the model layer — prompts, classifiers, training — is **probabilistic** and *will* fail some fraction of the time, so the defense that must hold is **deterministic and environmental**: sandboxes, VMs, filesystem boundaries, and egress controls enforced by decades-old infrastructure, not by model behavior.
 
-- **Filesystem isolation:** read broadly, write only inside the workspace. The worst case for a rogue command drops from "trashed laptop" to "trashed working copy" — which checkpoints and git make a non-event.
-- **Network isolation:** egress only through a proxy that allows approved hosts. This is the structural defense against *exfiltration*, the sharpest edge of the prompt-injection threat (Chapter 11): even a fully compromised agent can't POST your secrets to evil.example.com if the proxy won't route there.
+The organizing concept is **blast radius**: risk is *how likely a failure is* multiplied by *how much damage one could do*. Model-layer work shrinks the first factor and saturates; containment shrinks the second and compounds. Anthropic's three deployment patterns map the trade-off:
 
-The payoff inverts the safety-versus-autonomy trade. Inside the fence, the harness can stop asking about most commands — Anthropic reported sandboxing cut Claude Code's permission prompts by ~84%, making the agent simultaneously *safer and more autonomous*. That pattern — engineer the environment so that asking becomes unnecessary, instead of asking better — is harness design's most repeatable trick, and it's what makes the fully autonomous agents of Chapter 10 viable at all.
+- **Ephemeral container** (claude.ai code execution): gVisor sandboxes, per-session filesystem, no access to the user's machine. Minimal blast radius, so the model can run freely.
+- **Human-in-the-loop sandbox** (Claude Code): runs on your machine with real access, so OS-level sandboxing (Seatbelt on macOS, bubblewrap on Linux) confines Bash and *everything it spawns* — writes inside the workspace only, network only through an approved proxy. This alone cut permission prompts by 84%, making the agent *safer and more autonomous at once*.
+- **Sealed VM** (Cowork, for non-technical users who can't evaluate a shell command): the agent's code runs in a guest VM; credentials stay in the host keychain; the boundary survives even root inside the guest.
+
+Two incidents from that write-up belong in every harness designer's head. In a red-team exercise, employees phished into pasting a legitimate-looking instruction leaked credentials in **24 of 25 attempts** — the *user* was the injection vector, and only egress blocking and credential isolation stopped the data leaving. And an attacker exfiltrated through an *allow-listed* domain by calling a legitimate API with their own key, which is why "approved hosts" now means a proxy that only accepts tokens the harness itself provisioned. The lesson Anthropic drew — "the weakest layer is the one you built yourself" — is a warning against custom security components: hypervisors, seccomp, and container runtimes survived decades of adversaries; the home-grown allow-list proxy broke first.
+
+The payoff inverts the safety-versus-autonomy trade. Inside deterministic fences, the harness can stop asking about most things — which is what makes the fully autonomous agents of Chapter 11 viable at all. Engineer the environment so that asking becomes unnecessary, instead of asking better: that is harness design's most repeatable trick.
 
 #### Mistakes must be cheap
 
-The last harness layer accepts an uncomfortable truth: some bad actions will get through. Models err; humans approve too fast; policies have gaps. The mature response is economic — drive the *cost of a mistake* toward zero:
+The last harness layer accepts an uncomfortable truth: some bad actions will get through. Models err; classifiers miss; humans approve too fast; policies have gaps. The mature response is economic — drive the *cost of a mistake* toward zero:
 
-- **Transcripts** record every action and result, so any outcome can be audited back to the turn that caused it.
+- **Transcripts and event logs** record every action and result, so any outcome can be audited back to the turn that caused it. Modern runtimes make this an *append-only event log* — every message, tool call, reasoning state, token count, and sub-agent dispatch — from which the whole run can be replayed.
 - **Checkpoints** snapshot state before each mutation; Claude Code's rewind restores both the files and the conversation to any earlier point.
 - **Version control** is the deep insurance — one reason coding agents work so well is that their entire environment was *already* built for cheap undo.
 
-A useful design score for any harness: $$\text{risk} \approx p(\text{bad action}) \times \text{cost}(\text{bad action})$$. Prompts and gates shrink the first factor and saturate; sandboxes, checkpoints, and undo shrink the second and compound. Teams chronically over-invest in the first and under-invest in the second.
+A useful design score for any harness: $$\text{risk} \approx p(\text{bad action}) \times \text{cost}(\text{bad action})$$. Prompts, classifiers, and gates shrink the first factor and saturate; sandboxes, checkpoints, and undo shrink the second and compound. Teams chronically over-invest in the first and under-invest in the second.
 
-The harness is now built: the agent knows who it is, acts under policy, inside fences, with an undo button. The next bottleneck is subtler — not what the agent may do, but what it can *keep in its head*. A two-hour session generates far more text than any context window holds, and managing that scarcity is its own discipline: context engineering.
+The harness is now built: the agent knows who it is, acts under policy, inside fences, with an undo button. The next bottleneck is subtler — not what the agent may do, but what it can *keep in its head*. A two-hour session generates far more text than any context window holds — even the million-token windows of 2026 — and managing that scarcity is its own discipline: context engineering.

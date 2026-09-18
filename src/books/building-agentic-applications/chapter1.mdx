@@ -22,7 +22,7 @@ For its first few years, the defining limitation of the large language model was
 
 Then, somewhere between 2024 and 2025, the doing moved inside. Tools like Claude Code arrived in developers' terminals: you describe an outcome — *"the invoice total looks wrong, fix it"* — and the software reads your codebase, runs your tests, edits your files, reads the failures it caused, and tries again, looping until the tests pass. It doesn't ask you which file to open. It finds out. The same shift hit research, operations, and office work: programs that *pursue a goal* rather than *answer a prompt*.
 
-This book is about how those programs are built. The central surprise — worth stating on page one — is that the core is small. Strip away the product polish from a modern coding agent and you find a language model, a handful of tools, and a while loop. Everything else — and there is a lot of everything else — is engineering wrapped around that triangle to make it capable, affordable, and safe. The wrapping has a name you'll meet constantly in this book: the **harness**. Models improve every few months; harnesses are where application builders actually compete.
+This book is about how those programs are built. The central surprise — worth stating on page one — is that the core is small. Strip away the product polish from a modern coding agent and you find a language model, a handful of tools, and a while loop. Everything else — and there is a lot of everything else — is engineering wrapped around that triangle to make it capable, affordable, and safe. The wrapping has a name you'll meet constantly in this book: the **harness**, and by 2026 the industry had reduced the whole field to an equation — *agent = model + harness* — and a discipline, *harness engineering*, for building the second term. Models improve every few months on someone else's schedule; harnesses are where application builders actually compete, and, as the evidence in Chapter 12 shows, where most of the performance variance on hard tasks actually comes from.
 
 #### A working definition
 
@@ -40,14 +40,14 @@ Notice what the definition does *not* require: no special architecture, no separ
 
 #### The loop, up close
 
-Every agent you'll meet in this book — Claude Code, research agents, the capstone agent you'll build in Chapter 12 — runs some version of the same cycle, which Anthropic's engineers describe as **gather context → take action → verify work → repeat**:
+Every agent you'll meet in this book — Claude Code, research agents, the capstone agent you'll build in Chapter 14 — runs some version of the same cycle, which Anthropic's engineers describe as **gather context → take action → verify work → repeat**:
 
 1. **Gather context.** The model reads: the task, the standing instructions, and whatever the environment can tell it — search results, file contents, error logs. Good agents look before they leap, because everything they know arrives through this step.
 2. **Take action.** The model emits a **tool call** — a structured request like `edit_file(...)` or `run_tests()`. Crucially, the model executes nothing itself. The harness (your code) runs the tool and is free to refuse.
 3. **Verify work.** The tool's result returns to the model as new context. Tests pass or fail; the command prints output or an error. The model judges whether it's done, and if not, what to try next.
 4. **Repeat** — until the model stops calling tools, declares the task complete, or a limit (turns, tokens, time) is hit.
 
-The loop's power comes from an almost embarrassingly simple mechanism: **everything that happens gets appended to the conversation**. Each tool result becomes text the model can read on the next iteration. The transcript is the agent's working memory, its log, and its state, all in one. That single fact will drive most of the engineering in this book — it's why context management (Chapter 6) is a discipline, why tool outputs must be token-frugal (Chapter 4), and why long tasks need memory outside the transcript (Chapter 10).
+The loop's power comes from an almost embarrassingly simple mechanism: **everything that happens gets appended to the conversation**. Each tool result becomes text the model can read on the next iteration. The transcript is the agent's working memory, its log, and its state, all in one. That single fact will drive most of the engineering in this book — it's why context management (Chapter 6) is a discipline, why tool outputs must be token-frugal (Chapter 4), and why long tasks need memory outside the transcript (Chapter 11).
 
 #### Try it: one trip around the loop
 
@@ -66,7 +66,7 @@ In practice this is a dial, not a switch. Slide along it below and watch the tra
 
 <AutonomySpectrumDemo />
 
-The dial frames the central bargain of this book. Moving right buys *flexibility* — the ability to handle inputs nobody enumerated — and pays for it with *unpredictability, latency, and tokens*. Every chapter that follows is, in some way, about keeping the flexibility while clawing back the costs: harnesses make unpredictability safe (Chapter 5), context engineering makes long sessions coherent (Chapter 6), and evals make nondeterminism measurable (Chapter 11).
+The dial frames the central bargain of this book. Moving right buys *flexibility* — the ability to handle inputs nobody enumerated — and pays for it with *unpredictability, latency, and tokens*. Every chapter that follows is, in some way, about keeping the flexibility while clawing back the costs: harnesses make unpredictability safe (Chapter 5), context engineering makes long sessions coherent (Chapter 6), and evals make nondeterminism measurable (Chapter 13).
 
 #### When an agent is worth it
 
@@ -81,9 +81,9 @@ Coding hit the sweet spot of all four early — open-ended, valuable, verifiable
 
 #### Claude Code, our running example
 
-Throughout the book we'll use Claude Code — Anthropic's terminal coding agent — as the recurring case study, for a practical reason: its architecture is publicly documented down to a granular level, and nearly every concept we cover corresponds to a concrete, inspectable feature in it. The agent loop is its REPL turn; tools are `Read`, `Edit`, `Bash`, `Grep`; the harness is its permission prompts, hooks, and sandbox; context engineering is its auto-compaction; standing instructions live in a `CLAUDE.md` file; packaged expertise arrives as skills; delegation happens through subagents. When we build our own agent in Chapter 12, it will be a pocket-sized homage to this design.
+Throughout the book we'll use Claude Code — Anthropic's terminal coding agent — as the recurring case study, for a practical reason: its architecture is publicly documented down to a granular level, and nearly every concept we cover corresponds to a concrete, inspectable feature in it. The agent loop is its REPL turn; tools are `Read`, `Edit`, `Bash`, `Grep`; the harness is its auto-mode permission classifier, hooks, and sandbox; context engineering is its auto-compaction; standing instructions live in a `CLAUDE.md` file; packaged expertise arrives as skills; delegation happens through subagents; long-running work runs as routines and projects. When we build our own agent in Chapter 14, it will be a pocket-sized homage to this design.
 
-One reframing to carry with you: Claude Code is best understood not as a product but as a **harness reference design** — the same loop-tools-harness machinery is available as the Claude Agent SDK precisely so that other applications can be built on it. Understand the design once and you can recognize it in every agent product you meet, and build your own.
+One reframing to carry with you: Claude Code is best understood not as a product but as a **harness reference design** — the same loop-tools-harness machinery is available as the Claude Agent SDK precisely so that other applications can be built on it, and in August 2026 DeepSeek open-sourced an entire harness built on the principle that every one of those layers is a swappable plugin. Understand the design once and you can recognize it in every agent product you meet, and build your own.
 
 #### The road ahead
 
@@ -91,12 +91,14 @@ The book climbs from mechanism to architecture to practice:
 
 - **Chapters 2–3** build the engine: how tool calling actually works at the API level, then the agent loop itself — written from scratch, in code you could ship.
 - **Chapter 4** covers designing tools agents can use well — the highest-leverage, least glamorous skill in the field.
-- **Chapter 5** is the harness: system prompts, permissions, hooks, and sandboxes — the difference between a demo and a product.
-- **Chapter 6** is context engineering: spending a finite attention budget across a long task without the agent losing the plot.
-- **Chapters 7–8** extend the agent: the Model Context Protocol for connecting to the world, and Agent Skills for packaging expertise.
-- **Chapter 9** scales out: subagents, orchestrator–worker patterns, and when multi-agent designs win (and backfire).
-- **Chapter 10** scales *long*: memory and harness designs that carry agents across hours, days, and hundreds of context windows.
-- **Chapter 11** makes it shippable: prompt injection, evals for nondeterministic systems, observability, and cost.
-- **Chapter 12** is the capstone: you assemble **Crab**, a small but real coding agent, in seven milestones that reuse every idea in the book.
+- **Chapter 5** is the harness: system prompts, permission gates that became classifiers, hooks, sandboxes, and containment — the difference between a demo and a product.
+- **Chapter 6** is context engineering: spending a finite attention budget across a long task without the agent losing the plot, even when the window holds a million tokens.
+- **Chapters 7–8** extend the agent: the Model Context Protocol — as rebuilt, stateless, in 2026 — for connecting to the world, and Agent Skills for packaging expertise.
+- **Chapter 9** turns the camera around: agent-native applications — designing software so that agents, not just humans, can operate it.
+- **Chapter 10** scales out: subagents, fork versus fresh delegation, orchestrator–worker fleets, evaluator loops, and when multi-agent designs win (and backfire).
+- **Chapter 11** scales *long*: memory, outcome loops, and dreaming — harness designs that carry agents across hours, days, and hundreds of context windows.
+- **Chapter 12** is harness engineering as a discipline: measuring the harness with traces, evolving it automatically, composable runtimes, and stripping it back as models improve.
+- **Chapter 13** makes it shippable: prompt injection and why it can't be fully solved, evals for nondeterministic systems, observability, and cost.
+- **Chapter 14** is the capstone: you assemble **Crab**, a small but real coding agent, in eight milestones that reuse every idea in the book.
 
 The promise, as always in this series: plain English, nothing beyond high-school algebra, and an interactive demo wherever poking at the idea beats reading about it.

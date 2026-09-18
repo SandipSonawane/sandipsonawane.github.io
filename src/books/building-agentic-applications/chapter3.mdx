@@ -80,8 +80,10 @@ Look at what the function keeps between iterations: `messages`. That's all. No p
 This design has consequences worth tattooing somewhere visible:
 
 - **Debuggability.** The transcript is a complete, replayable record of the agent's "mind." When a run goes weird, you read the transcript and find the turn where the wheels left the road. There is no hidden state to chase.
-- **Append-only growth.** The transcript only grows, and every turn re-reads all of it. A 50-turn session re-processes early tool outputs dozens of times. Cost grows roughly quadratically with turns — $$\sum_{t=1}^{T} t \approx T^2/2$$ token-reads for fixed-size turns — which is why prompt caching (Chapter 11) isn't an optimization but an entry requirement.
+- **Append-only growth.** The transcript only grows, and every turn re-reads all of it. A 50-turn session re-processes early tool outputs dozens of times. Cost grows roughly quadratically with turns — $$\sum_{t=1}^{T} t \approx T^2/2$$ token-reads for fixed-size turns — which is why prompt caching (Chapter 13) isn't an optimization but an entry requirement.
 - **The window is finite.** At some point the transcript won't fit, or fits but degrades attention. Everything in Chapter 6 — compaction, note-taking, tool-result clearing — exists because of this single line of code: `messages.append(...)`.
+
+Production runtimes take the "transcript is the state" idea to its conclusion and make it an **append-only event log**: not just messages, but every tool invocation, reasoning state, token count, and sub-agent dispatch, recorded as an immutable trajectory from which the run can be replayed, its errors isolated, and its harness benchmarked. DeepSeek Harness is built around exactly such a log; Claude Managed Agents expose one per session. Our `messages` list is the humble ancestor of that log, and it already has the property that matters: nothing the agent did is hidden from you.
 
 #### Try it: watch the loop run
 
@@ -122,6 +124,6 @@ This is the book's map, and it mirrors how the field itself divides the work: th
 
 Take stock of where we are. After two chapters of mechanism, you can now build — today, with public APIs — an agent that takes a task, investigates a codebase, edits files, runs tests, recovers from its own mistakes, and reports back. That is not a toy; it is structurally the same machine as the commercial agents.
 
-What separates your 30-liner from Claude Code is a series of disciplined answers to uncomfortable questions. What happens when the model wants to run `rm -rf /`? (Chapter 5.) What happens at hour two, when the transcript is 180,000 tokens? (Chapter 6.) How does it talk to your company's actual systems? (Chapter 7.) How does it know your team's deploy runbook? (Chapter 8.) What about tasks too big for one context window — or one agent? (Chapters 9–10.) And how do you know it works — measurably, repeatedly, safely — before customers find out it doesn't? (Chapter 11.)
+What separates your 30-liner from Claude Code is a series of disciplined answers to uncomfortable questions. What happens when the model wants to run `rm -rf /`? (Chapter 5.) What happens at hour two, when the transcript is 180,000 tokens? (Chapter 6.) How does it talk to your company's actual systems? (Chapter 7.) How does it know your team's deploy runbook? (Chapter 8.) How does your own software let an agent like this operate it? (Chapter 9.) What about tasks too big for one context window — or one agent? (Chapters 10–11.) How do you *measure* and improve everything wrapped around the loop? (Chapter 12.) And how do you know it works — measurably, repeatedly, safely — before customers find out it doesn't? (Chapter 13.)
 
 One question at a time. First: those oven mitts. Let's design tools an agent can actually use.
