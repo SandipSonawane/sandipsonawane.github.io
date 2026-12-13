@@ -11,6 +11,7 @@ sections:
   - "Design it yourself"
   - "Stress-testing the paper design"
   - "The end of the book, the start of the field"
+  - "Postscript: three months later"
 ---
 
 import DeploymentDesignerDemo from "./components/DeploymentDesignerDemo";
@@ -53,6 +54,8 @@ $$
 
 — in the same band as open-model API pricing, with your data on your GPUs and every knob of the latency budget yours. That sentence is what twelve chapters buy: not a faster GPU, but the ability to *derive* this design and trust the derivation.
 
+A price check, since the derivation is only as current as its inputs. In the 2026 rental market (Chapter 11) an H100-hour runs $1.49–3.29 at specialist clouds, so the identical design lands anywhere from about $0.55 to $1.20 per million tokens depending on who you rent from — a wider band than any single optimization in this chapter buys, which is its own lesson about where to spend an afternoon. And a 288 GB Blackwell Ultra or Rubin changes the shape of the answer, not just the number: the FP8 weights fit on *one* chip with ~200 GB of KV pool, so TP=1, no all-reduce tax, and the batch becomes SLO-limited rather than memory-limited for the first time — on Rubin's 22 TB/s the weight-stream alone drops to ~3 ms. The napkin still works; you just have to keep re-reading the price sheet.
+
 #### Design it yourself
 
 Now break our paper design — every formula above, live:
@@ -69,6 +72,18 @@ A napkin design earns deployment only after honest measurement (Chapter 11's dis
 
 Look back at the distance covered. A response streams in (Chapter 1, you named its two phases and three currencies); each token costs $$2P$$ FLOPs and — the deeper truth — $$P$$ bytes (Chapter 2); one division revealed why the bytes rule and one diagram now diagnoses any kernel on sight (Chapter 3) on hardware whose mountain-shaped memory you've climbed (Chapter 4). You watched the engine room solve scheduling and memory (Chapter 5), attention shed its quadratic burden and its cache compress fourteen-fold (Chapter 6), sixteen bits become four without changing an answer (Chapter 7), a probability proof make guessing safe (Chapter 8), models outgrow chips gracefully (Chapter 9), prefill and decode get their divorce (Chapter 10), and physics become a price sheet (Chapter 11). Today you spent it all on one design.
 
-The field will not hold still — this book was written as FP4 entered hardware, sparse attention entered flagship models, and disaggregation became the default; by the time you read it there will be a FlashAttention-5, a TurboQuant successor, a new acronym between the router and the rack. But notice what every one of those will be: another move in the same game, against the same three opponents — bytes that must move, steps that must wait on each other, and dollars that meter both. You now own the scorecard. Read the next paper with the roofline open and the byte ledger in hand, ask which roof it pushes and what it trades, and you will find the frontier is not a wall of novelty but a conversation you can finally join.
+The field will not hold still — this book was written as FP4 entered hardware, sparse attention entered flagship models, and disaggregation became the default; by the time you read it there will be a new kernel, a new cache trick, a new acronym between the router and the rack. But notice what every one of those will be: another move in the same game, against the same three opponents — bytes that must move, steps that must wait on each other, and dollars that meter both. You now own the scorecard. Read the next paper with the roofline open and the byte ledger in hand, ask which roof it pushes and what it trades, and you will find the frontier is not a wall of novelty but a conversation you can finally join.
 
 Now go make the tokens cheaper.
+
+#### Postscript: three months later
+
+This book's first printing was June 2026. The revision you are reading is from September, and the paragraph above earned a test sooner than expected, so here is the scorecard applied to one summer — every item filed under the opponent it fights.
+
+**Bytes that must move.** DeepSeek-V4 compressed the KV cache along the sequence itself, to a tenth of its predecessor's at a million tokens (Chapter 6); Kimi K3 shipped a 2.8-trillion-parameter model whose cache grows on only 24 of 93 layers (Chapters 4, 6) and whose weights arrived already in four bits (Chapter 7); the Mooncake team showed the resulting caches are small enough to ship between *datacenters* (Chapter 10); and a preprint found that FP4 tensor cores don't speed up attention until you rewrite softmax around them (Chapter 6) — the next roof, on schedule.
+
+**Steps that must wait on each other.** Block drafters (DFlash in February, DSpark in July) made the draft itself parallel and became engine defaults within weeks; diffusion language models crossed a thousand tokens per second and then were tamed into drafts for autoregressive targets; native multi-token-prediction heads cut a benchmark's cost per token 4.4× with a config flag (Chapter 8). Context parallelism split the cache across chips for million-token requests (Chapter 9).
+
+**Dollars that meter both.** Rubin entered production with 22 TB/s of HBM4 and a ridge higher than Blackwell's; NVIDIA pulled its prefill-specialist chip and shipped a decode-specialist SRAM rack instead, with a ridge point of 8 (Chapters 3, 4, 10); Google split its next TPU into training and inference parts; OpenAI began selling speed as a tier (Chapters 4, 11); and an open, nightly benchmark started pricing the goodput curve for everyone, showing a thirty-fold cost range for one model on one rack depending only on where you sit on it (Chapter 11).
+
+Not one of these required a new chapter. Each landed in a section that already existed, next to the formula that predicts it. That is the strongest claim this book makes, and three months is not much evidence for it — but it is the evidence there is, and the ledger is open for the next quarter.

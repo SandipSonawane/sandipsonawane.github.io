@@ -8,6 +8,10 @@ const GPUS = [
   { name: "A100", peak: 312, bw: 2.0 }, // TFLOPS BF16 dense, TB/s
   { name: "H100", peak: 989, bw: 3.35 },
   { name: "B200", peak: 2250, bw: 8.0 },
+  { name: "TPU v7", peak: 2307, bw: 7.37 }, // Ironwood, BF16 dense
+  // Groq 3 LPU: no HBM — 500 MB SRAM per chip at 150 TB/s, 1.2 PFLOPS FP8.
+  // The chart shows its SHAPE; it cannot hold the 70B model alone.
+  { name: "Groq 3 LPU", peak: 1200, bw: 150, fmt: "FP8 · SRAM" },
 ];
 
 const W = 560;
@@ -44,7 +48,7 @@ const RooflineDemo = () => {
   return (
     <DemoCard
       title="The roofline, live"
-      caption="Model fixed at 70B FP16; decode intensity ≈ batch size. Slide the batch from 1 toward the ridge: every doubling doubles total tokens/sec almost for free — until the slope meets the roof and the free lunch ends. Prefill (S = 2048) lives on the flat roof from the start."
+      caption="Model fixed at 70B FP16; decode intensity ≈ batch size. Slide the batch from 1 toward the ridge: every doubling doubles total tokens/sec almost for free — until the slope meets the roof and the free lunch ends. Prefill (S = 2048) lives on the flat roof from the start. The Groq 3 LPU is drawn per chip for shape only: its ridge sits at 8, but 500 MB of SRAM holds none of the model — a rack of 256 does."
     >
       <div className="flex gap-2 flex-wrap mb-3">
         {GPUS.map((g) => (
@@ -57,7 +61,7 @@ const RooflineDemo = () => {
                 : "bg-base-200 hover:bg-base-300 text-base-content"
             }`}
           >
-            {g.name} · {g.peak} TF · {g.bw} TB/s
+            {g.name} · {g.peak.toLocaleString()} TF{g.fmt ? ` ${g.fmt}` : ""} · {g.bw} TB/s
           </button>
         ))}
       </div>

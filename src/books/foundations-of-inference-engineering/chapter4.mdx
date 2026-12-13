@@ -1,7 +1,7 @@
 ---
 chapter: 4
 title: "The Hardware: Tensor Cores, HBM, and the Memory Mountain"
-description: "What a GPU actually is, the memory hierarchy with a hundred-fold cliff in the middle, the Ampere-to-Blackwell arms race, and the capacity arithmetic of fitting a model."
+description: "What a GPU actually is, the memory hierarchy with a hundred-fold cliff in the middle, the Ampere-to-Rubin arms race, the SRAM-only chips that bend the roofline, and the capacity arithmetic of fitting a model."
 sections:
   - "Meeting the machine"
   - "Inside a GPU: an army of small computers"
@@ -31,7 +31,7 @@ Work reaches the GPU as **kernels** — functions launched from the CPU across t
 
 Within each SM, arithmetic comes in two tiers. The general-purpose **CUDA cores** handle anything — additions, comparisons, exponentials. And then there are **tensor cores**: fixed-function units that do exactly one thing, multiply small matrices, at staggering rates. On an H100, the tensor cores deliver 989 TFLOPS in BF16; everything else combined manages about 67. That is a 15× monopoly: *a GPU is only fast when it's doing matrix multiplication*. The transformer's great fortune — and partly the reason for its dominance — is that it is matmul almost everywhere.
 
-Two properties of tensor cores echo through the rest of this book. First, **lower precision is faster, by design**: each halving of bit-width roughly doubles tensor-core throughput *and* halves memory traffic. H100 does 989 TFLOPS in BF16 but 1,979 in FP8; Blackwell's B200 reaches ~9 PFLOPS in FP4. The hardware is openly bribing you to quantize — Chapter 7 is about accepting the bribe safely. Second, tensor cores only pay off when fed *whole matrices*: they exist for GEMM (matrix × matrix), not GEMV (matrix × vector). A batch-1 decode step is GEMV — it physically cannot engage most of the silicon. Batching (Chapter 5) is what reshapes decode work back into GEMM.
+Two properties of tensor cores echo through the rest of this book. First, **lower precision is faster, by design**: each halving of bit-width roughly doubles tensor-core throughput *and* halves memory traffic. H100 does 989 TFLOPS in BF16 but 1,979 in FP8; Blackwell's B200 reaches ~9 PFLOPS in FP4, Blackwell Ultra's B300 15, and Rubin 35 (NVIDIA quotes 50 with sparsity). The hardware is openly bribing you to quantize — Chapter 7 is about accepting the bribe safely. Second, tensor cores only pay off when fed *whole matrices*: they exist for GEMM (matrix × matrix), not GEMV (matrix × vector). A batch-1 decode step is GEMV — it physically cannot engage most of the silicon. Batching (Chapter 5) is what reshapes decode work back into GEMM.
 
 The non-matmul 7% deserves one sentence of respect: softmax's exponentials run on special function units that are *scarce*, and as matmul keeps accelerating, these "trivial" operations become bottlenecks — FlashAttention-4's headline 2026 optimization was, of all things, computing $$e^x$$ a faster way (Chapter 6).
 
@@ -43,7 +43,9 @@ Now the most consequential picture in hardware. A GPU's memory is a hierarchy of
 
 At the summit: **registers** and **shared memory (SRAM)** — tens of megabytes, terabytes-per-second-per-SM fast, but five orders of magnitude too small for a model. At the base: **HBM** — high-bandwidth memory, the "80 GB" on the spec sheet — where the weights and KV cache actually live. The cliff between them is the defining ratio: HBM is ~30× slower than on-chip SRAM. Every kernel's life is the same commute: haul data up from HBM, do as much work as possible at the summit, send results back down. *Arithmetic intensity is just the measure of how much work you do per round trip.*
 
-Below the GPU, the mountain keeps descending: NVLink to neighboring GPUs (900 GB/s — a quarter of HBM speed), and PCIe to the host CPU (64 GB/s — fifty times slower). Each level downward is another 4–50× penalty, which is why "just offload to CPU RAM" turns a 20-tokens-per-second model into a 0.4-tokens-per-second model, and why multi-GPU parallelism (Chapter 9) is an exercise in communication avoidance.
+Below the GPU, the mountain keeps descending: NVLink to neighboring GPUs (900 GB/s on Hopper, 1.8 TB/s on Blackwell, 3.6 TB/s on Rubin — a fraction of HBM speed on every generation), and PCIe to the host CPU (64 GB/s — fifty times slower). Each level downward is another 4–50× penalty, which is why "just offload to CPU RAM" turns a 20-tokens-per-second model into a 0.4-tokens-per-second model, and why multi-GPU parallelism (Chapter 9) is an exercise in communication avoidance.
+
+One more way to read the picture: a whole class of 2026 inference chips is built entirely out of the *summit*. Groq's LPU carries 500 MB of SRAM per chip at 150 TB/s and nothing below it; Cerebras's wafer-scale chip carries 44 GB. They have no cliff because they have no mountain — and no base camp either, which is the trade the end of this chapter prices.
 
 One spec-sheet warning: HBM **capacity** and HBM **bandwidth** are different products. Capacity decides what *fits*; bandwidth decides how *fast* it runs once it fits. An H200 has the same compute as an H100 but 141 GB at 4.8 TB/s — and for decode-heavy inference, that bandwidth bump alone makes it ~40% faster. Inference buys GPUs by the terabyte-per-second.
 
@@ -51,15 +53,15 @@ One spec-sheet warning: HBM **capacity** and HBM **bandwidth** are different pro
 
 The named generations are easier to track as a table of the numbers that matter for inference:
 
-| | A100 (Ampere, 2020) | H100 (Hopper, 2022) | B200 (Blackwell, 2024) |
-|---|---|---|---|
-| HBM capacity | 80 GB | 80 GB (H200: 141) | 192 GB |
-| HBM bandwidth | 2.0 TB/s | 3.35 TB/s (H200: 4.8) | 8.0 TB/s |
-| BF16 dense | 312 TF | 989 TF | 2,250 TF |
-| New format | BF16/TF32 | **FP8** | **FP4 (NVFP4)** |
-| NVLink | 600 GB/s | 900 GB/s | 1.8 TB/s |
+| | A100 (Ampere, 2020) | H100 (Hopper, 2022) | B200 (Blackwell, 2024) | B300 (Blackwell Ultra, 2025) | Rubin (2026) |
+|---|---|---|---|---|---|
+| HBM capacity | 80 GB | 80 GB (H200: 141) | 192 GB | 288 GB | 288 GB (HBM4) |
+| HBM bandwidth | 2.0 TB/s | 3.35 TB/s (H200: 4.8) | 8.0 TB/s | 8.0 TB/s | 22 TB/s |
+| Dense peak, cheapest format | 312 TF BF16 | 1,979 TF FP8 | 9 PF FP4 | 15 PF FP4 | 35 PF NVFP4 |
+| New format | BF16/TF32 | **FP8** | **FP4 (NVFP4)** | — | — |
+| NVLink | 600 GB/s | 900 GB/s | 1.8 TB/s | 1.8 TB/s | 3.6 TB/s |
 
-Read the table by columns and you see each generation's inference pitch. Hopper: FP8 — halve the bytes, double the math. Blackwell: FP4 in hardware plus 192 GB at 8 TB/s — and, just as important for serving, NVL72 racks that lash 72 GPUs into one 1.8-TB/s-linked domain, the substrate for the disaggregated, expert-parallel deployments of Chapters 9–10. The announced **Rubin** generation continues the same two arms races (faster low-precision math, more HBM) — the *ratios*, as Chapter 3 noted, barely move; the ridge stays put while everything scales.
+Read the table by columns and you see each generation's inference pitch. Hopper: FP8 — halve the bytes, double the math. Blackwell: FP4 in hardware plus 192 GB at 8 TB/s — and, just as important for serving, NVL72 racks that lash 72 GPUs into one 1.8-TB/s-linked domain, the substrate for the disaggregated, expert-parallel deployments of Chapters 9–10. Blackwell Ultra (shipping since late 2025) kept the bandwidth and raised capacity to 288 GB and FP4 math to 15 PFLOPS. **Rubin** entered full production in 2026 with volume shipments in the second half: the same 288 GB, now HBM4 at 22 TB/s — a 2.75× bandwidth jump, the largest since HBM arrived — with 35 PFLOPS of dense NVFP4 and a 3.6 TB/s NVLink 6. Its rack is *Vera Rubin NVL72* (NVIDIA rebranded it NVL144 for a year to count dies rather than packages, then renamed it back). Do the Chapter 3 division and the two arms races cancel exactly as before: 35 PFLOPS over 22 TB/s is a ridge near 1,600 — *higher* than Blackwell's. Everything scaled; decode's intensity didn't.
 
 The pattern worth internalizing isn't any one number but the direction: **compute grows faster than bandwidth, and precision keeps dropping.** Each generation widens the gap that makes decode memory-bound, then sells you a narrower number format as the remedy.
 
@@ -75,11 +77,15 @@ The first term is famous; the second is where deployments actually die. Weights 
 
 <ModelFitDemo />
 
-Try Llama-3-70B in FP16 on an H100: the weights alone (140 GB) don't fit — you need two GPUs before serving user one. In FP8 it fits with ~7 GB of headroom: technically "fits," but at 8k context that headroom holds about *three* users — a throughput disaster. The honest options: 4-bit weights, 4-bit KV, an H200/B200, or two GPUs and tensor parallelism (Chapter 9). Then select DeepSeek-V3 and note its KV-per-token: ~34 KB, versus 160 KB for a much smaller dense 70B — multi-head latent attention (Chapter 6) shrinking the per-token coefficient is precisely what lets a 671B model serve large batches economically.
+Try Llama-3-70B in FP16 on an H100: the weights alone (140 GB) don't fit — you need two GPUs before serving user one. In FP8 it fits with ~7 GB of headroom: technically "fits," but at 8k context that headroom holds about *three* users — a throughput disaster. The honest options: 4-bit weights, 4-bit KV, an H200/B200, or two GPUs and tensor parallelism (Chapter 9). Then select DeepSeek-V3 and note its KV-per-token: ~34 KB, versus 160 KB for a much smaller dense 70B — multi-head latent attention (Chapter 6) shrinking the per-token coefficient is precisely what lets a 671B model serve large batches economically. Finally, try the trillion-parameter class of 2026. DeepSeek-V4-Pro's 1.6 TB of FP8 weights fill six Rubins outright (the demo counts seven once the engine's working margin is added) before the first KV block — but its per-token cache is a few *kilobytes*, because V4 compresses the cache along the sequence as well as across heads (Chapter 6). Kimi K3 keeps a growing cache on only 24 of its 93 layers; the other 69 hold a fixed-size state. The 2026 pattern in one sentence: weights got ten times bigger, and the KV coefficient got ten times smaller to pay for it.
 
 #### Beyond the datacenter GPU
 
-NVIDIA's near-monopoly in this book reflects deployment reality, not technical inevitability — the roofline doesn't care about the logo. Google's **TPUs** make the same bets more rigidly (systolic matmul arrays, HBM, a torus interconnect) and serve Gemini at planetary scale; AMD's **MI300X/MI355X** compete chiefly on memory (192–288 GB at 5–6 TB/s — capacity as a sales pitch, exactly as you'd now predict); and inference-specialist silicon (Groq's SRAM-only LPUs, Cerebras's wafer-scale chips) attacks the memory wall by simply refusing to use HBM at all — astonishing tokens-per-second, constrained capacity, the roofline rearranged rather than escaped.
+NVIDIA's near-monopoly in this book reflects deployment reality, not technical inevitability — the roofline doesn't care about the logo, and 2026 was the year the other logos got serious about inference specifically.
+
+Google's **TPUs** make the same bets more rigidly (systolic matmul arrays, HBM, a torus interconnect) and serve Gemini at planetary scale. **Ironwood** (TPU v7), generally available since late 2025, was the first TPU Google marketed as *inference-first*: 192 GB of HBM3E at 7.37 TB/s and 4.6 PFLOPS of FP8 per chip, lashed into 9,216-chip superpods — with Anthropic contracted for up to a million of them. Google has since previewed splitting its eighth generation into separate training and inference chips: a vendor deciding, at the silicon level, that the two workloads no longer want the same machine. AMD's **MI355X** (288 GB at 8 TB/s) competes chiefly on memory, and its 2026 successor doubles down: the **MI455X** in AMD's 72-GPU Helios rack carries 432 GB of HBM4 at up to 23 TB/s — capacity as a sales pitch, exactly as you'd now predict, and the exact NVL72 form factor as the competition.
+
+Inference-specialist silicon went from curiosity to roadmap. NVIDIA licensed Groq's LPU technology in December 2025 and by GTC 2026 was shipping the **Groq 3 LPU**: 500 MB of SRAM per chip at 150 TB/s, 1.2 PFLOPS of FP8, no HBM — Chapter 3's ridge-at-8 chip — sold as 256-chip **LPX racks** that sit *beside* a Vera Rubin NVL72 rack and take the latency-critical slice of decode (Chapter 10 explains which slice). **Cerebras** packs 44 GB of SRAM onto one wafer-sized chip, and in August 2026 OpenAI began selling an "Ultrafast" mode on it — up to 750 output tokens per second, a 5.6× end-to-end speedup for the same model. Note what that last sentence is: *interactivity as a product tier*. Latency, the currency that fights the other two, now has its own price on the menu. All of these attack the memory wall by refusing HBM — astonishing tokens-per-second, constrained capacity, the roofline rearranged rather than escaped.
 
 And the machine on your desk runs the same equations: a MacBook's unified memory feeds its GPU at ~100–800 GB/s, so a 4-bit 8B model (~4 GB of reads per token) streams at a perfectly usable 25–100 tokens/sec, batch 1, memory-bound — your laptop is a tiny, honest roofline. The difference between it and an H100 cluster is not the physics; it's everything this book covers from here on: the software that turns one expensive machine into ten thousand cheap conversations.
 

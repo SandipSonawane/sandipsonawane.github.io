@@ -73,7 +73,7 @@ const TokenCostDemo = () => {
           ${costPerM < 10 ? costPerM.toFixed(2) : costPerM.toFixed(0)}
         </div>
         <div className="text-[10px] text-base-content/50 font-mono mt-2">
-          for reference: frontier APIs charge ~$2–15 /M output · open-model APIs ~$0.2–2 /M
+          for reference (2026): frontier APIs charge ~$2–15 /M output · open-model APIs ~$0.1–2 /M (DeepSeek-V4-Pro: $0.87) · H100 rents for $1.49–3.29/hr at specialist clouds
         </div>
       </div>
     </DemoCard>

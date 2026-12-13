@@ -53,6 +53,8 @@ Toggle between the two allocators with the same eight requests: contiguous reser
 
 Paging brings OS-grade superpowers beyond waste removal. **Sharing:** two requests whose token sequences share a prefix can point their block tables at the *same physical blocks* (copy-on-write, exactly like `fork()`), which makes the next section nearly free to implement. **Preemption:** under memory pressure the scheduler can evict a request's blocks wholesale and either swap them to CPU or simply recompute them later (modern vLLM prefers recomputation — by the roofline, prefill FLOPs are cheaper than PCIe bytes). The price of all this is kernel complexity — attention must now gather K and V through the block table rather than marching down contiguous rows — which is one reason writing attention kernels became a profession (Chapter 6).
 
+The 2026 models complicated the page table without breaking it. Hybrid architectures (Chapter 6) mix layers that keep a growing cache with layers that keep a *fixed-size* recurrent state, and both must live in one pool. vLLM's hybrid KV-cache manager tunes the *logical* block size of the full-attention layers so that one page of attention cache and one page of recurrent state occupy the same physical memory; SGLang's unified radix tree became the default for sliding-window, Mamba, and DeepSeek-sparse models in mid-2026. Paging survived the architecture shift, as operating-system ideas tend to.
+
 #### Prefix caching: never compute the same tokens twice
 
 Sharing blocks between *concurrent* requests was step one. The grander realization: keep finished requests' blocks around, keyed by content, and share them with the *future*.
@@ -64,6 +66,8 @@ Production traffic is staggeringly repetitive in exactly one way: prefixes. Ever
 <PrefixCacheDemo />
 
 Flip the cache on and watch TTFT for follow-up turns drop from over a second to tens of milliseconds — the response begins almost before the user's finger leaves the keyboard. At fleet scale the economics are large enough to be product-visible: this is precisely why every major API bills "cached input tokens" at 10× cheaper or better, and why prompt engineering guides all say *put the stable content first* — one early timestamp in a system prompt forfeits everything after it (caching matches *prefixes*, not subsets).
+
+The cache has since grown downward through Chapter 4's memory mountain. A prefix evicted from HBM used to be gone; in 2026 it is *demoted*. vLLM's KV-offloading framework gained an object-store tier behind host DRAM (v0.23, June 2026), SGLang's hierarchical cache became the default for hybrid models, and NVIDIA Dynamo's KV block manager spans GPU, CPU, local SSD, and remote storage. A system prompt cold at 2 a.m. reloads from flash faster than it can be recomputed — by the roofline, a few gigabytes over PCIe beats a few hundred teraFLOPs of prefill. Chapter 10 makes this fleet-wide.
 
 #### Chunked prefill: keeping the stream smooth
 

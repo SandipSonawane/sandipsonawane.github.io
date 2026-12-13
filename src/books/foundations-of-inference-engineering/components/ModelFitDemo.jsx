@@ -11,13 +11,24 @@ const GPUS = [
   { name: "H100 80G", mem: 80 },
   { name: "H200", mem: 141 },
   { name: "B200", mem: 192 },
+  { name: "B300", mem: 288 },
+  { name: "Rubin", mem: 288 },
+  { name: "MI455X", mem: 432 },
 ];
 
+// kvLayers: layers that keep a growing cache (hybrid models keep a fixed-size
+// state elsewhere). kvScale: DeepSeek-V4-style compression along the sequence
+// (layers alternate 4:1 and 128:1 merging of tokens into latent entries).
 const MODELS = [
   { name: "Llama-3-8B", P: 8, L: 32, Hkv: 8, dh: 128 },
   { name: "Qwen3-32B", P: 32, L: 64, Hkv: 8, dh: 128 },
   { name: "Llama-3-70B", P: 70, L: 80, Hkv: 8, dh: 128 },
-  { name: "DeepSeek-V3 (671B)", P: 671, L: 61, Hkv: 128, dh: 128, mla: true },
+  { name: "DeepSeek-V3 (671B)", P: 671, L: 61, Hkv: 128, dh: 128, mla: true,
+    how: "MLA compressed latent" },
+  { name: "DeepSeek-V4-Pro (1.6T)", P: 1600, L: 61, mla: true, kvScale: 0.5 / 4 + 0.5 / 128,
+    how: "MLA latent, CSA/HCA sequence compression" },
+  { name: "Kimi K3 (2.8T)", P: 2800, L: 93, mla: true, kvLayers: 24,
+    how: "hybrid: 24 MLA layers cache, 69 KDA layers hold a fixed state" },
 ];
 
 const PRECS = [
@@ -40,7 +51,7 @@ const ModelFitDemo = () => {
   const weights = model.P * 1e9 * bw;
   // MLA models cache a single compressed latent (~576 dims for DeepSeek) per layer
   const kvPerTok = model.mla
-    ? model.L * 576 * bkv
+    ? (model.kvLayers ?? model.L) * 576 * bkv * (model.kvScale ?? 1)
     : 2 * model.L * model.Hkv * model.dh * bkv;
   const kv = kvPerTok * ctx * users;
   const overhead = 0.08 * weights + 2e9; // activations, buffers, CUDA context
@@ -55,7 +66,7 @@ const ModelFitDemo = () => {
   return (
     <DemoCard
       title="Will it fit?"
-      caption="Total = weights + KV cache (per token × context × concurrent users) + ~8% overhead. Watch the KV slice eat the GPU as you raise users × context — then watch 4-bit KV (or DeepSeek's MLA) claw it back. Capacity decides batch size; batch size decides cost."
+      caption="Total = weights + KV cache (per token × context × concurrent users) + ~8% overhead. Watch the KV slice eat the GPU as you raise users × context — then watch 4-bit KV, MLA, hybrid linear layers (Kimi K3), or V4-style sequence compression claw it back. The trillion-parameter 2026 flagships fit nowhere alone: capacity decides GPU count, then batch size, then cost."
     >
       <div className="flex gap-2 flex-wrap mb-2">
         {MODELS.map((m) => (
@@ -159,8 +170,8 @@ const ModelFitDemo = () => {
           ? `✓ fits on one ${gpu.name} with ${gb(cap - total)} GB to spare`
           : `✗ needs ${gb(total)} GB — at least ${nGpus}× ${gpu.name}`}
         <div className="text-[10px] mt-1 text-base-content/60 font-sans">
-          KV per token: {(kvPerTok / 1024).toFixed(0)} KB
-          {model.mla ? " (MLA compressed latent)" : ` (GQA, ${model.Hkv} KV heads)`}
+          KV per token: {kvPerTok >= 1024 ? `${(kvPerTok / 1024).toFixed(0)} KB` : `${kvPerTok.toFixed(0)} B`}
+          {model.mla ? ` (${model.how})` : ` (GQA, ${model.Hkv} KV heads)`}
         </div>
       </div>
     </DemoCard>

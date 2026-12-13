@@ -62,7 +62,7 @@ So an inference engineer never asks "how fast can this model run?" — that ques
 Because responses *stream* — tokens appear one at a time, a direct window onto the decode loop — a single "response time" number can't describe the experience. The industry uses a small vocabulary:
 
 - **TTFT (time to first token):** how long until *something* appears. Dominated by queueing plus the prefill of your prompt. Long prompts → long TTFT.
-- **ITL (inter-token latency):** the gap between consecutive tokens once streaming has begun, set by the speed of one decode step. Its reciprocal is **per-user tokens per second**: 50 ms ITL = 20 tok/s for that user. (You'll also see **TPOT**, time per output token — the same idea averaged over the whole response.)
+- **ITL (inter-token latency):** the gap between consecutive tokens once streaming has begun, set by the speed of one decode step. Its reciprocal is **per-user tokens per second**: 50 ms ITL = 20 tok/s for that user. (You'll also see **TPOT**, time per output token — the same idea averaged over the whole response. The public benchmarks that now rank serving stacks call this reciprocal **interactivity** and plot everything else against it — Chapter 11.)
 - **End-to-end latency:** TTFT plus ITL times the remaining tokens. For a response of $$n$$ tokens:
 
 $$
@@ -105,13 +105,13 @@ One more pair of terms completes our vocabulary, because they reappear in every 
 
 The book runs in four movements, from physics to economics:
 
-- **Foundations (Chapters 1–4).** What a forward pass actually costs in arithmetic and bytes (Chapter 2); the roofline model — the one diagram that predicts inference performance before you buy hardware (Chapter 3); and the hardware itself — tensor cores, HBM, the memory hierarchy, and what changed from Ampere through Hopper to Blackwell (Chapter 4).
+- **Foundations (Chapters 1–4).** What a forward pass actually costs in arithmetic and bytes (Chapter 2); the roofline model — the one diagram that predicts inference performance before you buy hardware (Chapter 3); and the hardware itself — tensor cores, HBM, the memory hierarchy, what changed from Ampere through Hopper and Blackwell to Rubin, and the SRAM-only chips of 2026 that bend the roofline without escaping it (Chapter 4).
 
-- **The core engine (Chapters 5–6).** Continuous batching and PagedAttention — the two ideas that define the modern inference engine — plus prefix caching and chunked prefill (Chapter 5); then attention made fast: FlashAttention 1→4, grouped-query and multi-head latent attention, and DeepSeek's sparse attention (Chapter 6).
+- **The core engine (Chapters 5–6).** Continuous batching and PagedAttention — the two ideas that define the modern inference engine — plus prefix caching and chunked prefill (Chapter 5); then attention made fast: FlashAttention 1→4, grouped-query and multi-head latent attention, DeepSeek's sparse attention, and the 2026 turn toward hybrid linear attention and compressing the cache along the sequence itself (Chapter 6).
 
-- **Make it cheaper, make it faster (Chapters 7–9).** Quantization, from number formats through FP8, NVFP4, and Google's TurboQuant for KV caches (Chapter 7); speculative decoding, with the lovely proof that it changes nothing about the output distribution, through Medusa and EAGLE-3 (Chapter 8); and parallelism — tensor, pipeline, and expert — when one GPU isn't enough (Chapter 9).
+- **Make it cheaper, make it faster (Chapters 7–9).** Quantization, from number formats through FP8, NVFP4, and Google's TurboQuant for KV caches (Chapter 7); speculative decoding, with the lovely proof that it changes nothing about the output distribution, through Medusa and EAGLE-3 to the block drafters of 2026 — and the diffusion models that abandon the loop entirely (Chapter 8); and parallelism — tensor, pipeline, expert, and now context — when one GPU isn't enough (Chapter 9).
 
-- **Production (Chapters 10–12).** Disaggregated prefill/decode serving, cache-aware routing, and the anatomy of vLLM, SGLang, and TensorRT-LLM (Chapter 10); autoscaling, cold starts, and the economics of a million tokens (Chapter 11); and a capstone where we design a complete serving stack for a 70B model, deriving every number on the page (Chapter 12).
+- **Production (Chapters 10–12).** Disaggregated prefill/decode serving, cache-aware routing, the anatomy of vLLM, SGLang, and TensorRT-LLM, and the year the two phases got their own silicon (Chapter 10); autoscaling, cold starts, the economics of a million tokens, and the public benchmarks that finally price the goodput curve (Chapter 11); and a capstone where we design a complete serving stack for a 70B model, deriving every number on the page (Chapter 12).
 
 The prerequisites are light: comfort with the idea of a transformer (tokens in, next-token probabilities out), and high-school algebra. Where the LLM book's math lived in probability and linear algebra, this book's math is mostly *accounting* — counting floating-point operations, counting bytes, dividing one by the other. It is astonishing how far careful counting goes: by Chapter 3 you will be predicting real systems' performance to within 20% with arithmetic you could do on a napkin.
 

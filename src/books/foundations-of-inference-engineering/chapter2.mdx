@@ -37,7 +37,7 @@ Sum over every matrix in the model and the bookkeeping telescopes beautifully: o
 
 For Llama-3-70B, that's $$2 \times 70\text{B} = 140$$ GFLOPs per token. An H100 can theoretically perform 989 TFLOPS in BF16, so one token *should* take 140 µs... wait, no — $$140 \times 10^9 / 989 \times 10^{12} \approx 0.14$$ ms? Hold that thought — the real number at batch size 1 is roughly *ten times worse*, and the reason why is the cliffhanger this chapter ends on.
 
-One refinement before moving on: for **mixture-of-experts** models, $$P$$ in this rule means *active* parameters, not total. DeepSeek-V3 has 671B parameters but routes each token through only ~37B of them; its decode cost is that of a ~37B dense model (its *memory* cost is not — a distinction Chapter 9 milks). When you see a model card advertise "A22B" or "37B active," this rule is the reason anyone cares.
+One refinement before moving on: for **mixture-of-experts** models, $$P$$ in this rule means *active* parameters, not total. DeepSeek-V3 has 671B parameters but routes each token through only ~37B of them; its decode cost is that of a ~37B dense model (its *memory* cost is not — a distinction Chapter 9 milks). When you see a model card advertise "A22B" or "37B active," this rule is the reason anyone cares. The 2026 flagships have pushed the ratio past thirty to one: DeepSeek-V4-Pro (April 2026) is 1.6 trillion parameters with 49B active; Moonshot's Kimi K3 (July 2026) is 2.8 trillion with 104B active — 16 of 896 experts per token. A model that *stores* like thirty 100B models and *computes* like one is the whole MoE bargain, and every chapter from here on has to pay both halves of it.
 
 #### Where the FLOPs live
 

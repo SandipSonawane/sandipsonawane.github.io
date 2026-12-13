@@ -41,15 +41,19 @@ $$
 I_{\text{ridge}} \;=\; \frac{\text{peak FLOPs/s}}{\text{peak bytes/s}}
 $$
 
-This **ridge point** (also called the ops:byte ratio) is the intensity a workload must *exceed* to keep the arithmetic units fed. For an H100 SXM in BF16: $$989 \text{ TFLOPS} / 3.35 \text{ TB/s} \approx 295$$ FLOPs per byte. The numbers for its relatives:
+This **ridge point** (also called the ops:byte ratio) is the intensity a workload must *exceed* to keep the arithmetic units fed. For an H100 SXM in BF16: $$989 \text{ TFLOPS} / 3.35 \text{ TB/s} \approx 295$$ FLOPs per byte. The numbers for its relatives — and for two 2026 chips that aren't GPUs at all:
 
-| GPU | Peak BF16 | Bandwidth | Ridge |
+| Chip | Peak (dense) | Bandwidth | Ridge |
 |---|---|---|---|
-| A100 | 312 TFLOPS | 2.0 TB/s | ~156 |
-| H100 | 989 TFLOPS | 3.35 TB/s | ~295 |
-| B200 | 2,250 TFLOPS | 8.0 TB/s | ~281 |
+| A100 | 312 TFLOPS BF16 | 2.0 TB/s | ~156 |
+| H100 | 989 TFLOPS BF16 | 3.35 TB/s | ~295 |
+| B200 | 2,250 TFLOPS BF16 | 8.0 TB/s | ~281 |
+| TPU v7 (Ironwood) | 2,307 TFLOPS BF16 | 7.37 TB/s | ~313 |
+| Groq 3 LPU (SRAM only) | 1,200 TFLOPS FP8 | 150 TB/s | **~8** |
 
-Two things to notice. First, ridge points sit in the hundreds — and have *risen* over the years, because each generation's compute grows faster than its bandwidth (the "memory wall"). Second, look back at decode's intensity: **1**. Decode at batch 1 isn't slightly below the ridge; it is two to three *orders of magnitude* below it. No driver update, no kernel wizardry, no future GPU will close that gap, because it's a property of the workload, not the implementation.
+Two things to notice. First, ridge points sit in the hundreds — and have *risen* over the years, because each generation's compute grows faster than its bandwidth (the "memory wall"). Measure each generation in the cheapest format it sells — FP8 on Hopper, FP4 on Blackwell, NVFP4 on Rubin — and the climb is steeper still: ~590 on H100, ~1,125 on B200, ~1,600 on Rubin (35 PFLOPS dense over 22 TB/s of HBM4). Second, look back at decode's intensity: **1**. Decode at batch 1 isn't slightly below the ridge; it is two to three *orders of magnitude* below it. No driver update, no kernel wizardry, no future GPU will close that gap, because it's a property of the workload, not the implementation.
+
+The last row is the exception that proves the rule. NVIDIA's Groq 3 LPU (GTC 2026, the first fruit of its December 2025 licensing deal with Groq) has no HBM at all — 500 MB of on-chip SRAM per chip at 150 TB/s — and 1.2 PFLOPS of 8-bit math. Its ridge sits at **8 FLOPs per byte**: a batch of eight decode streams already saturates its arithmetic. It didn't close decode's gap by making the workload denser; it moved the ridge down to meet the workload, and paid for it in *capacity* — a 70B model's FP8 weights need 140 of these chips, which is why they ship as 256-chip racks (Chapter 4) and take only a slice of the work (Chapter 10). The roofline is rearranged, not escaped.
 
 #### The roofline diagram
 
@@ -65,7 +69,7 @@ The two roofs meet at the ridge point. Left of the ridge, you are **memory-bound
 
 <RooflineDemo />
 
-Run three experiments. **One:** set batch to 1 and read the attainable line — about 3 TFLOPS on an H100, or 0.3% of peak. That is Chapter 2's "300× gap" drawn as geometry: the vertical distance from the decode point up to the flat roof. **Two:** double the batch repeatedly and watch the operating point climb the slanted roof — total throughput doubling each time while per-user speed barely moves (more on this in a moment). **Three:** switch GPUs. The roof rises and the slope steepens, but the *shape* never changes — decode at small batch is memory-bound on every machine NVIDIA has ever shipped or announced.
+Run four experiments. **One:** set batch to 1 and read the attainable line — about 3 TFLOPS on an H100, or 0.3% of peak. That is Chapter 2's "300× gap" drawn as geometry: the vertical distance from the decode point up to the flat roof. **Two:** double the batch repeatedly and watch the operating point climb the slanted roof — total throughput doubling each time while per-user speed barely moves (more on this in a moment). **Three:** switch GPUs. The roof rises and the slope steepens, but the *shape* never changes — decode at small batch is memory-bound on every HBM machine anyone has shipped. **Four:** pick the Groq 3 LPU. The slope has almost vanished: the ridge is at 8, so batch 8 already touches the roof and per-user speed at batch 1 is an order of magnitude higher than on any GPU. Then notice what the diagram doesn't show — 500 MB of SRAM holds none of a 70B model. The chart tells you the *shape* of a chip's performance; Chapter 4's capacity budget tells you whether you're allowed to use it.
 
 #### Batching: walking up the roof
 
