@@ -1,0 +1,88 @@
+---
+chapter: 12
+title: "Harness Engineering"
+description: "The discipline of building the thing around the model: why the harness is the binding constraint on long-horizon tasks, measuring it with traces, evolving it automatically against benchmarks, composable 'everything is a plugin' runtimes, and knowing when to strip it back as models improve."
+sections:
+  - "The third discipline"
+  - "The binding constraint"
+  - "Try it: harness variance vs. model variance"
+  - "Measure with traces"
+  - "Evolving the harness automatically"
+  - "Try it: evolve a harness"
+  - "Composable runtimes: everything is a plugin"
+  - "Strip it down as models improve"
+  - "Harness engineering, in practice"
+---
+
+import HarnessVarianceDemo from "./components/HarnessVarianceDemo";
+import HarnessEvolutionDemo from "./components/HarnessEvolutionDemo";
+
+#### The third discipline
+
+Every chapter since the fifth has been about some part of the harness — the gate, the context, the connections, the skills, the workers, the memory. This chapter steps back and treats the harness as *one thing* to be engineered, measured, and improved, because by 2026 that is how the field treats it. The maturity story practitioners tell has three phases: **prompt engineering** (2023 — the right words for one call), **context engineering** (2025 — the right tokens across a session), and **harness engineering** (2026 — the right *system* around the model, across tasks). Each phase absorbed the last; harness engineering is where the investment now goes.
+
+The working definition is simple: *harness engineering is building the environment around a model that turns it into a reliable, autonomous agent.* The equation is the one from Chapter 5 — **agent = model + harness** — and the five layers most frameworks name are the ones this book has toured: tool orchestration, verification loops, context and memory, guardrails, and observability. What's new in this chapter is the *method*: not what a harness contains, but how you know yours is good, how you make it better, and how you avoid making it worse.
+
+#### The binding constraint
+
+Start with the claim that justifies the discipline. A 2026 paper titled *Stop Comparing LLM Agents Without Disclosing the Harness* stated it as the **binding constraint thesis**: for long-horizon tasks run on comparable frontier models, *performance variance is governed more by harness configuration than by model choice*. The evidence — from published benchmarks, industry deployments, and a controlled variance decomposition — shows harness-induced variance routinely exceeding model-induced variance, **including cases where the model ranking reverses** between two harnesses. The authors' conclusion is uncomfortable for anyone reading a leaderboard: until the harness is disclosed, comparisons of long-horizon agents are "incomplete and potentially misleading."
+
+Two real-world anchors make the thesis concrete. In March 2026, LangChain's engineers took their coding agent from **52.8% to 66.5%** on Terminal-Bench 2.0 — top-30 to top-5 — *without changing the model*. And Terminal-Bench itself, whose tasks require an agent to operate an interactive shell rather than submit a final patch, is now explicitly described by its maintainers as a benchmark of *execution harnesses*: it jointly exercises observation design, context management, control-loop policy, action exposure, state persistence, and verification. The scoreboard was measuring harnesses all along; the field just started admitting it.
+
+#### Try it: harness variance vs. model variance
+
+Three models, three harnesses. Pick a harness and read the ranking; pick a model and read how far the harness moves it. Then look at the leaderboard the way papers usually print it.
+
+<HarnessVarianceDemo />
+
+#### Measure with traces
+
+If the harness is the constraint, the first job is to *see* it — and a harness is only visible in its traces. LangChain's climb is the cleanest published recipe, and it is worth reading as a procedure rather than a story:
+
+1. **Instrument everything.** Every run logged as a full trajectory — tool calls, results, model turns, tokens — at scale (they published the trace dataset).
+2. **Build a failure taxonomy from the traces**, using the model itself to do the reading: cluster the failed runs by *why* they failed. Their clusters are now familiar to every harness engineer: the agent *declared done without verifying*; the agent *looped on the same failing command*; the agent *misunderstood its environment* because nothing told it where it was.
+3. **Fix each cluster in the layer that owns it.** Declared-done-without-checking → a system-prompt rule emphasizing self-verification *and* a hook that enforces it. Doom loops → middleware that detects repeated identical failures and injects a change-of-strategy nudge. Environment confusion → context injection at boot (an inventory of the environment, the tools, and the task's constraints).
+4. **Re-run, re-read, repeat.** Each edit is checked against the benchmark and the traces, and the taxonomy shifts as clusters shrink.
+
+The lesson beneath the recipe is the one this book has repeated since Chapter 3: **the transcript is the state, and therefore the transcript is the diagnostic.** A harness you can't replay is a harness you can't improve. Modern runtimes have internalized this — DeepSeek Harness records every message, tool invocation, reasoning state, token metric, and sub-agent dispatch into a single append-only trajectory precisely so that runs can be replayed, errors isolated, and harness variants benchmarked against each other; the 2026 MCP specification threads OpenTelemetry trace context through every tool call for the same reason. Observability is not the last layer of the harness; it is the layer that makes the others improvable.
+
+#### Evolving the harness automatically
+
+If traces reveal the failure clusters and edits are made component by component, a natural question follows: does the human need to be in that loop at all? In 2026, two research programs answered *less than you'd think*.
+
+The first, **Agentic Harness Engineering** (observability-driven automatic evolution), turned the manual craft into an autonomous one by making three things observable to an *evolving agent*: the harness's **components** (each editable piece — a tool, a middleware, a prompt section — represented as a file, so the edit space is explicit and every change reversible); the **experience** (raw trajectories distilled into a layered evidence corpus the evolver can read); and its own **decisions** — *every edit is paired with a self-declared prediction of its effect, later verified against the outcome*. That last pillar is the key: edits become **falsifiable contracts**, and an evolver that must predict before it changes cannot drift into the trial-and-error collapse that sinks naïve self-improvement. Results on Terminal-Bench 2: pass@1 from **69.7% to 77.0%** over ten iterations, surpassing the human-designed harness (71.9%) and self-evolving baselines; on SWE-bench Verified, top aggregate success at **12% fewer tokens** than the seed. Most striking: the *frozen* evolved harness transferred to other model families with gains of **+5.1 to +10.1 points** — the improvements encoded transferable engineering principles, not benchmark-specific tuning. And the improvements that mattered were **structural** — tools, middleware, memory — far more than system-prompt wording.
+
+The second, with the cheeky title *The Last Harness You'll Ever Build*, went a level up: a worker agent runs tasks in harness $$H$$; an evaluator diagnoses failures adversarially; an evolution agent edits $$H$$; and a *meta*-evolution loop learns the evolution *blueprint* itself across many domains, so a new domain converges fast. Whether or not the title's promise holds, the direction is clear and consistent with everything this book has said about evaluators (Chapter 10): the same generator–critic structure that improves an agent's *output* can improve the agent's *harness*, provided the critic has traces to read and the edits are held to predictions.
+
+#### Try it: evolve a harness
+
+Ten iterations of automatic harness evolution. Each one edits a single component, commits to a prediction, runs the benchmark, and keeps or reverts. Watch which components pay and which edits get falsified.
+
+<HarnessEvolutionDemo />
+
+#### Composable runtimes: everything is a plugin
+
+Automatic evolution needs an edit space of *discrete, swappable components* — which is exactly the direction harness *software* moved in 2026. On August 13, DeepSeek open-sourced **DeepSeek Harness** (MIT-licensed; 95,000 GitHub stars within 48 hours), built on a single premise stated in its tagline: **everything is a plugin.** Model adapters, tool registries, sandboxing environments, session state, event dispatchers, permission policy, user interfaces — and *the agent loop itself* — are isolated, interchangeable plugins on a micro-kernel (the Cordis meta-framework). Swap the model endpoint or replace the execution workflow by editing declarative YAML, not core code; ship a *Standard* runtime with shell and web tools, a *Code* runtime as an SDK surface, a *Minimal* one with just a shell and editor, or a *Creator* one for testing plugins.
+
+Whatever its individual fate, the release marks the arrival of **unbundled agent infrastructure**: the loop, the tooling, the policy, and the backend model as decoupled layers rather than one integrated product. For a harness engineer the consequences are practical. A permission classifier (Chapter 5) can be developed, evaluated, and versioned *as a component*. A doom-loop middleware from one team's evolution run can be installed in another team's harness. Benchmarks can hold the model fixed and vary one plugin — the controlled experiment the binding-constraint paper asked for. And the append-only event log at the runtime's core is the observability substrate that every method in this chapter depends on. The integrated alternative — the Claude Agent SDK, which hands you Claude Code's production harness whole, with its loop, sandboxing, MCP, subagents, and hooks — optimizes for the opposite virtue: a harness that has already been evolved for you. The choice between *composable* and *integrated* is the classic build-versus-buy, now one layer up from the model.
+
+#### Strip it down as models improve
+
+The most counterintuitive rule of harness engineering came out of Anthropic's long-running-app work, and it cuts against every instinct to keep adding: **every harness component encodes an assumption about a model limitation, and those assumptions go stale.** When Opus 4.6 succeeded Opus 4.5, the sprint-level task decomposition the older model needed became *unnecessary overhead*; the team stripped it and got the same quality with less machinery. The evaluator agent remained valuable for the hardest tasks but became pure cost on tasks the new model handled solo — its value is *relative to where a task sits against the model's baseline*, and the baseline moves.
+
+So the discipline has a second loop running in the opposite direction from evolution: on every model release, **systematically remove components and re-measure**. A harness that over-constrains a more capable model — forcing decompositions it doesn't need, second-guessing judgments it now gets right, spending tokens on scaffolding for weaknesses it no longer has — actively hurts. Anthropic's framing is that the space of *interesting* harness combinations doesn't shrink as models improve; it *moves*, and the engineer's job is to find the next combination rather than to defend the last one. The practical corollary for your evals (Chapter 13): keep a *no-harness* or *minimal-harness* baseline in the suite forever, so that the day a component stops earning its keep, the numbers say so.
+
+#### Harness engineering, in practice
+
+The chapter as a working loop, with the rest of the book's chapters as its parts list:
+
+1. **Instrument first.** Full trajectories, structured, replayable, with token and cost metrics — before any optimization (Chapter 13's observability).
+2. **Read the traces and build a failure taxonomy.** Let the model help cluster; the clusters name the layer that owns the fix.
+3. **Edit one component at a time, with a prediction.** Structural changes — a tool's output shape (Chapter 4), a hook or middleware (Chapter 5), a memory mechanism (Chapter 11), a delegation boundary (Chapter 10) — before prompt wording. Write the prediction down; it is the only defense against fooling yourself.
+4. **Evaluate against the suite, keep or revert.** Track tokens alongside accuracy; a harness that wins by spending more has not necessarily improved.
+5. **Disclose the harness** whenever you report a number — to your team, your users, or the public. A score without a harness is a fact about scaffolding.
+6. **Re-run the ablations on every model upgrade,** and delete what no longer earns its place.
+
+The through-line is humility about *where* the leverage is. The model is the only part you don't control and the part that improves without you; the harness is the part you own, the part that determines most of the variance on the tasks that matter, and — as 2026 showed — the part that can now be improved by the same machinery it wraps. Engineering it deliberately is the job.
+
+Two things remain before you build one. First, the non-negotiables of production — adversaries, honest measurement, and money — in Chapter 13. Then the capstone.

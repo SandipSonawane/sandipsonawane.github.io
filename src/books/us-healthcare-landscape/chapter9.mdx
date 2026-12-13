@@ -1,0 +1,72 @@
+---
+chapter: 9
+title: "The Data Plumbing: Claims, EDI, EHRs, and Interoperability"
+description: "The X12 transaction family, the pharmacy claim's two-second life, EHRs and HL7/FHIR, HIPAA and de-identification, and the warehouse realities every modeler must know."
+sections:
+  - "Two pipelines, one patient"
+  - "The X12 family: healthcare's EDI backbone"
+  - "Try it: the life of a claim"
+  - "The pharmacy claim: adjudication in two seconds"
+  - "EHRs, HL7 v2, and FHIR"
+  - "HIPAA, de-identification, and who can use the data"
+  - "Warehouse realities: enrollment, run-out, and identity"
+---
+
+import ClaimLifecycleDemo from "./components/ClaimLifecycleDemo";
+
+#### Two pipelines, one patient
+
+Everything in Chapters 6–8 — the codes — travels through two great pipelines built in different decades for different jobs. The **administrative pipeline** (X12 EDI, mandated by HIPAA) moves money: eligibility, claims, payments. The **clinical pipeline** (HL7, now FHIR) moves care information between clinical systems. They meet imperfectly, late, and mostly inside data warehouses. Learn the pipes and half the "why is this data weird?" questions answer themselves.
+
+#### The X12 family: healthcare's EDI backbone
+
+HIPAA didn't just protect privacy — its administrative-simplification title *mandated* standard electronic transactions (ASC X12, version 5010 since 2012). The family, by number, is a vocabulary worth memorizing because warehouse tables and vendor feeds are named after them:
+
+- **834** — enrollment: employers/exchanges → payers. Who is covered, when, under which plan. The source of your eligibility spans, and thus of every model's *denominator*.
+- **270/271** — eligibility inquiry/response: the "is this patient covered?" check at the front desk.
+- **837** — the claim itself: **837P** (professional — physicians; paper ancestor CMS-1500), **837I** (institutional — hospitals; ancestor UB-04, where revenue codes and DRGs live), 837D (dental).
+- **835** — remittance: how the claim was paid, line by line, with CARC/RARC adjustment reason codes — the raw material of denial analytics.
+- **278** — prior authorization request/response, the transaction being dragged into the FHIR era by CMS's 2024 Interoperability and Prior Authorization rule (Chapter 12).
+
+Between provider and payer sit **clearinghouses** (Availity, Optum, and Change Healthcare — whose February 2024 ransomware shutdown froze roughly a third of the country's claims flow for weeks and became healthcare's biggest-ever infrastructure lesson). Raw X12 is a bracket-dense EDI syntax nobody hand-reads at scale; by the time claims reach you they're parsed into header/line tables. But knowing the source format matters: 837-feed ingestion is how analytics vendors get claims *weeks* before adjudicated warehouse data, and field provenance ("is `allowed_amount` from the 837 or the 835?") is a real data-quality question.
+
+#### Try it: the life of a claim
+
+<ClaimLifecycleDemo />
+
+#### The pharmacy claim: adjudication in two seconds
+
+The pharmacy world runs a different standard: **NCPDP Telecommunication** (currently version D.0; F6 is on the horizon), a real-time request/response between the pharmacy system and the PBM. While you stand at the counter: eligibility, formulary tier, prior-auth check, DUR safety edits (interaction with your other fills — including ones from *other* pharmacies, since the PBM sees them all), pricing, and member copay — round trip in ~1–2 seconds. Rejections come back with NCPDP reject codes (75 = prior auth required; 79 = refill too soon) that are themselves analytically precious: **reject and reversal patterns are the earliest observable signal of abandonment** — a claim adjudicated then reversed a week later usually means the member never picked it up, which Chapter 5's abandonment models feed on.
+
+E-prescribing runs on a sibling standard, **NCPDP SCRIPT** (the Surescripts network), which is why prescribed-but-never-filled ("primary non-adherence") is visible only when you join e-prescribing data to claims — studies using such joins (e.g., Fischer et al., *JGIM* 2010) found ~20–30% of new e-prescriptions are never filled, an entire adherence problem invisible to claims alone.
+
+#### EHRs, HL7 v2, and FHIR
+
+The clinical pipeline's history in three acts:
+
+1. **HL7 v2** (1987–): pipe-delimited messages (`ADT^A01` = admission; `ORU^R01` = lab result) flowing between systems inside a hospital. Ancient, ubiquitous, and still carrying most real-time clinical traffic — ADT-feed-based readmission alerts are a whole product category.
+2. **The EHR land grab**: the 2009 **HITECH Act** paid ~$35B in Meaningful Use incentives and took hospital EHR adoption from ~10% to ~96% (ONC statistics) in a decade. The market consolidated to **Epic** (leading, >35% of hospital beds and climbing, per KLAS) and **Oracle Health** (Cerner), with a long tail. Every big health system now has an EHR-centric data platform and research repositories (Epic's Cosmos aggregates de-identified records across customers — 200M+ patients — and is becoming a serious research dataset).
+3. **FHIR** (Fast Healthcare Interoperability Resources, HL7's modern standard): JSON **resources** (Patient, Encounter, Condition, Observation, MedicationRequest) with REST APIs, using the vocabularies you now know — SNOMED CT for clinical concepts (richer than ICD; there's a standard-but-lossy map between them), **LOINC** for lab tests, RxNorm for drugs. The **21st Century Cures Act** and ONC/CMS rules made FHIR APIs *mandatory*: certified EHRs must expose USCDI data via SMART-on-FHIR (patients can pull their records into apps), payers must offer Patient Access APIs, and **information blocking** — refusing to share — is now illegal with real penalties (the disincentives rules finalized 2023–24). Interoperability finally has teeth; the practical state is "improving from a low base."
+
+The modeling implication of the whole section: claims give breadth (all settings, all providers, with dollars), EHR/FHIR gives depth (labs *values*, vitals, notes), and the highest-performing risk models in the literature consistently use both. The linkage layer — patient identity across systems — is its own discipline (deterministic + probabilistic matching; referential vendors like LexisNexis; no national patient ID, by congressional prohibition since 1999).
+
+#### HIPAA, de-identification, and who can use the data
+
+The rules of the road for every healthcare data scientist:
+
+- **HIPAA's Privacy and Security Rules** govern **PHI** held by covered entities (providers, payers, clearinghouses) and their **business associates** (your analytics vendor, your cloud). Internal use for treatment, payment, and operations — including most analytics and model-building — is permitted; the principle is **minimum necessary**.
+- **De-identification** has exactly two legal routes: **Safe Harbor** (strip 18 enumerated identifier types — names, geography smaller than state except 3-digit ZIP, all dates except year, etc.) or **Expert Determination** (a statistician certifies very small re-identification risk — the route real-world-data vendors use, since Safe Harbor's date-stripping destroys longitudinal analytics). A **limited data set** (dates and ZIPs retained, under a data use agreement) is the common research middle ground.
+- The de-identified-claims industry — IQVIA, Komodo, Optum's databases, Merative/MarketScan, clearinghouse-derived feeds — exists inside Expert Determination. Tokenization vendors (Datavant) let datasets be *linked* patient-to-patient without exposing identity, which is how a pharma company joins claims to lab data to mortality registries.
+- Know the boundary cases: HIPAA does *not* cover data the patient gives directly to a consumer app (your fitness tracker isn't a covered entity — the FTC polices that space instead), state laws layer on stricter rules for sensitive categories (42 CFR Part 2 for substance-use records; state genetic-privacy acts), and "de-identified" is a legal status, not a mathematical guarantee — the computer-science literature on re-identification (Sweeney's classic ZIP+birthdate+sex result) is why Expert Determination keeps getting more conservative.
+
+#### Warehouse realities: enrollment, run-out, and identity
+
+Close with the field notes that break more healthcare models than any algorithm choice:
+
+- **Eligibility is the denominator.** Every rate, PDC, and per-member-per-month (PMPM) figure needs enrollment spans from the 834-fed eligibility tables. Members churn constantly (job changes, Medicaid redeterminations); require continuous enrollment for your measurement windows or handle gaps explicitly.
+- **Claims run-out / IBNR.** Medical claims mature for ~90+ days after the service month (incurred-but-not-reported, the actuarial term). Training features or labels on the freshest months without a run-out allowance builds systematic under-observation into your model. Pharmacy matures in days — another reason Rx-based features dominate real-time models.
+- **Final action only.** Claims are restated by adjustments and reversals; sum the adjustment chain (or filter to final-action versions) before aggregating, or utilization counts inflate.
+- **Dollars come in flavors**: billed (fiction, Chapter 3), allowed (the real negotiated price), paid (plan's share), member responsibility. Cost models run on allowed; never mix flavors across payers without checking definitions.
+- **Identity is probabilistic.** Member IDs change with plans; the same human appears multiple times. Longitudinal person-level analytics stand on an identity-resolution layer someone had to build.
+
+With the players (1–5), the vocabularies (6–8), and now the pipes all mapped, we can turn to the machinery that converts codes into quality scores and payment — HEDIS, Stars, and risk adjustment — and then, finally, to building models.

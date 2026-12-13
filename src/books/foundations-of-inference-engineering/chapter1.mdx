@@ -1,0 +1,118 @@
+---
+chapter: 1
+title: "The Inference Problem"
+description: "Training builds the model once; inference runs it forever. The two-phase loop behind every response, the three currencies every serving system trades in, and the metrics that actually matter."
+sections:
+  - "The other half of the AI story"
+  - "One loop, two phases"
+  - "The three currencies"
+  - "Feel the metrics: TTFT and ITL"
+  - "Percentiles, or why averages lie"
+  - "Goodput: throughput that keeps its promises"
+  - "The map for the rest of the book"
+---
+
+import TokenStreamDemo from "./components/TokenStreamDemo";
+import PercentileDemo from "./components/PercentileDemo";
+
+#### The other half of the AI story
+
+Most stories about large language models are training stories: trillions of tokens, weeks on thousands of GPUs, loss curves inching downward. Then the story ends with a model file — and quietly skips the part where that file has to *answer people*.
+
+That second part is **inference**: running a trained model on new input. And it is not a footnote to training; economically, it's the main event. A frontier model is trained once, at a cost that is enormous but *bounded*. It is then queried billions of times a day, every day, for as long as it lives. Training cost is a one-time capital expense; inference cost scales with every user, every message, every token. The moment a model becomes successful, inference is where the compute goes, where the money goes, and where the engineering pain goes.
+
+**Inference engineering** is the discipline that deals with that pain. It spans an unusually tall stack — from GPU kernels measured in microseconds to autoscaling policies measured in minutes — but it chases just one goal:
+
+> Serve the model's answers as fast as required, to as many users as possible, for as little money as possible — without changing what the model says.
+
+That last clause is what makes the field beautiful. Almost nothing in this book changes the model's outputs (and when a technique *does* trade a little quality for a lot of speed, we'll say so loudly). Inference engineering is the art of getting the *same answer, cheaper and faster* — pure systems work, sitting on top of fixed mathematics. If our companion book, *Foundations of Large Language Models*, explained what the machine computes, this book explains how to make that computation **economical**.
+
+#### One loop, two phases
+
+Everything in this book rests on one piece of shared knowledge: how a language model produces text. A decoder-only transformer is a next-token predictor. Given the tokens so far, one **forward pass** through the network produces a probability distribution over the vocabulary; we sample one token from it; we append it to the sequence; we repeat:
+
+$$
+x_{t+1} \sim \Pr(\,\cdot \mid x_1, x_2, \ldots, x_t\,)
+$$
+
+A 300-token answer is 300 trips through the model, each one depending on the token chosen the step before. This loop is **autoregressive** — and that single word carries most of the cost structure of the industry.
+
+Look closely and the loop has two very different phases:
+
+1. **Prefill.** When your prompt arrives, the model must process *all* of its tokens before it can say anything. The good news: those tokens are all known up front, so they can be processed **in parallel**, in one giant batch of matrix multiplications. Prefill is a flood of arithmetic — it's what you're waiting through before the first word appears.
+
+2. **Decode.** After the first token, generation settles into the loop: one token per forward pass, each pass waiting on the last. No parallelism across time is possible — token 57 cannot be computed before token 56 is chosen. Decode is a long sequence of *small* steps, each one touching *every weight in the model* to produce a single token.
+
+Hold on to this asymmetry; it is the most important fact in the book. Prefill does a huge amount of work at once. Decode does a tiny amount of work, an enormous number of times. In Chapter 3 we'll make this precise and discover that the two phases stress completely different parts of the hardware — prefill is limited by how fast the GPU can *compute*, decode by how fast it can *read memory*. Half the techniques in this book exist to exploit that difference, and the other half exist to work around it.
+
+#### The three currencies
+
+Every inference system trades in three currencies, and you can never maximize all three at once:
+
+- **Latency** — how long one user waits. Measured per request.
+- **Throughput** — how many tokens the *system* produces per second, across all users. Measured per GPU, per replica, or per cluster.
+- **Cost** — dollars. Usually normalized to dollars per million tokens, because that's how the market prices intelligence.
+
+The fundamental tension: the tricks that make a GPU efficient (chiefly, batching many users' requests together — Chapter 5) make *each individual user* wait slightly longer, while the tricks that make one user fast (give them a whole GPU!) are ruinously expensive. Throughput and cost are nearly the same currency viewed from opposite sides — a GPU has a fixed hourly price, so doubling tokens-per-second halves dollars-per-token. Latency is the currency that fights the other two.
+
+So an inference engineer never asks "how fast can this model run?" — that question has no single answer. They ask: *given a latency budget, how much throughput can I extract?* The budget comes from the product. A coding autocomplete must respond in ~200 ms or it's useless. A chatbot should start streaming within a second and then merely outpace reading speed. An overnight batch job summarizing a million documents has no latency budget at all — it cares only about dollars. Same model, three completely different serving systems.
+
+#### Feel the metrics: TTFT and ITL
+
+Because responses *stream* — tokens appear one at a time, a direct window onto the decode loop — a single "response time" number can't describe the experience. The industry uses a small vocabulary:
+
+- **TTFT (time to first token):** how long until *something* appears. Dominated by queueing plus the prefill of your prompt. Long prompts → long TTFT.
+- **ITL (inter-token latency):** the gap between consecutive tokens once streaming has begun, set by the speed of one decode step. Its reciprocal is **per-user tokens per second**: 50 ms ITL = 20 tok/s for that user. (You'll also see **TPOT**, time per output token — the same idea averaged over the whole response. The public benchmarks that now rank serving stacks call this reciprocal **interactivity** and plot everything else against it — Chapter 11.)
+- **End-to-end latency:** TTFT plus ITL times the remaining tokens. For a response of $$n$$ tokens:
+
+$$
+T_{\text{e2e}} \;=\; T_{\text{TTFT}} \;+\; (n-1)\cdot T_{\text{ITL}}
+$$
+
+The two knobs feel completely different to a human, even when the total time is identical. High TTFT reads as *broken* — you stare at a blank screen and consider refreshing. High ITL reads as *slow typing* — tolerable for prose (humans read at roughly 5 words ≈ 7 tokens per second), deadly for an agent that must produce 2,000 tokens of JSON before anything else can happen. Try it:
+
+<TokenStreamDemo />
+
+Notice what this implies for optimization: TTFT is a *prefill and queueing* problem, ITL is a *decode* problem. They are improved by different techniques, run on different bottlenecks, and — in the most modern systems (Chapter 10) — are sometimes served by entirely different pools of GPUs.
+
+A subtlety worth filing away: for agents and reasoning models that generate long chains of thought before answering, the human-visible TTFT is really $$T_{\text{TTFT}} + n_{\text{think}} \cdot T_{\text{ITL}}$$ — thousands of invisible decode steps. The rise of reasoning models has quietly turned decode throughput into the headline metric of the industry.
+
+#### Percentiles, or why averages lie
+
+Run the same request against the same system a thousand times and you will get a thousand different latencies — queueing, batching neighbors, cache hits and misses, network jitter. The distribution is *never* a tidy bell curve; it has a long right tail. A few requests always take much, much longer than typical.
+
+That's why serious systems never report average latency. They report **percentiles**: p50 (the median — half of requests are faster), p95, p99. The tail percentiles matter far more than the median, for a brutally simple reason: at scale, *rare is frequent*. If you serve a million requests a day, a "1-in-100" p99 event happens ten thousand times a day. And a single user session involves many requests, so the chance that a user *never* hits the tail decays exponentially with engagement — your heaviest users feel your p99 the most.
+
+<PercentileDemo />
+
+Service-level objectives (**SLOs**) are written in this language: "p95 TTFT under 1 second, p99 under 2.5 seconds." When we evaluate every technique in this book, the question is never just "does it raise average throughput?" but "what does it do to the tail?" — several famous optimizations buy median speed by sacrificing the p99, and several humble ones (better queueing, admission control) exist purely to tame it.
+
+#### Goodput: throughput that keeps its promises
+
+Here is a trap that catches almost everyone once. Take a GPU, pile on more and more concurrent requests, and watch tokens-per-second climb. Raw throughput goes *up* — the hardware is being used more efficiently (Chapter 3 explains exactly why). But each individual stream gets slower, and at some point every request is violating its latency SLO. Your benchmark says the system got better; every user says it got worse.
+
+The honest metric is **goodput**: throughput counting *only* requests that met their SLO.
+
+$$
+\text{goodput} \;=\; \frac{\text{tokens delivered within SLO}}{\text{second}}
+$$
+
+Goodput is the metric this book optimizes, even when we casually say "throughput." It has a characteristic shape: as load increases, goodput rises with throughput, peaks, then *collapses* — past the saturation point, you're producing more tokens than ever and none of them count. Finding that peak, operating just below it, and moving it higher with the techniques of Chapters 5–10: that is the day job of an inference engineer, compressed into one sentence.
+
+One more pair of terms completes our vocabulary, because they reappear in every spec sheet and every chapter: **MFU** (model FLOPs utilization — what fraction of the GPU's theoretical arithmetic you're actually using) and its sibling **MBU** (memory bandwidth utilization). A well-tuned *training* job reaches 40–50% MFU. A naive decode loop achieves *under 1%*. That gap — two full orders of magnitude of paid-for silicon sitting idle — is not a bug in your code. It is a structural consequence of autoregressive generation, it has a precise explanation (Chapter 3), and the distance between 1% and what's achievable is the economic reason this entire field exists.
+
+#### The map for the rest of the book
+
+The book runs in four movements, from physics to economics:
+
+- **Foundations (Chapters 1–4).** What a forward pass actually costs in arithmetic and bytes (Chapter 2); the roofline model — the one diagram that predicts inference performance before you buy hardware (Chapter 3); and the hardware itself — tensor cores, HBM, the memory hierarchy, what changed from Ampere through Hopper and Blackwell to Rubin, and the SRAM-only chips of 2026 that bend the roofline without escaping it (Chapter 4).
+
+- **The core engine (Chapters 5–6).** Continuous batching and PagedAttention — the two ideas that define the modern inference engine — plus prefix caching and chunked prefill (Chapter 5); then attention made fast: FlashAttention 1→4, grouped-query and multi-head latent attention, DeepSeek's sparse attention, and the 2026 turn toward hybrid linear attention and compressing the cache along the sequence itself (Chapter 6).
+
+- **Make it cheaper, make it faster (Chapters 7–9).** Quantization, from number formats through FP8, NVFP4, and Google's TurboQuant for KV caches (Chapter 7); speculative decoding, with the lovely proof that it changes nothing about the output distribution, through Medusa and EAGLE-3 to the block drafters of 2026 — and the diffusion models that abandon the loop entirely (Chapter 8); and parallelism — tensor, pipeline, expert, and now context — when one GPU isn't enough (Chapter 9).
+
+- **Production (Chapters 10–12).** Disaggregated prefill/decode serving, cache-aware routing, the anatomy of vLLM, SGLang, and TensorRT-LLM, and the year the two phases got their own silicon (Chapter 10); autoscaling, cold starts, the economics of a million tokens, and the public benchmarks that finally price the goodput curve (Chapter 11); and a capstone where we design a complete serving stack for a 70B model, deriving every number on the page (Chapter 12).
+
+The prerequisites are light: comfort with the idea of a transformer (tokens in, next-token probabilities out), and high-school algebra. Where the LLM book's math lived in probability and linear algebra, this book's math is mostly *accounting* — counting floating-point operations, counting bytes, dividing one by the other. It is astonishing how far careful counting goes: by Chapter 3 you will be predicting real systems' performance to within 20% with arithmetic you could do on a napkin.
+
+Let's start counting.

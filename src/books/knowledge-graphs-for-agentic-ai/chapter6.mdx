@@ -1,0 +1,47 @@
+---
+chapter: 6
+title: "LazyGraphRAG: Retrieval Without Prior Summarization"
+description: "Microsoft's own answer to full GraphRAG's cost problem: defer community summarization to query time, and get comparable quality for a fraction of the price — plus the general lesson about precompute vs. on-demand work."
+sections:
+  - "The problem LazyGraphRAG targets"
+  - "On-demand instead of precomputed"
+  - "Try it: cost vs. corpus size"
+  - "Iterative deepening: best-first meets breadth-first"
+  - "Try it: iterative deepening, step by step"
+  - "The general lesson: precompute vs. query-time"
+---
+
+import LazyVsFullIndexDemo from "./components/LazyVsFullIndexDemo";
+import IterativeDeepeningDemo from "./components/IterativeDeepeningDemo";
+
+#### The problem LazyGraphRAG targets
+
+Chapter 4 ended on GraphRAG's honest cost accounting: hundreds of LLM calls at indexing time, growing with corpus size, paid in full before a single question is answered — and paid again on any meaningful update, since the original pipeline has no incremental story. Microsoft Research's own follow-up, **LazyGraphRAG** (announced November 2024, roughly seven months after the original GraphRAG paper), is a direct response, built by the same team that identified the problem in the first place: what if community summarization simply never has to run in advance?
+
+It's a genuinely different bet than Chapter 4's design, not a tuning knob on top of it. Full GraphRAG's entire value proposition rests on doing expensive work once so query time is cheap. LazyGraphRAG inverts that: keep indexing nearly free, and do the (smaller, targeted) expensive work only for the specific question that's actually been asked.
+
+#### On-demand instead of precomputed
+
+Concretely, LazyGraphRAG skips the community-summarization stage of the indexing pipeline (Chapter 4, stage 6) entirely. Indexing still builds the entity graph and detects communities structurally — that part is comparatively cheap, mostly graph algorithms rather than LLM calls — but no LLM ever writes a summary of what a community *means* until a question arrives that needs to know. Microsoft Research reports this brings indexing cost down to roughly the same ballpark as a plain vector index, and around 0.1% of full GraphRAG's indexing cost for comparable corpora.
+
+A practical caveat that has grown more important with time: **LazyGraphRAG never shipped in the open-source GraphRAG library.** Microsoft made it available through Microsoft Discovery, its Azure-hosted agentic platform for scientific research, and the long-running GitHub discussion about integrating it into `microsoft/graphrag` was overtaken by that library entering maintenance mode in 2026 (Chapter 4). So as of September 2026 you can read the design and you can use it inside Discovery, but you cannot `pip install` it — which makes LazyGraphRAG something to learn the idea from and reimplement, rather than adopt as code. The idea, fortunately, is the valuable part.
+
+#### Try it: cost vs. corpus size
+
+<LazyVsFullIndexDemo />
+
+The shape of that trade-off is the whole argument in one graph: full GraphRAG's bar barely moves when you drag the query slider, because its cost was already spent regardless of usage. LazyGraphRAG's bar tracks the query slider almost exactly, because that's where its cost actually lives. Which one wins depends entirely on your usage pattern — a corpus that gets asked thousands of global questions might still favor precomputing; a corpus most of whose documents never get a single global question asked of them is money spent on summaries nobody reads.
+
+#### Iterative deepening: best-first meets breadth-first
+
+Deferring the work to query time only helps if query time can still produce a good answer fast enough to be usable — and this is where LazyGraphRAG's actual retrieval technique matters. It combines two classic search strategies into what Microsoft Research describes as an **iterative deepening** approach: a **best-first** pass that greedily expands the most promising branches of the graph first, interleaved with a **breadth-first** pass that periodically samples lower-ranked branches too, so the greedy pass doesn't quietly starve a relevant-but-underranked community of attention.
+
+#### Try it: iterative deepening, step by step
+
+<IterativeDeepeningDemo />
+
+Reported results back the strategy up: for query costs comparable to plain vector RAG, LazyGraphRAG outperforms both long-context vector RAG and full GraphRAG's own DRIFT search (Chapter 5) on local-shaped queries — and at comparable answer quality to full Global search for genuinely global questions, it does so at roughly 700 times lower query cost. That's not a small optimization; it's close to eliminating the tax Global search charges for the map-reduce over every community.
+
+#### The general lesson: precompute vs. query-time
+
+Strip away the graph-specific details and LazyGraphRAG is an instance of a much older engineering trade-off: **precompute what's cheap to compute once and expensive to search, defer what's expensive to compute but rarely needed.** Database indexes, CDN caches, and compiler optimization passes all sit on this same spectrum. What makes LazyGraphRAG worth a full chapter, rather than a footnote on Chapter 4, is that it demonstrates the trade-off isn't fixed even within one problem — the same underlying entity graph can be served by a heavy-precompute strategy or a light-on-demand one, and the right choice depends on your corpus's update frequency and your questions' actual shape, not on anything intrinsic to knowledge graphs themselves. Chapter 7's LightRAG makes a related but distinct bet on the same axis, worth holding this chapter's trade-off in mind for.

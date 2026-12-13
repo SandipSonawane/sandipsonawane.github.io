@@ -1,0 +1,87 @@
+---
+chapter: 2
+title: "Payers: Insurance from Premiums to Claims"
+description: "Commercial insurance, self-funding vs. full insurance, Medicare's four parts, Medicaid, the ACA marketplace — and the ML payers build on their claims."
+sections:
+  - "What an insurer actually does"
+  - "Plan design: the member's share"
+  - "Try it: who pays the bill?"
+  - "Fully-insured vs. self-funded — the distinction that changes everything"
+  - "Medicare: four parts, two systems"
+  - "Medicaid, the marketplace, and the uninsured"
+  - "ML at the payer"
+---
+
+import PlanDesignSimulatorDemo from "./components/PlanDesignSimulatorDemo";
+
+#### What an insurer actually does
+
+Strip away the branding and a health insurer performs five functions:
+
+1. **Risk pooling** — collect premiums from many, pay the claims of the few. In any given year roughly 5% of the population accounts for ~50% of health spending (a distribution KFF and AHRQ's MEPS data document year after year). Insurance exists because you don't know in advance whether you're in the 5%.
+2. **Network contracting** — negotiate discounted rates with hospitals and physicians. The "allowed amount" on a claim is this negotiated price, and it is dramatically below the hospital's charge (Chapter 3). Networks are the payer's main cost lever and the member's main complaint.
+3. **Adjudication** — receive claims, check eligibility and benefits, apply edits, price them, and pay. Chapter 9 walks this pipeline in detail.
+4. **Utilization management (UM)** — prior authorization, step therapy, concurrent review. The controversial machinery that decides whether a service is "medically necessary" before or while it happens.
+5. **Care management** — nurse outreach, disease management programs, case management for complex members. This is where predictive models directly touch members: someone has to decide *which* 2% of members the nurses call, and that someone is usually a model.
+
+The economics are constrained by the ACA's **Medical Loss Ratio (MLR)** rule: large-group plans must spend at least 85% of premium on medical care and quality improvement (80% for individual/small group) or rebate the difference. So a payer's admin + profit lives inside a 15-point margin — which is precisely why the big payers diversified into PBMs, provider groups, and health services, where margins aren't capped. UnitedHealth's Optum segment now drives more operating income than its insurance arm; that fact explains a decade of healthcare M&A. It is also why Chapter 1's cast has an eighth entry: the services layer exists on the far side of this line, and Chapter 13 maps what crosses it.
+
+#### Plan design: the member's share
+
+Every plan splits costs with members using four dials — learn them once, they appear in every dataset you'll ever touch:
+
+- **Premium**: the fixed monthly price of being covered (KFF's 2024 survey: average employer family premium ≈ $25,572/year, with workers paying about a quarter of it).
+- **Deductible**: what the member pays 100% of before the plan pays anything. Average single deductible is now ~$1,800; a plan with a deductible above the IRS threshold (~$1,650 single in 2025) qualifies as a **High-Deductible Health Plan (HDHP)** and can pair with a tax-advantaged HSA.
+- **Coinsurance / copays**: after the deductible, the member pays a percentage (coinsurance, typically 20%) or a flat fee (copay, e.g., $30 per visit).
+- **Out-of-pocket (OOP) maximum**: the annual ceiling on the member's share (ACA-capped, ~$9,200 single in 2025). Past it, the plan pays 100%.
+
+Actuaries compress all four dials into one number: **actuarial value (AV)** — the share of a standard population's costs the plan covers. ACA marketplace metal tiers are literally AV bands: Bronze ≈ 60%, Silver ≈ 70%, Gold ≈ 80%, Platinum ≈ 90%.
+
+#### Try it: who pays the bill?
+
+<PlanDesignSimulatorDemo />
+
+The RAND Health Insurance Experiment — still the canonical study, from the 1980s — found that cost-sharing reduces utilization, but *indiscriminately*: members cut effective care (blood-pressure meds) as readily as wasteful care. That finding echoes through Chapter 11: rising member cost share is one of the strongest predictors in any adherence model.
+
+#### Fully-insured vs. self-funded — the distinction that changes everything
+
+Two employers can offer identical-looking plans with completely different money behind them:
+
+- **Fully-insured**: the employer pays premiums; the insurer bears the claims risk. State insurance law applies. Common below ~500 employees.
+- **Self-funded (ASO)**: the employer pays its own claims out of its own money; the "insurer" is just an **Administrative Services Only** contractor renting out its network, adjudication engine, and UM. Federal ERISA law preempts state mandates. About 63% of covered workers are in self-funded plans (KFF) — meaning the majority of "Cigna members" or "UnitedHealthcare members" are actually spending their employer's money, not the insurer's.
+
+Why a data scientist should care: in ASO business the payer's incentive is *winning and keeping the employer account* (reporting, trend management, member experience), not underwriting profit. Models get built accordingly — employer-level trend forecasting, plan-design what-ifs, and "book of business" reporting are ASO-side workhorses, while risk-score-driven pricing dominates the fully-insured and government lines.
+
+#### Medicare: four parts, two systems
+
+Medicare covers Americans 65+ and the long-term disabled — about 67 million people. Its four parts are a historical layer cake:
+
+- **Part A** (1965): hospital insurance — inpatient stays, skilled nursing, hospice. Funded by the payroll tax; most people pay no premium.
+- **Part B** (1965): outpatient and physician services. Premium-funded (~$185/month in 2025) plus general revenue.
+- **Part C = Medicare Advantage (MA)**: private plans (Humana, UnitedHealthcare, Aetna…) that bundle A+B (usually +D) and receive a **capitated monthly payment per member, adjusted by an HCC risk score** (Chapter 10). MA passed 50% of all Medicare enrollment in 2023 (KFF) — the biggest structural shift in the program's history.
+- **Part D** (2006): the drug benefit, run entirely through private plans and their PBMs. The Inflation Reduction Act redesigned it: as of 2025 members' out-of-pocket drug costs are capped at $2,000/year, and CMS now negotiates prices for selected high-spend drugs (the first 10 negotiated prices took effect January 2026).
+
+The two systems inside Medicare matter for data: **Traditional (fee-for-service) Medicare** generates open, researchable claims data (CMS releases synthetic and limited datasets researchers live on), while **MA** claims live inside private plans. And because MA payment depends on documented diagnoses, MA plans invest enormously in coding accuracy — chart review, in-home assessments, and the risk-adjustment analytics of Chapter 10, an area where CMS audits (RADV) and DOJ False Claims Act cases against major insurers show how high the stakes are.
+
+#### Medicaid, the marketplace, and the uninsured
+
+**Medicaid** is the joint federal–state program for low-income Americans — the largest insurer in the country by enrollment (~72 million at its 2023 peak, before post-pandemic "unwinding" redeterminations). Each state runs its own version within federal rules; most states outsource operations to **managed care organizations (MCOs)** — Centene is the biggest pure-play — paid capitated rates. Medicaid pays providers the lowest rates of any payer, which is why "takes Medicaid" is a real access constraint. For modelers, Medicaid data is distinctive: high member churn (eligibility comes and goes with income), rich maternity and behavioral-health volume, and strong social-determinants signal.
+
+The **ACA marketplace** (~21 million enrollees in 2024, per CMS) sells individual plans with income-based premium subsidies, guaranteed issue, and its own risk-adjustment system that transfers money from plans with healthier enrollees to plans with sicker ones — again, modeled sickness, again from diagnosis codes.
+
+The **uninsured** remain ~26 million (~8% — a historic low, per Census/KFF). Their care doesn't vanish; it shows up as hospital "uncompensated care" and gets cross-subsidized by everyone else's prices.
+
+#### ML at the payer
+
+Payers were among the earliest industrial users of predictive modeling on health data, because they have the widest data (all claims, all providers) and direct financial exposure. The canonical model portfolio:
+
+- **Cost / high-cost-claimant prediction**: regression or gradient boosting on prior claims to predict next-year spend; used for stop-loss pricing, care-management targeting, and employer underwriting. The classic caution here is Obermeyer et al., *Science* 2019: a widely deployed algorithm used *cost* as a proxy for *health need* and systematically under-referred Black patients, who generate less cost at the same illness level. Label choice is an ethics decision — Chapter 11 returns to this.
+- **Risk adjustment optimization**: identifying members whose charts likely support HCC diagnoses not yet coded this year (Chapter 10). NLP over chart text is now standard here.
+- **Care-management targeting**: "impactability" models — not just *who is high risk* but *whose trajectory a nurse call can bend*. The distinction between risk prediction and treatment-effect estimation (uplift modeling) is the sophisticated frontier.
+- **Churn / retention**: especially in MA and marketplace, where members re-shop annually during open enrollment.
+- **Fraud, waste, and abuse (FWA)**: anomaly detection over provider billing patterns — Chapter 7, once you know the procedure codes fraudsters manipulate.
+- **Utilization management triage**: models that auto-approve clearly appropriate prior-auth requests so human reviewers see only ambiguous ones — and, after CMS's 2024 Interoperability and Prior Authorization rule and press scrutiny of payer algorithms (e.g., the litigation over naviHealth's post-acute algorithm), one of the most regulated corners of healthcare ML. Chapter 12 covers the rules.
+
+Everything above consumes the code systems of Chapters 6–8 as features. That's why this book puts vocabulary before modeling: an ML engineer who doesn't know what an HCC or a J-code is can't sanity-check their own feature pipeline.
+
+Next: the people who actually deliver the care — and bill for it.

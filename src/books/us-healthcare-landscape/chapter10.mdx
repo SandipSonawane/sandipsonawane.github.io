@@ -1,0 +1,75 @@
+---
+chapter: 10
+title: "Quality and Risk: HEDIS, Star Ratings, and HCC Risk Adjustment"
+description: "How quality is measured (HEDIS, Stars), how sickness is priced (CMS-HCC risk adjustment), the gaming and the audits — and the ML industry built around both."
+sections:
+  - "The two dials: quality and risk"
+  - "HEDIS: the industry's quality yardstick"
+  - "Star Ratings: quality with money attached"
+  - "Risk adjustment: paying for sickness"
+  - "Try it: build a risk score"
+  - "The dark side: upcoding and RADV"
+  - "The ML industry around quality and risk"
+---
+
+import HccRiskScoreDemo from "./components/HccRiskScoreDemo";
+
+#### The two dials: quality and risk
+
+Chapters 2–5 showed *who* pays; 6–9 showed *how events become data*. This chapter is where the two meet: the machinery that reads coded data and turns it into **money** via two dials. The **quality dial** (HEDIS measures, Star Ratings) pays plans for doing the right things — screenings done, blood pressure controlled, medications adhered to. The **risk dial** (HCC risk adjustment) pays plans for *how sick their members are*, so plans can't profit by enrolling only the healthy. Both dials are computed from the exact ICD/CPT/NDC data you now read fluently — which is why entire analytics departments, and a healthy chunk of the healthcare ML market, exist to move them.
+
+#### HEDIS: the industry's quality yardstick
+
+**HEDIS** (Healthcare Effectiveness Data and Information Set), maintained by the **NCQA**, is a set of ~90 standardized measures used by the vast majority of US health plans, covering effectiveness of care (breast cancer screening, comprehensive diabetes care, controlling high blood pressure), access, and utilization. Each measure is a precisely specified fraction:
+
+$$\text{rate} = \frac{\text{numerator: members who got the right care}}{\text{denominator: eligible members}} \quad (- \text{ exclusions})$$
+
+with every term defined in code lists — the denominator for breast cancer screening is women 50–74 with continuous enrollment; the numerator is a mammogram CPT/HCPCS code in the right window; exclusions (bilateral mastectomy, hospice) are ICD-10-coded. A member in the denominator but not the numerator is a **care gap**, and "gap closure" is the operational verb of population health: gap lists flow to outreach teams, provider report cards, and member nudges every fall as the measurement year closes.
+
+Data mechanics worth knowing: measures come in **administrative** (claims-only) and **hybrid** (claims + chart review on a sample) flavors, and NCQA is deep in a multi-year push toward **digital measures (dHEDIS/ECDS)** computed from FHIR clinical data — which will eventually retire the armies of chart abstractors that descend on providers every spring.
+
+#### Star Ratings: quality with money attached
+
+Medicare Advantage's **Star Ratings** convert ~40 measures — HEDIS clinical measures, CAHPS member-experience surveys, pharmacy measures, operations — into a 1-to-5-star plan rating, published on Medicare Plan Finder. The money is direct and enormous: plans at **4+ stars earn a 5% Quality Bonus Payment** on their benchmark and better rebate retention, worth hundreds of dollars PMPM at the margin; KFF has estimated total annual bonus payments above $10B. When Stars methodology changes (tightened cut points and the removal of pandemic-era boosts dropped average ratings sharply in 2023–24, triggering high-profile lawsuits by plans against CMS over even single measures), billions move.
+
+Three pharmacy measures matter disproportionately for anyone in the PBM world: the **PDC-based adherence measures** (statins, oral diabetes, RAS antagonists — computed exactly as Chapter 8's demo) are heavily weighted, which converts Chapter 11's adherence models from clinical nicety into direct revenue infrastructure: predict who will dip below PDC 80% by December, intervene in July.
+
+#### Risk adjustment: paying for sickness
+
+Now the risk dial. Medicare Advantage pays plans a capitated monthly amount:
+
+$$\text{payment} \approx \text{county benchmark} \times \text{RAF}$$
+
+where the **RAF (Risk Adjustment Factor)** comes from the **CMS-HCC model** — a regression, calibrated on Traditional Medicare spending, that maps demographics plus documented diagnoses to expected relative cost (1.0 = average beneficiary). The mechanics you must know:
+
+- ICD-10-CM codes map into **HCCs (Hierarchical Condition Categories)** — ~115 in the current **V28** model (phased in 2024–2026, replacing V24). Most of the 74,000 ICD codes map to *no* HCC; chronic, costly conditions map to weighted ones.
+- **Hierarchies**: within a disease family, only the most severe manifestation counts (diabetes with complications supersedes without).
+- **Additivity across families** plus interaction terms (CHF × COPD) and demographic/dual-status factors.
+- **Prospective and annual**: this year's documented diagnoses set next year's payment, and chronic conditions must be **re-documented every calendar year** — an amputation coded in 2024 contributes nothing in 2026 unless re-documented. This single rule generates much of the industry's chart-chasing.
+- The same architecture runs the **HHS-HCC** model on the ACA marketplace (concurrent, with plan-to-plan transfers) and various Medicaid models — risk adjustment is everywhere premiums meet enrollment choice.
+
+V28 itself is a live case study in incentive engineering: CMS moved to ICD-10-native calibration and *removed* ~2,000 diagnosis codes from payment mapping — targeting exactly the conditions (uncomplicated diabetes tiers, stage-3 CKD, some vascular codes) that MA coding programs had pushed hardest, cutting industry RAF by ~3% and triggering years of lobbying.
+
+#### Try it: build a risk score
+
+<HccRiskScoreDemo />
+
+#### The dark side: upcoding and RADV
+
+The incentive is obvious: every additional documented HCC is real monthly revenue, so MA plans built the industry's most aggressive coding machinery — retrospective chart reviews, in-home health risk assessments, EHR prompts to affiliated physicians. The evidence that this tips into abuse is now mainstream: MedPAC's annual reports estimate MA coding intensity adds substantially to Medicare costs relative to identical FFS beneficiaries (their 2024–25 analyses put MA overpayment in the tens of billions per year, with coding intensity the biggest driver); DOJ has active False Claims Act litigation against major insurers over chart-review and HRA-driven codes; investigative series (notably the *Wall Street Journal*'s 2024–25 MA reporting) documented diagnoses generated by home visits with no follow-up care. The enforcement instrument is **RADV (Risk Adjustment Data Validation)**: CMS audits sample members, demands the chart support each paid HCC, and — under the 2023 final rule — extrapolates error rates to the whole contract without a fee-for-service offset adjustment. Unsupported code = clawback at contract scale.
+
+For the data scientist this creates a two-sided market you should recognize honestly: **prospective/retrospective coding-suspect models** (predict which members' charts likely support un-coded HCCs — NLP over charts, claims-pattern inference: a member on insulin with no diabetes code this year is a "suspect") and **compliance models** (predict which *submitted* codes would fail a RADV audit). The legitimate framing is completeness and accuracy in both directions — deleting unsupported codes as diligently as adding supported ones — and the difference between a coding-optimization program and a False Claims Act settlement is exactly that symmetry.
+
+#### The ML industry around quality and risk
+
+Because both dials are deterministic functions of coded data, they spawned a distinctive ML portfolio — prediction in service of a known formula:
+
+- **Gap-closure targeting**: rank open care gaps by probability-of-closure-if-contacted (uplift, not raw propensity — calling members who'd close anyway wastes the outreach budget) and by Stars marginal value: cut-point math means the *same* closed gap is worth far more to a plan sitting at 3.9 stars than at 4.4.
+- **Adherence trajectory models**: mid-year PDC forecasting (who is on pace to finish below 80%?) with intervention triggers — the single most common first ML project at a PBM, and the reason Chapter 8 taught you PDC's fine print.
+- **CAHPS/experience models**: predicting likely detractors from operational signals (call transfers, denied claims, pharmacy rejects) because member-experience measures grew to dominate Stars weighting in recent cycles.
+- **NLP for risk adjustment**: extracting HCC-supporting diagnoses (with evidence, per coding guidelines) from chart text — one of healthcare NLP's biggest commercial markets (Optum, Edifecs/Talix, Apixio built businesses here), now being reshaped by LLMs (Chapter 12).
+- **Measure forecasting**: simulating year-end Stars under intervention scenarios, so leadership can spend the remaining budget on the measures nearest a cut point.
+
+Note the shape of all five: the *label* is defined by a regulator's published specification. That makes these unusually clean ML problems — no label ambiguity — and unusually audited ones. Document your feature provenance; someone may literally subpoena it.
+
+Next, the chapter this book has been building toward: the end-to-end playbook for building predictive models on healthcare data — adherence, cancer risk, cost — and the traps that make healthcare ML its own discipline.

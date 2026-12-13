@@ -1,0 +1,165 @@
+---
+chapter: 5
+title: "Attention: The Heart of the Transformer"
+description: "Queries, keys, values, and one formula — plus the KV cache, grouped-query attention, sliding windows, and FlashAttention that make it practical at scale."
+sections:
+  - "The problem attention solves"
+  - "Queries, keys, and values"
+  - "The formula, step by step"
+  - "No peeking: the causal mask"
+  - "Many heads are better than one"
+  - "What attention costs"
+  - "The KV cache: pay for each token once"
+  - "Sharing keys: MQA and GQA"
+  - "Sliding window attention"
+  - "FlashAttention: same math, radically faster"
+  - "Almost a transformer"
+---
+
+import AttentionDemo from "./components/AttentionDemo";
+import SoftmaxScaleDemo from "./components/SoftmaxScaleDemo";
+import MaskExplorerDemo from "./components/MaskExplorerDemo";
+import KvCacheDemo from "./components/KvCacheDemo";
+
+#### The problem attention solves
+
+Read this sentence: *"The animal didn't cross the street because it was too tired."* What does *it* refer to? You answered "the animal" without thinking. Now change one word — *"...because it was too wide"* — and *it* silently switches to the street. The meaning of *it* isn't in the word *it* at all; it's distributed across the sentence, and resolving it requires *looking at the other words and weighing their relevance*.
+
+That is precisely what our pipeline so far cannot do. After Chapters 2–4, each token is a vector that knows its own meaning and its own position — and nothing else. **Attention** is the mechanism that lets every token gather information from every other token, weighted by relevance. It's the idea the 2017 paper *Attention Is All You Need* bet the whole architecture on, and the bet paid off historically.
+
+This chapter builds the mechanism twice: first the textbook version, then the production version — because the attention running inside Llama or Mistral today differs from the 2017 original in several ways (KV caching, grouped queries, sliding windows) that exist for one reason: the textbook version is brutally expensive, and the field spent seven years learning to afford it.
+
+#### Queries, keys, and values
+
+Attention is organized around a metaphor worth taking seriously: a **soft database lookup**. Every token plays three roles at once, each obtained by multiplying its vector $$h$$ by a learned matrix:
+
+$$
+q = h\,W_Q \qquad k = h\,W_K \qquad v = h\,W_V
+$$
+
+- The **query** $$q$$ is what this token is *looking for*. For *it*, something like: "seeking a nearby noun, preferably something that can be tired."
+- The **key** $$k$$ is what this token *advertises about itself*. For *animal*: "I am a singular, animate noun."
+- The **value** $$v$$ is the actual *content* the token will hand over if selected — the payload.
+
+The three matrices $$W_Q, W_K, W_V$$ are learned during training; they are the model's acquired skill of knowing what to ask, what to advertise, and what to share. Crucially, the lookup is *soft*: instead of retrieving the single best match like a real database, every token retrieves a weighted blend of *all* tokens — mostly the relevant ones, a little of everything else.
+
+#### The formula, step by step
+
+Stack the queries, keys, and values for all $$T$$ tokens into matrices $$Q$$, $$K$$, $$V$$ (one row per token). The entire mechanism is this one line:
+
+$$
+\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right) V
+$$
+
+Let's walk it through for a single token's query $$q$$:
+
+1. **Score every candidate.** Dot-product the query against each token's key: $$s_j = q \cdot k_j$$. From Chapter 3, the dot product measures alignment — so $$s_j$$ is literally "how well does what I'm looking for match what token $$j$$ advertises?" The matrix product $$QK^\top$$ computes all $$T \times T$$ scores at once. (If the model uses RoPE from Chapter 4, $$q$$ and $$k$$ get their position-rotations right here, just before this dot product — so the score automatically factors in how far apart the tokens are.)
+
+2. **Scale by $$\sqrt{d_k}$$.** In high dimensions, dot products of random vectors grow like $$\sqrt{d_k}$$ simply because more terms are being summed. Unchecked, the scores get extreme, softmax saturates toward winner-take-all, and gradients vanish. Dividing by $$\sqrt{d_k}$$ (8 for $$d_k = 64$$) keeps the scores in a healthy range.
+
+3. **Softmax into weights.** Raw scores become a probability distribution:
+
+$$
+a_j = \frac{e^{s_j}}{\sum_{m} e^{s_m}}
+$$
+
+   Every weight is positive, and they sum to 1 — each token has exactly one unit of "attention budget" to distribute. High scorers get most of it; nobody gets exactly zero.
+
+4. **Blend the values.** The token's new representation is the weighted average $$\sum_j a_j v_j$$. If *it* puts 62% of its budget on *animal*, then 62% of its updated vector is built from *animal*'s content.
+
+Step 2 deserves its own demonstration — here's what happens to the attention weights if the scores are allowed to grow the way raw dot products do:
+
+<SoftmaxScaleDemo />
+
+This is the moment contextual embeddings (Chapter 3's promise) actually happen: after attention, the vector at position *it* is no longer the dictionary entry for "it" — it's mostly *animal*, with a sentence-flavored garnish.
+
+<AttentionDemo />
+
+#### No peeking: the causal mask
+
+One adjustment for GPT-style models. The training game is predicting the *next* token — so when the model processes position $$t$$, it must not consult positions after $$t$$, or the game becomes an open-book exam where the book contains the answers. The fix is the **causal mask**: before softmax, every score from a position to its future is overwritten with $$-\infty$$, which softmax turns into exactly 0 weight. Each token attends only leftward, to its past.
+
+Explore the mask yourself — and while you're there, preview the sliding-window and bidirectional variants coming later in this chapter and in Chapter 10:
+
+<MaskExplorerDemo initialMode="causal" />
+
+Two consequences are worth spelling out. First, this is why these models generate left to right: each new token can only be informed by what's already written. Second — and this detail unlocks the efficiency tricks later in the chapter — under a causal mask, *a token's representation never changes when new tokens arrive after it*. Position 5's output depends only on positions 1–5, forever. Remember that.
+
+#### Many heads are better than one
+
+A single attention pattern is one set of weights — one "way of looking" at the sentence. But *it* needs grammar (find my noun), while other relationships are about topic, tone, or syntax. The solution is **multi-head attention**: run the whole mechanism $$H$$ times in parallel with separate learned $$W_Q^{(i)}, W_K^{(i)}, W_V^{(i)}$$, each operating in a smaller subspace of size $$d_k = d / H$$, then concatenate the results and mix them with one more learned matrix:
+
+$$
+\text{MultiHead}(X) = \text{Concat}(\text{head}_1, \ldots, \text{head}_H)\, W_O
+$$
+
+GPT-2 uses 12 heads of 64 dimensions each ($$12 \times 64 = 768 = d$$ — the heads exactly tile the embedding). When researchers inspect trained heads, they find recognizable specialists: heads that track subject–verb pairs, heads that link pronouns to referents, heads that watch the previous token, heads that find rare words mentioned earlier ("induction heads," which appear to underpin in-context copying). Nobody assigns these jobs; they emerge from training, like teammates dividing up a task.
+
+#### What attention costs
+
+Every token scores every token: the $$QK^\top$$ matrix has $$T^2$$ entries. Double your context length, quadruple the attention compute and memory. At $$T = 1{,}000$$ that's a million scores per head per layer — manageable. At $$T = 100{,}000$$ it's ten billion. This quadratic bill is *the* central engineering constraint of LLMs — it's why context windows are finite and why long-context support is a headline feature.
+
+Everything in the rest of this chapter is the industry's response, and the four ideas below — KV caching, grouped queries, sliding windows, FlashAttention — are not exotic research; they are the standard equipment of essentially every model you've used recently.
+
+#### The KV cache: pay for each token once
+
+Recall how generation works: predict a token, append it, run the model again on the longer sequence. Done naively, generating token 1,001 means recomputing attention for all 1,000 previous positions — almost all of it identical to the previous step's work. The causal-mask observation from earlier says those recomputations are *exactly* redundant: old tokens' keys and values never change.
+
+So don't recompute them. The **KV cache** stores every token's $$k$$ and $$v$$ vectors (per head, per layer) the first time they're computed. Each generation step then only computes $$q, k, v$$ for the *single newest token*, scores its query against the cached keys, and appends its own $$k, v$$ to the cache. Generation cost per step drops from "reprocess everything" to "process one token" — this is the trick that makes chatbots responsive, and it's why the first token of a response takes noticeably longer than the rest (the whole prompt must be processed to *fill* the cache before token one can appear).
+
+The catch: the cache is *big*. Its size is
+
+$$
+2 \times L \times H \times d_k \times T \times \text{bytes}
+$$
+
+(keys and values, per layer, per head, per token). For a Llama-2-70B-shaped model (80 layers, 64 heads of 128 dims) serving one user at a 4k context in 16-bit precision, that's roughly 10 GB — *per conversation*. Serve a hundred users and the cache, not the model weights, becomes the thing that fills your GPUs. Which sets up the next idea precisely.
+
+#### Sharing keys: MQA and GQA
+
+Look at the cache formula: the $$H$$ multiplying everything means every attention head stores its own private keys and values. Do heads really need them? 
+
+**Multi-query attention (MQA)** says no: keep a separate query per head (queries are what make heads *look for* different things), but share **one** set of keys and values across all heads. The cache shrinks by a factor of $$H$$ — 64× for the model above — at a measurable but modest quality cost.
+
+**Grouped-query attention (GQA)** is the dial between the extremes: divide the $$H$$ query heads into $$g$$ groups, each group sharing one K/V set:
+
+$$
+\text{head}_j = \text{Attention}(q^{(j)},\; K^{(g(j))},\; V^{(g(j))})
+$$
+
+With $$g = H$$ you have vanilla multi-head attention; with $$g = 1$$ you have MQA; production models sit in between. Llama 2 70B and Llama 3 use $$g = 8$$ — a 8× to 16× cache reduction with quality essentially indistinguishable from full multi-head. Mistral, Qwen, and Gemma all ship GQA. When a model card lists "64 attention heads, 8 KV heads," you can now read it fluently: 64 query heads in 8 groups, cache 8× smaller.
+
+Do the arithmetic for any model you like — the presets reproduce the numbers from this section:
+
+<KvCacheDemo />
+
+#### Sliding window attention
+
+A different lever: shrink $$T$$ itself. **Sliding window attention (SWA)** caps each token's view to the last $$w$$ positions — token 10,000 attends to tokens 9,873–10,000 (for $$w = 128$$, say) instead of all 10,000. The score matrix becomes a diagonal band of width $$w$$ instead of a full triangle: compute drops from $$O(T^2)$$ to $$O(T \cdot w)$$, and the KV cache stops growing at $$w$$ entries — old keys can be *evicted*.
+
+The obvious objection — "doesn't the model go blind beyond $$w$$ tokens?" — has a lovely answer: **depth rescues range**. After one layer, each token holds information from its $$w$$ neighbors. After two layers, information has hopped twice: the effective receptive field is $$2w$$. Stack 32 layers with a 4,096 window (Mistral 7B's configuration) and information can, in principle, propagate across $$32 \times 4096 = 131{,}072$$ positions — the same telephone-game logic as convolutional networks, traded against the directness of full attention.
+
+In practice, pure SWA does dilute precise long-range recall, so current models hedge: Gemma 2 and Gemma 3 *interleave* layer types (e.g., five sliding-window layers for every full-attention layer in Gemma 3), getting most of the savings while keeping some layers with unrestricted view. A related trick, **attention sinks**, keeps the first few tokens permanently in the cache alongside the sliding window — models dump "resting" attention mass on early positions, and evicting them destabilizes everything (the streaming-LLM result).
+
+#### FlashAttention: same math, radically faster
+
+The last idea is different in kind: it changes *no math at all*. **FlashAttention** (2022) is an exact reimplementation of the attention formula that's dramatically faster — a result that seems paradoxical until you learn where the time actually goes.
+
+GPUs compute far faster than they can read and write their own main memory. Standard attention materializes the full $$T \times T$$ score matrix in that memory, writes it, reads it back for softmax, writes again, reads again to multiply by $$V$$ — the arithmetic is cheap; the *traffic* is the bottleneck. FlashAttention restructures the computation into **tiles** small enough to live in the GPU's tiny-but-fast on-chip memory, computing softmax incrementally per tile (a running-maximum trick makes this numerically safe) so the big matrix is *never written out at all*. Identical outputs, several-fold faster, and memory grows linearly instead of quadratically with $$T$$.
+
+It's a healthy reminder for the systems-minded reader: some of the most consequential "AI advances" are memory-traffic engineering. FlashAttention (now in its third generation) is in effectively every serious training and inference stack, which is why we can have both the quadratic formula and 128k contexts in the same universe.
+
+#### Almost a transformer
+
+Take stock of the modern attention layer: queries, keys, values with RoPE rotations; causal masking; grouped query heads sharing a lean KV cache; perhaps a sliding window; all executed tile-by-tile by FlashAttention. That is the production organ, and you now know every part of it.
+
+But attention is only half a block. Tokens have *talked*; each one now needs private time to *digest* what it heard — and the network needs plumbing (residual connections, normalization) to keep dozens of these layers trainable. Assembling the complete transformer block — including the mixture-of-experts twist that lets models grow knowledge without growing compute — is Chapter 6.
+
+##### Key Takeaways:
+
+- **Attention = soft lookup:** each token issues a query, advertises a key, and carries a value; $$\text{softmax}(QK^\top / \sqrt{d_k})\,V$$ scores, normalizes, and blends — with RoPE rotating $$q$$ and $$k$$ just before scoring in modern models.
+- **Causal masking has a hidden gift:** past tokens' representations never change, which is exactly what makes the KV cache valid — generate by processing one new token, not the whole history.
+- **The KV cache trades memory for speed:** it makes chat responsive but grows with layers × heads × context, becoming the serving bottleneck at scale.
+- **GQA is the modern default:** query heads stay separate, K/V is shared across groups ($$g = 8$$ in Llama 2/3) — most of MQA's cache savings at almost no quality cost.
+- **Sliding windows bound the bill:** $$O(T \cdot w)$$ attention with depth-multiplied receptive field (Mistral), now usually interleaved with full-attention layers (Gemma) and stabilized by attention sinks.
+- **FlashAttention changes the engineering, not the math:** tiling attention into on-chip memory removes the quadratic memory traffic — same outputs, several times faster, universal in practice.

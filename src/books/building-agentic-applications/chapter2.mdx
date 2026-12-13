@@ -1,0 +1,96 @@
+---
+chapter: 2
+title: "Tool Use: How Models Touch the World"
+description: "The mechanics under every agent: tool definitions, the tool-use round trip, the execution gap where safety lives, parallel calls, and errors as information."
+sections:
+  - "A model can only emit tokens"
+  - "Tool definitions are prompts"
+  - "Try it: anatomy of a tool call"
+  - "The execution gap"
+  - "Results are context"
+  - "Parallel tool calls"
+  - "When tool calls go wrong"
+  - "What the model learned in training"
+---
+
+import ToolRoundTripDemo from "./components/ToolRoundTripDemo";
+import ParallelToolsDemo from "./components/ParallelToolsDemo";
+
+#### A model can only emit tokens
+
+Strip away every SDK and abstraction, and a language model has exactly one ability: given text, produce more text. It cannot open a file, send a request, or move a robot arm. So how does an "agent" do all of those things?
+
+By convention. **Tool use** is an agreement between the model and the application: the application describes, in the prompt, a set of functions it is willing to run; the model, instead of answering directly, may emit a specially formatted block meaning *"please run function F with arguments X and tell me what happened."* The application detects that block, runs the function, and appends the result to the conversation. The model reads the result and carries on.
+
+That's the entire mechanism. Modern APIs dress it up — dedicated `tools` parameters, typed content blocks, trained-in formats far more reliable than the early "please respond in JSON" hacks — but nothing deeper is going on. The model *requests*; the application *acts*. Keeping those two verbs separate in your head is the single most clarifying habit in agent engineering, because every safety mechanism in this book lives in the gap between them.
+
+#### Tool definitions are prompts
+
+A tool is described to the model with three things: a **name**, a **description**, and an **input schema** (JSON Schema for the arguments):
+
+```json
+{
+  "name": "get_weather",
+  "description": "Get the current weather for a city. Returns temperature and sky conditions.",
+  "input_schema": {
+    "type": "object",
+    "properties": { "city": { "type": "string", "description": "City name, e.g. 'Pune'" } },
+    "required": ["city"]
+  }
+}
+```
+
+Here is the under-appreciated fact: these definitions are **rendered into the model's context as text**, alongside the system prompt. The model "knows about" your tools the same way it knows about anything else in the prompt — by reading. Three consequences follow:
+
+- **Descriptions are prompt engineering.** A vague description produces vague usage. The description is where you tell the model *when* to reach for the tool, what it returns, and what it must not be used for. Anthropic's internal experience is that refining tool descriptions is one of the highest-leverage fixes when an agent misbehaves — Chapter 4 is largely about this craft.
+- **Tool definitions cost tokens on every request.** Twenty tools with verbose schemas can eat thousands of tokens before the conversation begins. This becomes a real tax once MCP servers start contributing dozens of tools (Chapter 7), and "deferred loading" of tool definitions exists precisely to pay it lazily.
+- **The model can be wrong.** It may call a tool that doesn't fit, invent an argument, or misread a schema. Tool use is probabilistic like everything else a model does; the harness must validate inputs rather than trust them.
+
+#### Try it: anatomy of a tool call
+
+The demo below walks the four messages of one round trip — the request with tool definitions, the model's `tool_use` reply, the execution in your code, and the `tool_result` going back. This is the inner heartbeat of every agent in this book; it's worth stepping through slowly once.
+
+<ToolRoundTripDemo />
+
+#### The execution gap
+
+Stage 3 of the round trip deserves its own section, because it is the load-bearing wall of agent safety. When the model emits a tool call, the API response simply *ends* (with `stop_reason: "tool_use"`). Control returns to your code, which now holds a structured request: name plus arguments. Your code chooses what happens next, and "run it verbatim" is only one option. You can:
+
+- **Validate** the arguments against the schema and reject garbage.
+- **Gate** the call: auto-allow harmless reads, require user confirmation for writes, refuse categorically dangerous operations. (This is Claude Code's permission prompt, and Chapter 5 builds the full taxonomy.)
+- **Transform** it: rewrite a path to stay inside a sandbox directory, inject credentials the model never sees, downgrade `rm -rf` to a trash-bin move.
+- **Observe** it: log every call with arguments and results — your future eval suite (Chapter 13) and every harness improvement you'll ever make (Chapter 12) are built from these transcripts.
+
+Because the model can *only request*, the application retains complete authority over what actually happens. An agent is exactly as dangerous as its harness allows — no more, no less. When you read alarming stories about agents "going rogue," the engineering question is always the same: what did the execution gap permit?
+
+#### Results are context
+
+Whatever your code does, the model needs to hear back. The result is sent as a `tool_result` block, matched to the call by id, appended to the conversation — and from the model's point of view it is simply *more prompt*. There is no special "data channel": the test output, the file contents, the API response all become tokens the model attends over.
+
+Two big themes of this book fall straight out of that fact. First, **formatting matters**: a result of `{"u_id": "a81f3-22"}` forces the model to juggle opaque identifiers, while `Found user: Jane Patel (id a81f3-22)` hands it something it can reason with — Chapter 4 turns this into design rules. Second, **results are the context budget's biggest spender**: a single careless tool that returns a 50,000-token JSON dump can wipe out a third of the model's usable attention in one turn. Pagination, truncation, and "concise by default" response formats are not nice-to-haves; they're how agents survive long sessions (Chapter 6).
+
+One more subtlety: a tool result doesn't have to be text. Modern APIs accept images in tool results — which is how a coding agent can take a screenshot of the app it's building, *look at it*, and fix the CSS. Closing the loop through perception, not just text, is quietly one of the biggest capability unlocks in agent design.
+
+#### Parallel tool calls
+
+Nothing restricts the model to one request per turn. Given several *independent* needs — read three files, say — a well-trained model emits all three `tool_use` blocks in a single assistant message, and the harness can execute them concurrently and return all three results together.
+
+<ParallelToolsDemo />
+
+The win compounds in an agent loop: every batched turn saves a full round of model latency *and* one re-read of the ever-growing transcript. But note what makes batching valid: the calls must not depend on each other's results. *Read file A and file B* parallelizes; *read file A, then edit it based on what's there* cannot. The judgment of which is which belongs to the model — which is why "make independent calls in parallel" appears in approximately every production agent system prompt, including the one this book's capstone will use.
+
+#### When tool calls go wrong
+
+Tools fail constantly in real use: files don't exist, commands time out, APIs return 429s, the model passes a city to a function that wanted coordinates. The cardinal rule of agentic error handling:
+
+> **An error is a tool result like any other.** Send it back, clearly labeled, and let the model adapt.
+
+This works far better than it has any right to, because recovering from errors-as-text is something models are extensively trained on. `Error: file 'billing.py' not found — did you mean 'src/billing.py'?` will be met with a corrected call on the next turn; a stack trace with the relevant line buried in noise will be met with flailing. The error message is, once again, prompt engineering: the best errors state what failed, why, and what a sensible next step might be.
+
+The harness still owns the hard edges that the model cannot see: retry transient failures with backoff *below* the model (don't burn a model turn on a flaky network), enforce timeouts so one hung command doesn't freeze the loop, and cap consecutive failures so an agent stuck in a try-fail cycle stops burning money. A useful division of labor: **the model handles semantic errors; the harness handles mechanical ones.**
+
+#### What the model learned in training
+
+A closing note on why all of this works at all. Early tool use (2022-era) was pure prompt hackery — beg the model for JSON, parse it hopefully, weep occasionally. Modern models are different in kind: they are *trained* on tool use, with reinforcement learning over real multi-step, tool-calling trajectories. The format reliability, the instinct to check before acting, the error recovery, the parallel batching — these are learned behaviors, rewarded across millions of training episodes, and they're why a 2026 agent feels qualitatively unlike a 2023 "AutoGPT" built on the same loop.
+
+The practical implication for builders: **the model carries more of the agentic burden than your code does.** You don't write the planning algorithm, the retry strategy, or the search heuristics — the model brings them. What you write is the loop that lets them run and the harness that keeps them honest. The vendor SDKs will even write the loop for you now — a *tool runner* that executes your tools, feeds results back, and returns only when the model is done, with structured outputs validated against your schema — but you should build it yourself once, to know what's inside. Which is exactly where we go next: Chapter 3 builds that loop, from scratch, in code small enough to read over coffee.

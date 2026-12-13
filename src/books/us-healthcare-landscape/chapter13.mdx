@@ -1,0 +1,113 @@
+---
+chapter: 13
+title: "The Whole Machine: One Patient, Every Player"
+description: "The capstone: all ten players on one interactive map, four kinds of flow between them, a full year traced through one member, and where every dollar of a premium actually lands."
+sections:
+  - "Assembling the machine"
+  - "Try it: the whole system, four ways"
+  - "Nobody is only one thing"
+  - "Try it: a year in the life of one member"
+  - "How each player actually makes money"
+  - "Try it: follow $100 of premium"
+  - "Eight things the map explains"
+  - "Where you stand in it"
+---
+
+import SystemMapDemo from "./components/SystemMapDemo";
+import PatientYearDemo from "./components/PatientYearDemo";
+import PremiumDollarDemo from "./components/PremiumDollarDemo";
+
+#### Assembling the machine
+
+Chapter 1 claimed the system is drawable. Eleven chapters of players, codes, pipes, and models later, it's time to make good on that.
+
+Here is the whole thing in one sentence. **Money enters from employers and taxpayers, pools at insurers, and leaves down two rivers — one through hospitals and physicians, one through PBMs and pharmacies to manufacturers — while a services layer sells care and administration back into both rivers, a regulator writes rules for each piece separately, and a patient stands in the middle receiving the care, generating the data, and holding none of the leverage.**
+
+The map below draws that sentence. Ten nodes: the eight kinds of institution from Chapter 1's cast, the government that is simultaneously funder, payer, and rule-maker, and the patient — who belongs on the map for the same reason the sun belongs in a diagram of the solar system, and who is left off it astonishingly often.
+
+What makes the map worth poking at is that the *same ten nodes* carry four completely different sets of arrows:
+
+- **Money** — the business model of the entire industry, in about sixteen arrows.
+- **Care** — what the patient actually receives, and from whom. Notice how many of these arrows originate with institutions the patient never chose.
+- **Data** — where every dataset in this book is born. Almost none of it was created to be analyzed; it is the exhaust of the money arrows.
+- **Rules** — the referees, drawn along the old silo lines that the industry has spent twenty years reorganizing itself across.
+
+People who work inside healthcare typically know one lens cold and find the others' account of the industry unrecognizable. A revenue-cycle director sees money; a nurse sees care; a data scientist sees data; a compliance officer sees rules. They are describing the same ten boxes.
+
+#### Try it: the whole system, four ways
+
+Start on the patient — the default — then walk outward by clicking any connection. Each node shows how it makes money, what margin it actually earns, what data it emits, and what squeezes it.
+
+<SystemMapDemo />
+
+#### Nobody is only one thing
+
+Two facts break any naive reading of the map, and both are worth holding permanently.
+
+**The government wears three hats at once.** CMS funds care (payroll taxes and general revenue), buys care (paying MA plans a risk-adjusted PMPM, paying providers directly in traditional fee-for-service), and writes the rulebook (DRGs, the fee schedule, risk-adjustment models, Star Ratings, the prior-authorization rule). No private participant can appeal to a neutral referee, because the biggest customer *is* the referee. This is also why CMS's design decisions propagate everywhere: commercial contracts are overwhelmingly quoted as a percentage of Medicare.
+
+**The big companies are several nodes at once.** UnitedHealth Group is a payer, a PBM, a health services company, and one of America's largest employers of physicians. CVS Health is a pharmacy chain, a PBM, an insurer, and now a primary care provider. Cigna is a payer plus Evernorth Health Services, which contains Express Scripts and the Accredo specialty pharmacy. When an arrow on this map runs between two nodes that share a parent company, it isn't a market transaction at all — it's a transfer price, and a transfer price is a decision, not a discovery.
+
+That distinction is the whole reason the eighth player exists. An insurer's margin is capped by the ACA's MLR rule; a services company's margin is not. Move an activity — a nurse line, a clinic, a specialty pharmacy, an analytics product — from inside the insurer to a sibling company, and the same work changes regulatory character: what was capped administrative expense becomes uncapped services revenue, or what was profit becomes a medical cost that satisfies the ratio. Nothing about this is hidden; UnitedHealth reports Optum's operating income openly, and it exceeds UnitedHealthcare's. But no regulator supervises "health services" as a category — the insurer, provider, and pharmacy pieces are each examined separately, by different agencies, under different statutes.
+
+#### Try it: a year in the life of one member
+
+Abstractions collapse when you put a person in them. Maria is 58, has type 2 diabetes and hypertension, and works for a self-funded employer. Follow her year: every player on the map takes a turn, and she knowingly meets three of them.
+
+<PatientYearDemo />
+
+Three things to notice on the way through. Her **A1c of 9.2 never reaches the payer** — the claim proves a test happened, not what it found, which is the single most important limitation of claims data and the reason EHR and lab feeds command such premiums. Her **cost sharing does exactly what it was designed to do** in September, suppressing utilization with no mechanism to tell useful suppression from the kind that ends in a cath lab. And in August she **stops being an analysis and becomes something that happens to a person**: a cost model ranked her, an impactability model selected her, and a nurse called. Every model in Chapter 11 ends in a moment like that one.
+
+#### How each player actually makes money
+
+The map's money lens shows the arrows; here are the business models behind them, in one table.
+
+| Player | Revenue formula | Where the margin actually is | The number that decides their year |
+| --- | --- | --- | --- |
+| Employers & taxpayers | — (they fund) | Nowhere; healthcare is a cost line growing faster than wages | Next year's trend |
+| Payers | Premiums − claims − admin; ASO fees on self-funded business | Capped by MLR; low-single-digit net margins, so growth comes from what they own | Medical loss ratio, membership |
+| Health services companies | PMPM and per-case fees, capitation, dispensing margin, data and software subscriptions | Uncapped — the point of the category | Operating margin, and how much of it is intercompany |
+| Providers | One DRG payment per stay, RVU-priced fees per service, VBC bonuses, some capitation | Payer mix: commercial pays ~2.5× Medicare for the same service (RAND) | Commercial share of volume |
+| PBMs | Admin fees per claim, retained rebates, GPO fees, owned mail and specialty pharmacy | The owned pharmacies, not the rebate | Gross profit per adjusted script |
+| Pharmacies & wholesalers | Reimbursement per fill plus dispensing fee; distribution margin | Volume, front-of-store, vaccines and clinical services | Reimbursement versus acquisition cost |
+| Manufacturers | WAC sales − rebates, 340B, Medicaid best price | Patent-protected brands, increasingly specialty and biologics | Gross-to-net erosion and the patent cliff |
+| Government | Payroll taxes, general revenue | None — it sets prices instead | Per-capita cost growth, trust-fund solvency |
+| Referees | Appropriations and user fees | None, by design; their leverage is permission | Whether anyone complies |
+| Patient | Wages | None; no leverage in any negotiation on the map | Whether they hit the out-of-pocket maximum |
+
+Read the table column by column and a pattern falls out: **margin has migrated, everywhere, to whichever activity is least regulated and least price-transparent.** Rebates were opaque, so economics concentrated there; when rebate pass-through became contractual and political, economics moved to owned specialty pharmacies and group purchasing organizations domiciled offshore. Insurance margin is capped, so activity moved to services. Hospital inpatient rates are scrutinized, so systems bought physician practices and billed the same service at hospital rates. Every one of these is a rational response to where the rules were drawn — which is why reform that targets one node reliably reroutes the flow rather than shrinking it.
+
+You can watch this happen in real time on the pharmacy river. The 2026 reform law delinks PBM pay from drug prices in Part D from 2028, mandates 100% rebate pass-through in the commercial market, and the FTC's consent orders force patient cost sharing onto net prices — and the big three had already announced rebate-free and fee-based models before the ink dried (Chapter 5). Two of the four PBM revenue streams are being surrendered. Neither the owned specialty pharmacy nor the definition of a "fair market value" service fee is touched. The map predicts where the next dollar goes, and it isn't away.
+
+#### Try it: follow $100 of premium
+
+The arrows carry proportions, not just direction. Break a premium dollar apart layer by layer — and open the drug slice, the only one where money visibly flows backward.
+
+<PremiumDollarDemo />
+
+The uncomfortable arithmetic hiding in that bar: of $100, about $85 leaves as care, and the roughly $3 of insurer profit that dominates public argument is smaller than the rebate that quietly circles back from a manufacturer months after a fill. Cost control that only attacks the $3 is attacking 3% of the problem. That is not a defense of the $3 — it's an argument about where to look.
+
+#### Eight things the map explains
+
+1. **Why everyone feels squeezed while spending keeps rising.** Nearly every node runs thin margins on enormous volume — hospitals in the low single digits, wholesalers in fractions of a percent, insurers capped by statute. High spending and thin margins coexist because the money is moving *through* rather than accumulating, and because volume and price both grow.
+2. **Why vertical integration happened.** Draw the MLR line across the map and every acquisition of the last decade is on the uncapped side of it.
+3. **Why the patient has no leverage.** Every price on the map is set in a bilateral contract between institutions, months before the patient arrives. And because ~5% of people account for ~50% of spending in any year (KFF, AHRQ's MEPS), the people with the most at stake are the least able to shop.
+4. **Why prices are secret.** Each money arrow is a separately negotiated contract, and a hospital's rate with one payer is leverage against the next. Price transparency rules force the numbers into public files precisely because no participant would publish them voluntarily.
+5. **Why the data looks the way it does.** Claims are wide and shallow because they exist to justify payment across every provider; EHRs are deep and narrow because they exist to run one institution. Nobody built either for research, and every model in this book inherits that.
+6. **Why quality gets measured in proxies.** Codes are the only vocabulary shared by all ten nodes, so HEDIS asks whether a mammogram was billed, not whether a woman is well. Chapter 10's measures are what universal comparability costs.
+7. **Why reforms get absorbed.** Rules are written per node; flows run between nodes. Cap the insurer's margin and activity moves to services. Squeeze the rebate — as the 2026 law and the FTC orders now do, on a 2028 clock — and economics move to dispensing and to service fees nobody has yet had to justify. The map keeps its shape. Note what this does *not* mean: the reform is a real win for the member paying coinsurance on a list price, which is what reforms usually are — a redistribution that lands somewhere, not a savings that lands nowhere.
+8. **Why AI landed on documentation first.** The paperwork *is* the connective tissue between the nodes — prior auths, claims, appeals, charts, coding. Language models arrived exactly where the industry's friction is densest and its legal accountability is clearest: a licensed human still signs.
+
+#### Where you stand in it
+
+If you build models in this industry, find your employer on the map before you write another feature. Then answer three questions.
+
+**Which arrow pays your salary?** A readmission model at a hospital exists because of Medicare's penalty; the same model at a payer exists to route care management; at a services company it exists to sell to both. Identical math, three different definitions of success, and the difference will decide your label, your cohort, and your threshold long before any modeling choice does.
+
+**Which arrow does your model move?** A model that nudges no arrow is a slide. A model wired into a real lever — a Stars cut point, an outreach queue, a prior-auth pathway, a formulary tier — moves money and health, and its errors land on people who did not consent to be part of the pipeline. Obermeyer's finding (Chapter 2) is the permanent case study: the arithmetic was correct and the label — cost as a proxy for need — encoded the fact that less money had historically been spent on Black patients at equal sickness. The map is what makes that legible. Cost is an arrow, not a state of health.
+
+**Who bears the error?** Every node on this map can absorb a bad prediction except one. Hospitals write off, payers reserve, manufacturers hedge, the government appropriates. The patient node has no such buffer, which is the strongest argument for the assistive, evidence-linked, human-signed designs Chapter 12 described — not because regulators demand them, but because of who is standing at the end of the arrow.
+
+That's the book. You started with a $4.9 trillion industry nobody could draw and you now have the org chart, the vocabularies, the pipes, the payment machinery, and a modeling playbook — plus, more usefully, a map that keeps working when the details change. The IRA is repricing drugs, delinking is repricing the middleman, V28 is repricing sickness, FHIR is unsticking the data, and something will reorganize the conglomerates again. The nodes and the arrows between them will still be there, and every new headline in this industry will parse against them.
+
+Thanks for reading.

@@ -1,0 +1,86 @@
+---
+chapter: 6
+title: "Context Engineering"
+description: "The agent's scarcest resource is attention, even with million-token windows: what fills the window, why quality degrades before it overflows, and the disciplines — curation, just-in-time retrieval, compaction, resets, and note-taking — that keep long sessions coherent."
+sections:
+  - "From prompt engineering to context engineering"
+  - "Try it: the attention budget"
+  - "Context rot, and context anxiety"
+  - "Just-in-time beats just-in-case"
+  - "Compaction"
+  - "Try it: a session reborn"
+  - "Notes to self"
+  - "The context engineer's playbook"
+---
+
+import ContextBudgetDemo from "./components/ContextBudgetDemo";
+import CompactionDemo from "./components/CompactionDemo";
+
+#### From prompt engineering to context engineering
+
+In 2023 the craft was *prompt engineering*: finding the right words for a single request. Agents changed the question. An agent's context isn't a prompt you wrote — it's a living accumulation: system prompt, standing instructions, tool definitions, and a transcript that grows with every loop iteration, mostly with text *no human ever sees*. The craft became **context engineering**: deciding, turn by turn, what deserves to occupy the model's window — curating a budget rather than wording a request. (By 2026 the craft had a successor too — *harness engineering*, Chapter 12 — which treats context policy as one component of a larger system. This chapter is the component.)
+
+Anthropic's guidance compresses the discipline into one sentence worth memorizing: **find the smallest set of high-signal tokens that maximize the likelihood of the outcome you want.** Smallest is not a cost-saving footnote; it is half the craft, for a reason the next sections build up: tokens in the window aren't free even when you can afford them — they *compete* with each other for the model's attention.
+
+#### Try it: the attention budget
+
+Start by itemizing where a real session's window goes. The fixed overhead is modest; watch what happens when you add a few MCP servers' tool definitions and turn off result truncation — then slide the session longer.
+
+<ContextBudgetDemo />
+
+#### Context rot, and context anxiety
+
+The dirty secret of big context windows: filling them isn't free even before they're full. In mid-2026 million-token windows became standard across the frontier, and the temptation is to conclude that context management is over. It isn't; the window grew, and the work grew to exceed it within months. As windows fill, models show **context rot** — recall of any particular fact degrades as more tokens compete for attention. The architecture explains why: attention compares every token against every other ($$n^2$$ pairwise interactions), and models were trained mostly on shorter sequences; stretched thin, attention becomes an increasingly noisy spotlight. The symptoms in agents are characteristic: instructions from the system prompt get "forgotten" at turn 60, a constraint stated early gets violated late, the agent re-reads files it already saw.
+
+Long-running-agent research surfaced a second, stranger symptom: **context anxiety**. Some models, sensing that the window is filling, begin *wrapping up prematurely* — stubbing features, summarizing instead of finishing, declaring victory early — well before any hard limit. The model's own sense of its budget becomes a behavioral pressure, and harness designers have to manage it the way they manage any other failure mode (Chapter 11 describes the remedy that emerged: planned resets instead of nervous compaction).
+
+Two design consequences follow. First, **degradation precedes overflow** — by the time you hit the hard limit, quality has been sliding for tens of thousands of tokens, so context management has to start early, not at 99%. Second, **every token is a tax on every other token**: the verbose tool result from Chapter 4 doesn't just cost its own tokens; it dims the model's attention on everything else. That's why this book has been nagging about truncation since Chapter 3 — context engineering begins in tool design.
+
+#### Just-in-time beats just-in-case
+
+So what gets a place in the window? The classic answer (the RAG playbook) was *pre-retrieval*: embed everything, fetch what looks relevant, stuff it in up front — just in case. Agents enabled a better default that Anthropic calls **just-in-time context**: keep lightweight *references* (file paths, queries, URLs), and give the agent tools to load content the moment it's needed.
+
+Claude Code is the proof of concept: it does not embed your repository. It navigates with `grep` and `glob` the way you would — read the failing test, grep for the function, open exactly the two files that matter. The advantages stack: no stale index to maintain, results are current, and — most relevant to this chapter — the context holds only what this task actually needed, not what an embedding model guessed might be related. Progressive disclosure becomes the norm: each file the agent opens points to the next (imports, call sites, configs), and the agent assembles understanding incrementally, the way a senior engineer does in an unfamiliar codebase.
+
+The honest trade-off: exploration at runtime costs latency and tokens, and a weak model can search badly. Hybrids are common — Claude Code drops `CLAUDE.md` into context up front (cheap, always relevant) while exploring everything else just-in-time; a support agent might pre-load the customer's record but fetch policy docs on demand. The design question to ask of every piece of information: *retrieve eagerly because it's needed every turn, or lazily because it's needed sometimes?* Eager wins only when "every turn" is literally true. Tooling now makes the answer measurable: Claude Code's `/skill-doctor` and `/usage` report what each skill, plugin, and server actually costs in context against how often it's used.
+
+#### Compaction
+
+However disciplined the curation, a long session eventually outgrows any window — the transcript grows monotonically, and the math from Chapter 3 doesn't negotiate. The first-line remedy is **compaction**: when the window approaches its limit, summarize the transcript and *start a fresh context* seeded with the summary. Claude Code auto-compacts as the window nears capacity (and lets the user trigger it deliberately — "summarize up to here" — from the rewind menu); the session continues mid-thought, the user barely notices.
+
+Compaction is a lossy bet, and its quality is decided by *what the summary keeps*. The robust recipe, distilled from production practice:
+
+- **Keep verbatim:** the task and its constraints; decisions made *with their reasons* ("expiry must compare in UTC — local time caused the failures"); unresolved errors; the precise current state and next step.
+- **Compress:** narratives of completed work — "edited 4 files, tests now pass" carries the signal of 8,000 diff tokens in twelve.
+- **Drop:** raw tool results that are *re-derivable from the environment* — file contents on disk, test logs that can be regenerated. The environment is the database; the transcript only needs the conclusions. (A cheap variant — clearing old tool results in place while keeping the surrounding text — buys surprising headroom on its own and is often applied long before full compaction.)
+
+The characteristic failure is losing a decision's *reason*: post-compaction, the agent re-litigates a settled question or re-fixes a solved bug — the agentic equivalent of amnesia with confidence. This is why compaction prompts are engineering artifacts to be tested against real long sessions, not an afterthought string. And it is why, for work that spans sessions, practitioners increasingly prefer a **planned reset** — end at a clean boundary, write a deliberate handoff, start empty — over compacting a bloated transcript under pressure. Chapter 11 develops that hierarchy; here, note only that compaction is the emergency brake, not the steering wheel.
+
+#### Try it: a session reborn
+
+Walk a 152k-token session through compaction: see the transcript near its limit, tag each item's fate, and read what the reborn context actually contains.
+
+<CompactionDemo />
+
+#### Notes to self
+
+Compaction is *reactive* — triggered by scarcity, lossy by design. The complementary move is proactive: the agent **writes notes outside the window as it works**, so that what matters is already safe before any compaction happens. The mechanism is almost comically simple — a `NOTES.md` or to-do file in the workspace, or a dedicated memory tool — but the effect is structural: persistence that survives context resets *by construction*.
+
+The canonical demo is Anthropic's Claude-plays-Pokémon experiment: across tens of thousands of steps, the agent maintained tallies and maps in notes, hit context limits, lost everything in-window — and resumed seamlessly by reading its own files. The same pattern in Claude Code is the humble to-do list, which doubles as steering: re-reading the plan each turn keeps a long session pointed at the goal (a live defense against context rot's drift). The discipline transfers directly to the capstone in Chapter 14, and scales all the way up to the cross-session memory architectures of Chapter 11.
+
+A note-taking rule of thumb: notes are for *conclusions and state*, not transcripts. "Tried pytest-xdist for the flaky test — doesn't help, it's a timezone issue" is a great note; pasting the test output is just moving the budget problem to a different file.
+
+#### The context engineer's playbook
+
+The chapter in six moves, ordered from cheapest to heaviest:
+
+1. **Curate inputs.** Lean system prompt at the right altitude; few high-leverage tools; results truncated, paginated, concise by default (Chapters 4–5). Most context problems are prevented here, not solved later.
+2. **Retrieve just-in-time.** References over payloads; agentic search over bulk pre-loading; eager-load only what literally every turn needs — and measure what each standing item costs.
+3. **Clear what's re-derivable.** Old tool results are the first ballast overboard — the environment still has the originals.
+4. **Compact when nearing the limit,** preserving decisions-with-reasons and current state verbatim.
+5. **Reset at clean boundaries** for work that spans sessions — a deliberate handoff beats a nervous summary.
+6. **Write notes to self** so the important stuff was never *only* in the window.
+
+There's a seventh move the playbook has been saving: when a sub-task would flood the window no matter what — explore this unfamiliar codebase, research this topic across forty sources — *give it someone else's window*. Spawn a subordinate agent, let it burn its own tokens, and take back only its conclusions. That's context isolation, the real superpower of multi-agent systems — but it raises its own questions of coordination and cost, and it deserves its own chapter (Chapter 10).
+
+First, though, three chapters on extending what the agent can reach and what can reach it: the protocol that connects it to the world's systems (MCP), the packaging format that teaches it your organization's expertise (skills), and the design of software built to be operated by agents in the first place.

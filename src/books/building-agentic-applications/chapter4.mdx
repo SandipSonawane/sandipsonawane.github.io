@@ -1,0 +1,98 @@
+---
+chapter: 4
+title: "Designing Tools Agents Can Use"
+description: "Tools are contracts between deterministic code and a non-deterministic caller: fewer, higher-leverage tools, descriptions as prompts, token-frugal results, and errors that steer."
+sections:
+  - "A new kind of caller"
+  - "Fewer, bigger tools"
+  - "Try it: one tool, two audiences"
+  - "Results that think ahead"
+  - "The token diet"
+  - "Errors that steer"
+  - "Letting the agent fix its own tools"
+  - "A tool design checklist"
+---
+
+import ToolContractDemo from "./components/ToolContractDemo";
+import TokenDietDemo from "./components/TokenDietDemo";
+
+#### A new kind of caller
+
+For seventy years, every API ever written assumed its caller was either a deterministic program (which never misreads documentation) or a human developer (who reads it once, then writes a deterministic program). Agent tools break the assumption: the caller is now a *stochastic* process that reads your documentation **at runtime, every time**, and may misunderstand it differently on Tuesday than it did on Monday.
+
+Anthropic's tool-design guidance frames this precisely: tools are **contracts between deterministic systems and non-deterministic agents** — a genuinely new software boundary. The practical upshot is a mental flip that this whole chapter elaborates: you are not wrapping your API for a machine; you are *writing documentation that a tireless, literal-minded, occasionally careless junior colleague will follow at scale*. Every ambiguity you leave becomes a wrong tool call somewhere in production; every bit of judgment you encode becomes reliability.
+
+And the stakes are higher than they look. When teams diagnose an "unreliable agent," the model usually gets the blame — but in postmortems the cause is overwhelmingly a tool problem: a misleading description, a result format that buries the answer, an error that teaches nothing. Tools are where agent quality is won, at a fraction of the cost of better models.
+
+#### Fewer, bigger tools
+
+The first instinct of every team is to mirror their REST API: one tool per endpoint, forty tools, full CRUD. It fails for two compounding reasons. Every tool definition costs context on every request — forty schemas can burn thousands of tokens before work begins. Worse, each fine-grained task step becomes a *chain* of calls the model must orchestrate: `list_users` → page through → `list_events` for each → check conflicts → `create_event`. Every link in the chain is a fresh chance to err, and errors across a chain multiply: five steps at 95% each is $$0.95^5 \approx 77\%$$.
+
+The fix is **consolidation**: build fewer tools at the level of *intent*, not of *endpoint*. Not `list_users` + `list_events` + `create_event`, but `schedule_event(attendees, duration)` — which finds a free slot itself, deterministically, in code. The agent makes one decision instead of five; your code does the part code is good at. Heuristics that follow from this principle:
+
+- **High leverage over coverage.** Ship the five tools that cover 90% of real tasks done *well*, not forty that cover everything badly. Add tools when transcripts show the agent improvising painfully, not preemptively.
+- **Match the granularity of decisions, not of data.** If the agent never meaningfully chooses between two operations, they should be one tool.
+- **Namespace related tools** (`jira_search`, `jira_create`, `slack_search`) so the model can tell similarly-shaped tools apart at a glance — confusion between look-alike tools is a measurable failure mode once tool counts grow.
+- **Make the common path the easy path.** Defaults are destiny: agents overwhelmingly call tools with default parameters, so the defaults must encode your judgment about the right behavior (a theme the token diet below makes concrete).
+
+#### Try it: one tool, two audiences
+
+The demo below shows one backend function exposed two ways — documented like internal dev notes versus designed for an agent — across the three surfaces that matter: the description, the result, and the error. Flip each one and watch simulated task success move.
+
+<ToolContractDemo />
+
+#### Results that think ahead
+
+A tool's return value is not data *storage*, it's data *for reasoning* — it will be read, by a language model, in the middle of solving a problem. Design it for that reader:
+
+- **Natural-language framing beats raw structure.** `Found 3 matching orders (showing newest first):` followed by three tidy lines beats a JSON array — the model parses both, but reasons better over prose-shaped facts, and downstream steps quote them more accurately.
+- **Resolve identifiers.** Return `Jane Patel (id c81f)`, not `{"uuid":"c81f-…"}`. Anthropic found agents reason measurably better when results carry names alongside ids — the id is for the next tool call; the name is for the thinking in between.
+- **Skip what no decision needs.** Audit fields, shard names, internal timestamps: every irrelevant token is rented attention. If no plausible next step uses it, don't return it.
+- **Make state changes legible.** After a write, say what changed: `Updated order #1042: status pending → shipped`. The agent will verify and report; hand it the sentence.
+
+#### The token diet
+
+The most consequential design decision in any tool is one nobody puts in the design review: *how much does it return?* A tool result enters the transcript, and Chapter 3 told us what that means — it gets re-read every remaining turn of the session. A bloated result isn't a one-time cost; it's a subscription.
+
+<TokenDietDemo />
+
+The defenses are unglamorous and essential. **Paginate** everything that lists, with modest defaults. **Truncate** everything unbounded (our Chapter 3 loop capped `bash` output at 4,000 characters — that wasn't laziness, it was policy). **Filter server-side** so the agent can ask precise questions instead of downloading the haystack. And for tools with legitimately variable needs, expose a `response_format: concise | detailed` parameter — concise by default, detailed when the agent decides it's worth it. The deeper principle, due again to Anthropic's guidance: spend the agent's context *judiciously* — a tool that returns 50 high-signal tokens is better than one that returns 5,000 tokens containing the same signal.
+
+#### Errors that steer
+
+Chapter 2 established that errors are tool results like any other. Chapter 4's addendum: they're also your highest-ROI writing surface, because errors arrive precisely when the agent is most likely to do something dumb next.
+
+A useless error reports a fact: `QueryCanceled`. A useful error coaches the retry: what failed, why, and what to do instead — ideally with a copyable corrected call. Three patterns worth standardizing across all your tools:
+
+- **Validation errors name the fix:** `start_date must be YYYY-MM-DD (got "next tuesday"). Example: start_date="2026-06-16"`.
+- **Empty results suggest the next move:** `No matches for "Jon Patel". Try a partial name ("patel") or search by email.` An empty result that just says `[]` reliably produces either a hallucinated answer or a redundant identical retry.
+- **Limit errors teach the limit:** `Result too large (12,400 rows). Add a status filter, or use export_orders for bulk pulls.` The agent learns mid-task how the tool wants to be used.
+
+One caution in the other direction: don't *over*-coach. If every error suggests a retry, an agent will retry forever. Permanent failures should say so plainly — `This order was deleted and cannot be modified` — so the model routes around the wall instead of headbutting it.
+
+#### Letting the agent fix its own tools
+
+The strangest and most useful finding from Anthropic's tool-engineering work: **the best tool reviewer available is the agent itself.** Their recommended workflow is a loop of prototype → evaluate → optimize, where the optimizing engineer is increasingly Claude:
+
+1. **Prototype** the tools quickly; wire them into a real agent (Claude Code can hold your tools as a local MCP server and exercise them).
+2. **Evaluate** on realistic multi-step tasks — not single-call unit tests. Collect full transcripts, score end-task success (Chapter 13 covers the metrics).
+3. **Hand the transcripts to the model** and ask where it struggled: which descriptions confused it, which results made it dig, which errors dead-ended. Then let it *rewrite the tool descriptions and result formats* and re-run the evals.
+
+When Anthropic did exactly this for their internal Slack and Asana tools, the agent-optimized versions beat the hand-written ones — the model noticed friction its authors couldn't see, because it experiences the contract from the inside. Transcripts are the ground truth of tool design; read them the way a chef reads plates coming back.
+
+#### A tool design checklist
+
+The chapter, compressed for taping above your desk:
+
+- One tool per *decision the agent makes*, not per endpoint; consolidate chains into intents.
+- Description says **when** to use the tool, **what** comes back, and **what good usage looks like** — it's a prompt, written at the same altitude as your system prompt.
+- Unambiguous parameter names (`user_id`, not `user`); examples in descriptions; strict schemas validated in the harness.
+- Results: prose-framed, identifiers resolved, irrelevancies dropped, writes echoed back as `before → after`.
+- Bounded by construction: pagination, truncation, server-side filters, `response_format` for the rest.
+- Errors coach the next attempt; permanent failures say so.
+- Namespaced names; defaults that encode judgment; the boring path is the right path.
+- Stable, deterministic tool definitions — same order, same text, every request — so the model's prompt cache stays warm (the 2026 MCP spec now asks servers for exactly this).
+- Evaluate with real agent transcripts, and let the model critique and rewrite its own tools.
+- If you're the one *being* called — building software agents will operate — every rule here applies to your CLI and API too (Chapter 9).
+
+With tools worth using, the next question is governance: an agent that *can* edit files and run commands needs something deciding what it *may* do, when to ask a human, and what's flatly off the table. That layer — the harness — is where an agent stops being a demo and starts being a product.

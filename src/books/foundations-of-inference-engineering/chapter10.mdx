@@ -1,0 +1,73 @@
+---
+chapter: 10
+title: "Disaggregation and the Modern Serving Stack"
+description: "Prefill and decode get divorced: why colocating the two phases was always a compromise, how KV caches travel between GPU pools and now between datacenters, the year each phase got its own silicon, cache-aware routing, and the anatomy of vLLM, SGLang, and Dynamo."
+sections:
+  - "The marriage that never worked"
+  - "Disaggregation: a pool for each phase"
+  - "The KV transfer problem"
+  - "Disaggregation in silicon"
+  - "Cache-aware routing: the fleet remembers"
+  - "The orchestration layer: Mooncake and Dynamo"
+  - "Anatomy of the engines"
+  - "The stack, assembled"
+---
+
+import DisaggDemo from "./components/DisaggDemo";
+import RouterDemo from "./components/RouterDemo";
+
+#### The marriage that never worked
+
+Every chapter has added evidence to the same indictment. Prefill is compute-bound, runs at high MFU, and wants big parallel slabs of work; decode is memory-bound, runs at 1% MFU, and wants smooth, predictable, tiny steps. They have different bottlenecks (flat roof vs slanted), different metrics (TTFT vs ITL), different SLOs, different optimal batch sizes, different optimal *quantization* (W4A4 vs W4A16, Chapter 7), even different optimal parallelism (more TP helps decode latency; prefill would rather have the GPUs as throughput). And Chapter 5 forced them to share a GPU anyway, interleaved by a scheduler, because that's what the hardware pool looked like.
+
+Chunked prefill was the marriage counseling — slice the conflict thin enough to be tolerable. Watch how well it works, and what it doesn't fix:
+
+<DisaggDemo />
+
+Colocated, every heavy prompt freezes every active stream for hundreds of milliseconds — there's your p99 (Chapter 1's tail, with a face). Chunking flattens the freeze into a long ripple — better p99, but each ripple still steals decode bandwidth, the chunk size is a permanent tug-of-war between one user's TTFT and everyone's ITL, and *both* phases run on hardware configured optimally for neither.
+
+#### Disaggregation: a pool for each phase
+
+The 2024 generation of systems (DistServe in research; Mooncake running Kimi in production; then everyone) drew the obvious-in-hindsight conclusion: **divorce**. Run *prefill instances* and *decode instances* as separate GPU pools. A request arrives, prefills on a prefill GPU (alone or with other prefills — pure compute, no decode streams to disturb), then its KV cache *moves* to a decode GPU, which generates tokens in a batch of pure decodes (smooth ITL forever, no arrivals to flinch at).
+
+Suddenly every compromise unwinds — each pool gets its own batch policy, its own parallelism (TP=8 decode pools next to TP=2 prefill pools), its own quantization recipe, even its own GPU *model*: prefill wants FLOPs (Blackwell), decode wants bandwidth and capacity (H200's 141 GB at 4.8 TB/s is a decode-pool darling, exactly as Chapter 4's spec-reading predicted). And the pools **scale independently**: an agentic workload (huge prompts, terse answers) buys prefill GPUs; a creative-writing product (short prompts, long essays) buys decode GPUs. The ratio becomes a capacity-planning dial that colocated serving never had.
+
+#### The KV transfer problem
+
+The price of divorce is moving the children. A 32k-token conversation's KV cache on a 70B model is ~10 GB (Chapter 2), and it must travel from prefill pool to decode pool *during* the user's wait for the first token. Over a datacenter's ordinary network this is hopeless; the entire viability of disaggregation rests on making the transfer nearly invisible, and the toolkit is now standard: **RDMA** (NVLink within a rack, InfiniBand/RoCE across it) moving KV blocks GPU-to-GPU with no CPU in the path; **layer-by-layer streaming** — layer 1's KV ships while layer 2 still prefills, overlapping transfer behind compute so only the last layer's latency is exposed; and MLA/quantization (Chapters 6–7) shrinking the payload itself 4–40×. Engineered so, the transfer adds single-digit milliseconds to TTFT — cheap rent for never letting a prefill touch a decode GPU again. (This is also the moment KV stopped being a *cache* and became *the system's working state* — an object with a lifecycle, storage tiers, and a network protocol of its own.)
+
+Then the payload shrank enough to change the map. Chapter 6's hybrid and compressed architectures cut the per-token cache by one to two orders of magnitude, and in April 2026 the Mooncake authors followed the arithmetic to its conclusion in a paper titled, without hedging, *Prefill-as-a-Service: KVCache of Next-Generation Models Could Go Cross-Datacenter*. If a trillion-parameter hybrid model's cache is small enough to ship over commodity Ethernet, then long-context prefill can run in a standalone compute cluster — a different building, a different provider, wherever FLOPs are cheapest tonight — and stream its KV to local decode pools. Their system, with bandwidth-aware scheduling and cache-aware placement, served 54% more throughput at 64% lower p90 TTFT than a same-building prefill/decode baseline, on modest cross-datacenter bandwidth. Chapter 2's byte ledger, applied to a wide-area link, decides whether an entire class of datacenter design is possible.
+
+#### Disaggregation in silicon
+
+If the two phases want different batch sizes, parallelism, and quantization, the last logical step is to give them different *chips* — and 2026 is the year the vendors tried, with a stumble that teaches more than the successes. NVIDIA announced **Rubin CPX** in September 2025 as a prefill specialist: 30 PFLOPS of NVFP4 attached to 128 GB of cheap GDDR7 instead of HBM, because prefill is compute-bound and doesn't need the bandwidth it was paying for. Six months later, at GTC 2026, it was gone from the roadmap without explanation (analysts reported in September 2026 that a redesigned version with HBM4 may return in 2027). What arrived instead was a *decode* specialist: the **Groq 3 LPU** racks of Chapter 4 — 256 SRAM-only chips at 150 TB/s each, no HBM, a ridge point of 8 — placed beside a Vera Rubin NVL72 rack. The GPUs keep prefill and the attention half of every decode layer (attention needs the KV cache, and the cache needs HBM); the expert FFNs, which are pure weight-streaming, ship across to the SRAM racks and back, layer by layer — the attention–FFN disaggregation of Chapter 9. Google made the same call from the other direction, previewing an eighth TPU generation split into separate training and inference designs.
+
+The stumble is the lesson. By the roofline, prefill was never the starved phase — it already runs near the flat roof on any GPU, so a cheaper-memory prefill chip saves money without unlocking anything. Decode is the phase that leaves 99% of the silicon idle, so a chip that moves the ridge down to *meet* decode's intensity unlocks per-user speed no GPU can reach — at the cost of a memory system so small the fleet needs two kinds of machine and a third slow wire between them. Disaggregation started as a scheduling idea, became a fleet topology, and is now a purchasing decision with an interconnect budget. Whether the extra tier is worth its orchestration is the open question of 2026; the direction of the arithmetic is not.
+
+#### Cache-aware routing: the fleet remembers
+
+Disaggregation splits the fleet by phase; a second axis of intelligence decides *which instance within a pool* gets each request. The naive answer — round-robin, least-loaded — silently destroys Chapter 5's best gift:
+
+<RouterDemo />
+
+Prefix caches live *per GPU*. Scatter a conversation's turns across replicas and every turn pays full prefill somewhere new; route turns back to the replica that already holds their history (hash the prefix, or have the router *track* which instance caches what) and the whole fleet behaves like one giant shared cache. Production routers — SGLang's, vLLM's production stack, NVIDIA Dynamo's — now score each candidate instance as roughly *expected-prefill-saved minus queue-penalty*: chase the cache, but never into a hot spot. At fleet scale the difference is not subtle: agentic workloads re-sending tool catalogs see fleet-wide hit rates jump from ~10% to 60–90%, which by the prefix-caching arithmetic is most of the prefill bill simply refunded.
+
+#### The orchestration layer: Mooncake and Dynamo
+
+Stack the chapter so far and a new tier of software materializes above the engines. **Mooncake** (Moonshot AI, 2024 — the system serving Kimi) named the philosophy: a *KV-cache-centric* architecture, where a disaggregated fleet is organized around one global KV store pooling every GPU's spare HBM, host DRAM, and SSD into tiered cache (hot prefixes in HBM, warm in DRAM, cold but reusable system prompts on flash), with an RDMA transfer engine shipping blocks wherever the router sends work. **NVIDIA Dynamo** (2025) productized the same shape as an open orchestration layer that sits *above* your choice of engine — vLLM, SGLang, TensorRT-LLM — handling disaggregated scheduling, KV-aware routing, and a planner that *re-balances the pools live*: traffic turns prompt-heavy, decode GPUs reflash into prefill duty in seconds. Dynamo reached 1.0 in March 2026 with the parts named: a KV-aware router with priority and latency hints, a transfer library (NIXL) that moves cache blocks GPU-to-GPU without a CPU in the path, a KV block manager that tiers across GPU, CPU, SSD, and remote storage, a planner that sizes pools against an SLO, and a Kubernetes API for placing gang-scheduled workers topology-aware on NVL72 racks — with NVIDIA claiming up to 7× more requests served on Blackwell. The independent read is more measured: a year in, practitioners still describe it as rough at the edges and far from universal in production, and both vLLM and SGLang ship their own disaggregation connectors (Mooncake's transfer engine and NIXL among them) that work without it. Vendor numbers are a vendor's best case; the direction is unambiguous — and the fact that the *GPU vendor* now ships this layer tells you it's considered infrastructure, not research.
+
+#### Anatomy of the engines
+
+Underneath all of it, three engines run most of the world's open-model tokens, and by now you can read their architectures like a native — and read their 2026 changelogs as a checklist of this book's chapters:
+
+- **vLLM** — PagedAttention's birthplace, the community default. Its V1 engine is Chapter 5 distilled: continuous batching with chunked prefill on by default, hash-based prefix caching, FlashAttention-3 kernels chosen for dynamic mixed batches, recompute-over-swap preemption, plus first-class disaggregation connectors. The mid-2026 releases (v0.23, June) added an object-store tier to KV offloading, made the hybrid memory allocator for linear-attention models the default, and grew a multi-threaded Rust front end to keep the tokenizer and HTTP path from becoming the bottleneck at high request rates. Breadth is its identity: most models, most hardware, most quantization formats.
+- **SGLang** — born from RadixAttention (the radix-tree prefix cache), strongest where caching and structure dominate: agentic and multi-turn workloads, structured output via compressed finite-state machines, and the reference open implementation of DeepSeek-scale EP + disaggregation (the 96-GPU numbers of Chapter 9 are SGLang's). Its summer-2026 cadence — a release every two weeks, each with several hundred merged changes — turned Chapters 6–9's newest ideas into defaults: tree-drafting speculation with DFlash and DSpark, decode context parallelism, a hierarchical KV cache for hybrid models, linear-programming expert placement, and day-zero serving of DeepSeek-V4 and Kimi K3, where it reported 5× the throughput at equal interactivity on GB300 racks versus its own prior stack.
+- **TensorRT-LLM** — NVIDIA's compiled engine, now with a PyTorch-native path as the default: maximum kernel-level performance (FP8/NVFP4 weights, NVFP4 KV cache, and DFlash drafting arrive here first), bought with tighter coupling to NVIDIA silicon. The common pattern is pragmatic: TRT-LLM (usually under Dynamo) where the model is frozen and the SLO is brutal; vLLM/SGLang where flexibility earns more than the last 15% of kernel speed.
+
+Their convergent evolution is the real lesson: everything in Chapters 5–8 — continuous batching, paged KV, prefix caching, chunked prefill, block-draft speculation, FP8 and FP4 — now ships in all three, usually within weeks of each other. The techniques in this book aren't vendor features; they're the field's shared physics, implemented thrice.
+
+#### The stack, assembled
+
+Trace one request through everything this book has built. It hits the **router**, which checks its prefix against the fleet's cache map and picks a prefill instance (cache-aware routing). The **prefill pool** — compute-optimized GPUs, big batches, W4A4, possibly in another building entirely — runs the prompt's novel suffix at high MFU (chunked only against other prefills), while its KV blocks **stream layer-by-layer over RDMA** to the chosen decode instance. The **decode pool** — bandwidth-optimized GPUs, fat smooth batches near the goodput peak, perhaps with an SRAM rack alongside taking the expert FFNs — picks up generation: paged 3-bit KV, a fixed-size state on the linear-attention layers, compressed sparse reads on the rest, a block drafter emitting five tokens per weight-stream. Every component exists because of a specific arithmetic fact you can now derive: the roofline split the phases, the byte ledger shrank the payloads, the acceptance rule made drafting safe, the bubble formula picked the parallelism.
+
+What's left is the part that turns this machinery into a business: how many GPUs to buy, when to scale them, what a token *costs*, and what happens at 3 a.m. when traffic triples. The economics are next.

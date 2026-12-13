@@ -1,0 +1,99 @@
+---
+chapter: 12
+title: "What the Frontier Labs Actually Built"
+description: "An honest accounting: Anthropic, OpenAI, Google, Moonshot, and Alibaba all shipped agent memory and agentic search in 2026 — and almost none of it uses a knowledge graph. What they bet on instead, and what the benchmarks say about who was right."
+sections:
+  - "The uncomfortable question"
+  - "Try it: five bets on the same problem"
+  - "Anthropic and Google: files, facts, and a consolidation loop"
+  - "Moonshot and Alibaba: make the model better at searching"
+  - "So who's right?"
+  - "Try it: how much does the graph actually buy you?"
+  - "Where the graph thread actually lives now"
+  - "The convergence"
+---
+
+import FrontierBetsDemo from "./components/FrontierBetsDemo";
+import ConvergenceDemo from "./components/ConvergenceDemo";
+
+#### The uncomfortable question
+
+Eleven chapters have made a sustained case for knowledge graphs: they answer questions vector search structurally cannot, they give agents memory that survives contradiction, they let an agent rule out most of a corpus for a few hundred tokens. Every claim has been backed by a named paper with real numbers.
+
+Here's the part that case has been quietly avoiding. **Almost none of the frontier labs built any of this.** In 2026, Anthropic, OpenAI, Google, Moonshot, and Alibaba all shipped serious agent memory and agentic retrieval into production systems used by millions of people. Between them, they used approximately zero knowledge graphs. A reader who finished Chapter 11 and then went to look at what Claude, ChatGPT, or Kimi actually do under the hood would find something quite different from what this book has been describing — and would be right to wonder whether they'd just been sold a bill of goods.
+
+They haven't. But the honest answer requires looking straight at what those labs built instead, and taking seriously the possibility that they know something. This chapter does that, and it's the most useful chapter in the book for deciding whether to build any of this yourself.
+
+#### Try it: five bets on the same problem
+
+<FrontierBetsDemo />
+
+#### Anthropic and Google: files, facts, and a consolidation loop
+
+Start with the one that's easiest to check, because the API surface is public. Anthropic ships two distinct memory mechanisms. The **memory tool** (`memory_20250818`) is a client-side tool where the model reads and writes a `/memories` directory and *you* implement the storage backend. **Managed Agents memory stores** go further: a workspace-scoped store that mounts into the agent's container as a filesystem directory at `/mnt/memory/<store-name>/`, which the agent manipulates with the ordinary file tools — `read`, `write`, `edit`, `grep`, `glob`. There is no dedicated memory API for the agent to call. Memory is just files.
+
+What it *does* have is the part worth stealing: every mutation produces an immutable **version** record with the actor and timestamp, giving a full audit trail, point-in-time rollback, and redaction for a leaked secret. Updates take an optional `content_sha256` precondition for optimistic concurrency, so two writers can't silently clobber each other.
+
+Look at that list — versioned history, point-in-time reads, concurrency control, an audit trail of who changed what and when — and notice how much of it overlaps with what Chapter 9's bi-temporal graph provides. Anthropic solved the *"memory that changes over time"* problem. They just solved it with **version-controlled files** rather than a temporal knowledge graph. Alongside it sits the context machinery Chapter 10 covered: compaction (summarize older turns) and context editing (clear stale tool results outright).
+
+OpenAI's answer is different in mechanism and identical in spirit: `file_search` is a vector store behind a retrieval tool, and the Agents SDK treats memory as durable workspace information distilled and reused across runs. Vector plus workspace state. No graph.
+
+Two things have happened since the memory stores shipped, and the first changes the picture materially. At Code with Claude in San Francisco on May 7, 2026, Anthropic announced **Dreaming**: a scheduled process that runs between sessions, reads past sessions and memory stores, merges duplicates, resolves contradictions, extracts patterns, and writes the results back as plain-text notes and structured "playbooks" that future sessions consult. It never touches model weights — "we're not changing the model itself through dreaming," as Alex Albert, Anthropic's research product management lead, put it. Harvey, the legal AI company, reported task-completion rates rising roughly 6× after adopting it. Set Dreaming next to Chapter 9's SAGE and Auto-Dreamer and the resemblance is exact: a memory that rewrites itself from downstream experience. The frontier-lab version does it over files; the academic versions do it over graphs; the mechanism is the same — and so, as Chapter 9's consolidation warning spells out, is the risk. Anthropic shipped it as a research preview, with Albert acknowledging that a model checking its own work is a reasonable thing to be uneasy about — the right posture, given what Zhang et al. measured.
+
+Google's answer, **Memory Bank**, went GA with ADK 2.0 on May 19, 2026. Memories are identity-scoped records — each an independent, self-contained fact with a name and a scope covering the agent and the user — extracted from sessions and *consolidated* with existing memories so they evolve as new information arrives, then retrieved by similarity search. The documentation describes no entity-relationship structure and no linking between memories: a flat, consolidating set of facts. Which makes the 2026 frontier-lab consensus unusually legible. Anthropic: versioned files plus a dreaming pass. Google: scoped fact records plus consolidation. OpenAI: vector plus workspace. Three storage models, zero graphs — and, in two of the three, a consolidation loop that the best available evidence says needs to be gated with care.
+
+#### Moonshot and Alibaba: make the model better at searching
+
+The two most interesting bets came from labs that attacked the problem from the model side entirely.
+
+**Moonshot's Kimi K2.5** (*"Kimi K2.5: Visual Agentic Intelligence"*, Kimi Team, arXiv:2602.02276) introduced **Agent Swarm**, trained with a method the paper calls **Parallel-Agent Reinforcement Learning (PARL)**: a trainable orchestrator paired with frozen subagents instantiated from fixed policy checkpoints, decomposing a task into heterogeneous subtasks that run concurrently. K2.6, in April 2026, scaled this to 300 subagents and 4,000 coordinated steps.
+
+The detail that matters for this book is how they handle context. The paper describes **context sharding**: long-horizon tasks decompose into *"parallel, semantically isolated subtasks, each executed by a specialized subagent with a bounded local context"*, with only task-relevant outputs routing back to the orchestrator rather than full interaction traces. Read that description again with Chapter 10 in mind. Bounded context per unit of work; only distilled results propagate upward. That is *precisely* the problem Chapter 5's community hierarchy solves and Chapter 10's progressive disclosure exploits — reached by a completely different route, with no graph anywhere. The K2.5 paper does not mention knowledge graphs, graph memory, or structured memory at all.
+
+**Alibaba's Tongyi DeepResearch** (Tongyi Lab, arXiv:2510.24701) makes the boldest version of the argument: a 30B-parameter model (3.3B active) trained end-to-end — continual pretraining, supervised fine-tuning, then reinforcement learning — on automatically synthesized agentic trajectories, reaching state of the art on Humanity's Last Exam, BrowseComp, WebWalkerQA, and FRAMES. It powers real products: the Gaode Mate travel planner and Tongyi FaRui, a legal assistant that retrieves and cites case law. The retrieval competence lives *in the weights*. There is no index to build, no graph to maintain, no extraction pipeline to run. You just train the model to be good at looking things up.
+
+If that approach fully works, most of this book is obsolete.
+
+#### So who's right?
+
+It doesn't fully work — and the benchmark that settles this is one Chapter 11 already introduced. *"Do We Still Need GraphRAG? Benchmarking RAG and GraphRAG for Agentic Search Systems"* (Fan, Xue, Liu, and Tan; NYU Shanghai, April 2026) tests exactly this question, and its findings split cleanly by question shape.
+
+On **general QA**, GraphRAG's advantage over dense retrieval averages **+0.47 points** — statistically real, practically nothing. The authors' conclusion is blunt: dense RAG, especially paired with a well-designed agentic workflow, remains a practical and competitive alternative. For most questions most systems face, the frontier labs' approach is simply *correct*, and building a knowledge graph would be an expensive way to gain half a point.
+
+On **multi-hop reasoning**, the picture inverts completely: **+27.23 points**. Explicit graph structure delivers what the paper calls consistent and substantial benefits, and nothing in the agentic toolbox closes that gap. Chapter 1's argument survives contact with the benchmark.
+
+And then the finding that makes this a genuinely live debate rather than a settled one: **the advantage erodes as the agent and the model improve.** Under RL-trained agentic search, the multi-hop gap narrows from **14.70 points at 3B parameters to 9.75 at 7B**. Agentic search, the authors write, introduces *implicit structure through interaction* — a well-trained agent that issues good follow-up queries recovers some of what the graph was providing explicitly. Some. Not all: even at 7B with RL training, the graph is still worth nearly ten points.
+
+#### Try it: how much does the graph actually buy you?
+
+<ConvergenceDemo />
+
+#### Where the graph thread actually lives now
+
+If frontier labs aren't building graph retrieval, who is? Three groups, and it's worth knowing which is which.
+
+**Microsoft Research** started it and then partly walked it back — GraphRAG in April 2024, LazyGraphRAG seven months later cutting its own indexing cost by roughly three orders of magnitude (Chapter 6). That sequence is itself an admission that the original design was too expensive for its benefit on many corpora. It has a 2026 ending: the open-source `microsoft/graphrag` library is now in maintenance mode — bug fixes and CVE patches only, no new features — and LazyGraphRAG never shipped in it, living instead inside Microsoft Discovery, the company's Azure platform for scientific research. The most-cited framework in this book is, as a codebase, finished.
+
+**Academic labs** are where the frontier now is, and the current direction is *combining* the two bets rather than choosing. **Graph-R1** (*"Towards Agentic GraphRAG Framework via End-to-end Reinforcement Learning"*, Luo, E, Chen et al., ICML 2026) constructs a knowledge hypergraph via n-ary relation extraction and trains the model to run an iterative *think → generate query → retrieve subgraph → rethink* cycle, comparing GRPO, REINFORCE++, and PPO across six benchmarks. **Search-on-Graph-R1** (Sun, Hao, Mo et al., arXiv:2607.18481, July 2026) takes a 235B teacher traversing Freebase with gold SPARQL scaffolds, distills those trajectories into an 8B student, then applies GRPO with a reward combining correctness and turn-count efficiency — reaching 88.7% on CWQ and beating every frozen frontier-LLM system it was compared against. An 8B model with a graph, outperforming frontier models without one, is the single most compelling data point in this book for the graph side of the argument. The thread hasn't slowed. **KG-R1** (Lin, Liu, Song, Wang, Shun, and Zhu; arXiv:2509.26383, latest revision May 2026) collapses the usual multi-module pipeline into a single RL-trained agent that treats the knowledge graph as its environment, retrieving step by step — on a Qwen2.5-3B backbone, generating fewer tokens than larger competitors, with plug-and-play transfer to unseen knowledge graphs and no retraining. And the newest entry as this chapter is written, **RACER** (Lou et al.; arXiv:2608.29263, August 29, 2026), goes multi-agent: a GraphAgent and a TemplateAgent extract reasoning pathways, an AnswerAgent generates, and a CriticAgent evaluates, trained with teacher-guided RL and semantic-aware action pruning, all sharing a *cross-task accumulated memory graph* between runs. It reports an average 5% gain over state-of-the-art KG-enhanced baselines on CommonsenseQA and OpenBookQA, with the reasoning chain exposed rather than hidden — explainability as a feature, not an afterthought. Note what RACER's shared memory graph is: a knowledge graph used as *agent memory across tasks*, which is Chapter 9's thesis arriving from the RL side.
+
+**Startups** occupy the production niche — Zep and Graphiti (Chapter 9) for agent memory that genuinely needs temporal reasoning.
+
+#### The convergence
+
+Here is what the two camps look like once you stop treating them as rivals.
+
+The frontier labs bet on making the **model** better at finding things: more parallelism (Kimi's swarms), better-trained search (Tongyi's RL), stricter context hygiene (Anthropic's compaction and progressive disclosure). This book bet on making the **index** better structured: entity graphs, community hierarchies, temporal edges.
+
+Both are solving the same underlying problem — *get the right information in front of the model at the right moment, without drowning it* — and the mechanisms are converging on the same insight from opposite directions. Kimi's context sharding gives each subagent a bounded local context and propagates only distilled results upward. Anthropic's progressive disclosure loads context at the moment it's needed rather than up front. Chapter 5's community hierarchy lets an agent read a few hundred tokens of summary to rule out six-sevenths of a corpus. Three completely different mechanisms; one shared realization that **bounded context per unit of work beats a bigger window**, which is exactly the finding Chapter 11 arrived at from the retrieval-generation gap and Anthropic's 80% system-prompt deletion.
+
+There's a second convergence, and it's newer. Anthropic's Dreaming, Google's Memory Bank consolidation, SAGE, and Auto-Dreamer all arrived within a few months of each other in 2026, and all four rest on the same premise: **memory should rewrite itself from experience.** Files, flat fact records, or graphs — the storage differs, the loop is the same. And the same season produced the paper that should sit beside every one of them: Zhang et al.'s finding that continuously consolidated memory can end up worse than no memory at all. The labs and the academics converged on the mechanism; the evidence says the mechanism needs a gate, and a preserved episodic record underneath it. That combination — consolidate, but never delete the evidence you consolidated from — is the bi-temporal design from Chapter 9. It's the one place in this book where the graph approach isn't merely competitive with what the frontier labs shipped, but is the architecture their own systems are still converging toward.
+
+So the practical guidance this chapter leaves you with is sharper than "graphs are good":
+
+- **Default to the frontier labs' approach.** Vector retrieval, a well-designed agentic loop, files for memory, disciplined context. It's simpler, it's what the biggest engineering organizations in the field converged on, and on general QA it gives up half a point.
+- **Reach for a graph when your questions are genuinely multi-hop** — when the answer requires connecting facts that share no vocabulary. That's a 27-point gap, and no amount of agentic cleverness has closed it.
+- **Reach for a temporal graph when contradiction over time is the actual problem** — when "what was true in March" is a question your system must answer, not just "what's true now."
+- **If you consolidate memory, gate it and keep the episodes.** Every 2026 memory system, frontier-lab or academic, now has a consolidation loop. The one careful measurement of what those loops do over time says they can make memory worse than none. Consolidate on a schedule you control, and never let the summary be the only copy.
+- **Expect the margin to shrink.** Every model generation recovers some of what the graph provided. Build the graph because it solves a problem you have measured, not because it's the sophisticated choice.
+
+Chapter 13 builds the graph system anyway — deliberately, with all of this in view. Not because it's always the right answer, but because the capstone's real subject is the judgment about *when* it is, and that judgment is only available to someone who has built one.

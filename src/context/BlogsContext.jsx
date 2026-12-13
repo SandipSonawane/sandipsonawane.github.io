@@ -1,9 +1,6 @@
 import { useState, createContext } from 'react';
-// import { blogs } from '../data/blogs.js';
 import blogs from "../blogs";
 
-// since blogs.blogs is an array of objects, extract the array of objects
-// const blogsData = blogs.blogs;
 const blogsData = blogs;
 
 // Create blogs context

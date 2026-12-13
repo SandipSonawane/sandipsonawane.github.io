@@ -1,0 +1,132 @@
+---
+chapter: 8
+title: "Skills: Packaging Expertise"
+description: "A skill is a folder of instructions, references, and scripts that an agent discovers when relevant: SKILL.md, three levels of progressive disclosure, bundled code, the instruction-file ladder, measuring skills with evals, and where skills fit among tools, MCP, and prompts."
+sections:
+  - "The onboarding problem"
+  - "A skill is a folder"
+  - "Progressive disclosure"
+  - "Try it: watch a skill load"
+  - "Ship scripts, not vibes"
+  - "Skills, tools, MCP, or prompt?"
+  - "Try it: route the capability"
+  - "The instruction-file ladder"
+  - "Measuring skills"
+  - "Writing skills that trigger"
+---
+
+import SkillDisclosureDemo from "./components/SkillDisclosureDemo";
+import CapabilityRouterDemo from "./components/CapabilityRouterDemo";
+
+#### The onboarding problem
+
+By Chapter 7's end, our agent can *do* almost anything: edit files, run commands, reach external systems. What it still can't do is do things *your way*. It doesn't know that your quarterly report pulls from the `finance_mart` tables and never `raw_events`, that legal requires a footer on customer PDFs, that your team's code reviews check migration files first. A brilliant generalist contractor, first day on the job, no employee handbook.
+
+The pre-2025 options were all bad in instructive ways. Stuff everything into the system prompt — and pay for all of it, on every request, forever, while context rot degrades the lot (Chapter 6 says no). Fine-tune the knowledge into weights — slow, expensive, frozen at training time, and opaque to audit. Paste instructions per-session — works great, twice, until the human forgets. The missing piece was a format for knowledge that is *always available but only loaded when relevant*.
+
+**Agent Skills**, introduced by Anthropic in October 2025 and adopted across the industry within a year, are that format. By 2026 the `SKILL.md` file had become the dominant way software describes itself to agents — shipped not only by teams for their own agents but by *applications* for whoever operates them (Chapter 9). The idea is almost suspiciously simple — and the simplicity is load-bearing.
+
+#### A skill is a folder
+
+A skill is a directory containing a `SKILL.md` file, plus optional supporting files and scripts:
+
+```
+quarterly-report/
+├── SKILL.md          # frontmatter + the procedure
+├── charts.md         # reference: chart styling rules
+├── tables.md         # reference: which warehouse tables to use
+└── make_report.py    # script: deterministic report generation
+```
+
+`SKILL.md` opens with YAML frontmatter carrying two required fields, then the instructions:
+
+```markdown
+---
+name: quarterly-report
+description: Build Acme's quarterly finance report from the data
+  warehouse. Use when asked for quarterly/board reports or
+  financial summaries.
+---
+
+# Quarterly report procedure
+1. Confirm the quarter and entities with the user...
+2. Pull revenue from finance_mart.revenue_summary (never raw_events)...
+3. For chart styling, read charts.md...
+4. Generate the PDF via: python make_report.py --quarter=Q2
+...
+```
+
+That's the entire spec, and the design constraints that produced it are worth noticing. It's *just files* — versionable in git, reviewable in a PR, shareable as a zip, editable by the domain expert who owns the procedure (who may not be an engineer). It's *model-agnostic* — nothing about it is tied to a vendor API. And because agents like Claude Code already have filesystem tools, **no new machinery is needed to use one**: reading a skill is just reading.
+
+#### Progressive disclosure
+
+The cleverness is in *when* each part loads. Skills are consumed in three levels:
+
+1. **Discovery.** At session start, the harness loads only each installed skill's `name` and `description` — a sentence or two, a few dozen tokens. This is the *entire standing cost* of a skill library; fifty skills cost about a paragraph.
+2. **Activation.** When a task matches a description, the agent reads the full `SKILL.md` body into context — a few hundred to a few thousand tokens, paid only now.
+3. **Execution depth.** The body references deeper material — `charts.md`, `forms.md`, scripts — which the agent reads *only if the task's path actually goes there*. The form-filling instructions load when there's a form.
+
+This is **progressive disclosure**, and you've already met both halves of the trick: it's Chapter 6's just-in-time retrieval, applied to instructions instead of data, with the skill author (not an embedding index) curating what "relevant" means. The analogy Anthropic uses is a well-organized manual — table of contents, then chapters, then appendices — and like a manual, the skill's *organization* is the author's real craft: a lean core that knows where its details live.
+
+#### Try it: watch a skill load
+
+Five skills installed; one task arrives. Step the three levels and watch what's in context — and what stays dormant.
+
+<SkillDisclosureDemo />
+
+#### Ship scripts, not vibes
+
+The detail that elevates skills from "organized prompts" to genuine infrastructure: a skill can bundle **executable code**, with `SKILL.md` instructing the agent to run it rather than improvise. Anthropic's own `pdf` skill doesn't teach the model PDF internals in prose; it ships Python that extracts text and fills forms, and the markdown just says when and how to invoke it.
+
+The principle: **use the model for judgment, code for mechanism.** A model asked to "rotate this PDF" from first principles will write plausible code that works most of the time; a skill that ships `rotate.py` works every time, in zero reasoning tokens, at zero marginal cost. The skill format lets each piece of a procedure live on its right side of that line — prose where judgment is needed ("confirm the quarter with the user"), code where determinism is ("generate via `make_report.py`"). You met this exact trade-off in Chapter 7's code-execution pattern; skills are its packaging format. A 2026 research direction pushes the idea to its conclusion: *compiling* skills into an explicit graph of steps and scripts (the AIP proposal) lifted one model's task pass rate from 53% to 67% while making each skill queryable, auditable, and repairable at the script level — the more of a procedure that is *structure* rather than *prose*, the more reliably an agent executes it. (And yes — the obvious corollary: a skill's scripts are code someone wrote, with all of Chapter 7's trust implications. Review skills like dependencies, because they are.)
+
+#### Skills, tools, MCP, or prompt?
+
+With four places to put a capability, teams reliably put things in the wrong one. The boundaries, sharpened:
+
+- **Tools** (Chapter 4) grant *actions* — things the agent physically couldn't do before. New verb → tool.
+- **MCP** (Chapter 7) delivers tools for *external systems* — connectivity, standardized. New system → MCP server.
+- **Skills** package *know-how* — procedures, conventions, references, and scripts for tasks the agent's existing tools already make possible. New expertise → skill.
+- **System prompt / CLAUDE.md** (Chapter 5) states what *always* holds — identity, invariants, small universal conventions. Always true → standing instructions.
+
+The two layers compose beautifully and are often confused: an MCP server gives the agent access to your data warehouse; a skill teaches it which tables are trustworthy and how the report is assembled. Connectivity without know-how flails; know-how without connectivity is trivia. The heuristics that resolve most cases: *if it's needed every session, it's standing instructions; if it's needed sometimes, it's a skill; if it requires new access, it's a tool or MCP server; if it must happen identically every time, it's a script inside a skill — or a hook* (Chapter 5) *if it must happen even when the model forgets.*
+
+In practice these ship together. Claude Code's **plugins** bundle skills, subagents, hooks, and MCP server configurations into one installable unit — a capability *and* the know-how to use it, versioned as a pair. When you find yourself writing a skill whose first step is "make sure the X server is connected", you're describing a plugin.
+
+#### Try it: route the capability
+
+Six real-shaped needs. Pick each one's home, and let the feedback argue with you.
+
+<CapabilityRouterDemo />
+
+#### The instruction-file ladder
+
+Skills sit on a ladder of instruction files that, by 2026, had settled into a recognizable shape across the industry — worth knowing because you will meet all of its rungs in any serious repository:
+
+- **`AGENTS.md` / `CLAUDE.md`** — standing instructions: always loaded, universal, small. *How we work here.*
+- **`SKILL.md`** — procedures: discovered by description, loaded on match, bundling references and scripts. *How we do this particular thing.*
+- **`DESIGN.md`**, **`LEARNINGS.md`**, memory directories — accumulated intent and lessons, written by humans and increasingly by agents (Chapter 11). *What we've decided and learned.*
+
+The rung determines the loading policy, and the loading policy determines the cost: standing instructions are paid every turn, skills on activation, learnings on lookup. Put a fact one rung too high and you pay for it forever; one rung too low and the agent never finds it. Chapter 9 shows the same ladder from the other side — as files an *application* ships so agents can operate it.
+
+#### Measuring skills
+
+A skill that never activates, or activates and misleads, is invisible without measurement — and 2026 tooling finally made skills measurable rather than vibes-based:
+
+- **Context cost and usage.** Claude Code's `/skill-doctor` reports what each installed skill *costs* in context and *how often* it actually fires; `/usage` attributes plan consumption to skills, subagents, plugins, and MCP servers. A skill with a 3,000-token body that triggers on 40% of sessions is not a skill — it's a system prompt in disguise, and the numbers will say so.
+- **Evals against a baseline.** `claude plugin eval` runs a plugin (skills included) against a suite of test cases, scores the results, and compares them to a *no-plugin baseline*, drafting the cases and graders for you to refine. This is the honest question every skill must answer: does the agent actually do better *with* it? Anthropic's skill-creator applies the same loop while authoring — draft, run evals, refine the description and body against what the traces show.
+- **The eval mirrors Chapter 13's discipline.** Score outcomes, not adherence; build cases from real transcripts; re-run on every edit. A skill is a prompt-shaped deployable, and it regresses like one.
+
+#### Writing skills that trigger
+
+Activation hinges on a single field: the **description**. It's the only part of the skill the model sees while deciding whether to load it, so it must answer *when* — not just what. Weak: "Helps with reports." Strong: "Build Acme's quarterly finance report from the warehouse. Use when asked for quarterly/board reports or financial summaries." Name the trigger phrases users actually say; that's literally what matching runs on.
+
+Beyond the description, the craft echoes everything this book has preached about writing for models:
+
+- **Keep the core lean.** The `SKILL.md` body should be the procedure's skeleton; push depth into referenced files. If your body tops ~500 lines, you're hiding a table of contents inside a chapter.
+- **State the why with the what.** "Use `finance_mart`, never `raw_events` — raw events double-count refunds" survives novel situations; the bare rule doesn't (the same right-altitude logic as system prompts).
+- **Move determinism into scripts.** Every step that must happen the same way every time is a candidate for code the skill ships.
+- **Test like software, version like software.** Evals on representative tasks; changes in PRs; a skill edit can change agent behavior as much as a code deploy.
+- **Watch it fail, then fix the layer that failed.** Didn't trigger → description. Triggered but went wrong → body. Right procedure, flaky execution → move that step into a script. Costs too much context for how often it fires → it belongs one rung down the ladder.
+
+Step back and notice what skills complete: the knowledge ladder from Chapter 5. *Standing instructions* (always loaded) → *skills* (loaded when relevant) → and later, *memory* — knowledge the agent writes for itself across sessions, which is Chapter 11's subject. But first, a chapter that reverses the perspective: everything we've built so far is an agent that *uses* software. What does it take to build software that agents can *use*?

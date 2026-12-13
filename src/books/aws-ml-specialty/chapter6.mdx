@@ -1,0 +1,76 @@
+---
+chapter: 6
+title: "Machine Learning Fundamentals"
+description: "The classical core Domain 3 assumes: learning paradigms, the model zoo, bias vs variance, regularization, cross-validation, and learning curves."
+sections:
+  - "The three learning paradigms"
+  - "Models you must recognize on sight"
+  - "The bias-variance trade-off"
+  - "Try it: fit the dial"
+  - "Regularization: L1 and L2"
+  - "Cross-validation"
+  - "Learning curves: reading the diagnosis"
+---
+
+import BiasVarianceDemo from "./components/BiasVarianceDemo";
+
+#### The three learning paradigms
+
+Every modeling question starts by classifying the problem:
+
+- **Supervised learning** — labeled examples: inputs paired with the answer. Two flavors: **regression** predicts a number (house price, demand); **classification** predicts a category (fraud/legit, cat/dog). Classification subdivides into binary, **multiclass** (one label from many), and **multilabel** (several labels at once).
+- **Unsupervised learning** — no labels; find structure. Clustering (K-Means), dimensionality reduction (PCA), topic modeling (LDA), anomaly detection (Random Cut Forest). The tell in a scenario: "group customers by behavior" with no target column.
+- **Reinforcement learning** — an agent learns by acting in an environment and receiving rewards. On this exam it appears mostly as vocabulary (agent, environment, action, reward, policy) plus **AWS DeepRacer** as the mascot.
+
+A fourth word the exam likes: **semi-supervised** (a little labeled data guides a lot of unlabeled data — Ground Truth's active learning is an instance).
+
+#### Models you must recognize on sight
+
+You don't implement these on the exam, but you must know what each *is* and *when it wins*:
+
+- **Linear regression** fits a weighted sum of features to predict a number; **logistic regression** pushes that sum through a sigmoid to predict a probability — the baseline classifiers, fast, interpretable, and in SageMaker both live inside **Linear Learner**.
+- **Decision trees** split feature space with if-then thresholds — interpretable, no scaling needed, prone to overfitting alone. **Random forests** average many trees trained on random subsets (**bagging** — parallel, variance-reducing). **Gradient boosting** builds trees *sequentially*, each correcting the last's errors (**boosting** — bias-reducing); **XGBoost** is its celebrity implementation and the exam's default "tabular data" answer. Bagging-vs-boosting — parallel/variance vs sequential/bias — is a direct exam question.
+- **K-Nearest Neighbors** classifies by vote of the $$k$$ closest training points — no training phase, needs scaled features, slow at prediction on big data.
+- **SVMs** find the maximum-margin separating boundary; kernels make them nonlinear. Recognize the vocabulary.
+- **K-Means** clusters into $$k$$ groups by iterating assign-to-nearest-centroid / recompute-centroids; you pick $$k$$ (the **elbow method** plots within-cluster variance vs $$k$$ and looks for the bend).
+- **Naive Bayes** applies Bayes' rule with a feature-independence assumption — historically the spam-filter example.
+- **Neural networks** get their own chapter (7).
+
+#### The bias-variance trade-off
+
+The exam's deepest recurring idea. Model error decomposes into:
+
+- **Bias** — error from a model too simple to capture the pattern. High bias = **underfitting**: bad on training data *and* test data.
+- **Variance** — error from a model so flexible it memorizes noise. High variance = **overfitting**: excellent on training data, bad on new data.
+
+Complexity is a dial: too far left and bias dominates, too far right and variance dominates; generalization lives in between. Everything the exam prescribes is a push on this dial. *Underfitting?* Add features, add complexity, train longer, reduce regularization. *Overfitting?* Get more data, simplify the model, add regularization or dropout, stop training earlier, remove features. Diagnose first — the fixes point in opposite directions.
+
+#### Try it: fit the dial
+
+<BiasVarianceDemo />
+
+#### Regularization: L1 and L2
+
+Regularization fights overfitting by adding a penalty on weight size to the loss, discouraging the model from leaning too hard on any feature:
+
+- **L2 (Ridge)** penalizes the *squares* of weights: $$\lambda \sum w_i^2$$. Shrinks all weights smoothly toward zero but rarely *to* zero — every feature keeps a small say. The stable default.
+- **L1 (Lasso)** penalizes *absolute values*: $$\lambda \sum |w_i|$$. Drives some weights exactly to zero, performing **built-in feature selection** — the exam's answer when the scenario wants a sparser model or suspects many irrelevant features.
+- **Elastic Net** blends both.
+
+The knob $$\lambda$$ sets strength: too little and overfitting persists; too much and the model underfits. The one-liner to memorize: **L1 = sparse/feature selection; L2 = shrink everything, keep everything.**
+
+#### Cross-validation
+
+A single train/test split gives one noisy estimate of generalization. **K-fold cross-validation** splits the training data into $$k$$ folds, trains $$k$$ times each holding out a different fold, and averages the scores — a stabler estimate, at $$k\times$$ the training cost. Standard splits to know: train/validation/test (commonly 70/15/15 or 80/10/10), where **validation** tunes hyperparameters and **test** is touched once, at the end.
+
+Two variants carry exam points: **stratified** k-fold keeps class proportions equal in every fold — mandatory for imbalanced classification; and **time-series** splits must respect order (train on the past, validate on the future) — *shuffling time-series data is the classic trap*, because random splits let the model peek at the future. General shuffling advice inverts for everything else: for non-temporal data, always shuffle before splitting so ordering artifacts (e.g., data sorted by label) don't poison the split.
+
+#### Learning curves: reading the diagnosis
+
+Plot training error and validation error as training progresses (or as data grows). Three silhouettes to memorize:
+
+- **Both errors high and close** → underfitting (high bias). More data won't help; a bigger model will.
+- **Training error low, validation error high, big gap** → overfitting (high variance). More data helps; so do regularization, dropout, early stopping.
+- **Both low and converged** → healthy. Ship it.
+
+And the mid-training variant: if **validation error starts rising while training error keeps falling**, that inflection is where overfitting begins — **early stopping** halts there and keeps the best checkpoint. These three pictures — plus the loss-curve pathologies in the next chapter — cover essentially every "look at this training plot" question on the exam.

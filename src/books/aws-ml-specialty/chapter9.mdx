@@ -1,0 +1,67 @@
+---
+chapter: 9
+title: "SageMaker Built-in Algorithms"
+description: "The seventeen-algorithm menagerie the exam tests by scenario — organized by task, with the input formats and instance types that decide tiebreakers."
+sections:
+  - "How to think about the menagerie"
+  - "Tabular workhorses"
+  - "Unsupervised: structure, compression, anomalies"
+  - "Time series: DeepAR"
+  - "Text and embeddings"
+  - "Computer vision"
+  - "Input formats, modes, and instances"
+  - "Try it: match the scenario to the algorithm"
+---
+
+import AlgorithmMatcherDemo from "./components/AlgorithmMatcherDemo";
+
+#### How to think about the menagerie
+
+SageMaker ships a set of pre-built, optimized algorithms you invoke by pointing them at S3 data — no model code to write. The exam tests them almost exclusively as **scenario → algorithm** matching, so don't memorize seventeen spec sheets; memorize the *task each one owns*. Grouped by task, the list stops being intimidating: four tabular workhorses, four unsupervised specialists, one forecaster, four text models, three vision models — plus a note on formats and instances for tiebreakers.
+
+#### Tabular workhorses
+
+- **Linear Learner** — linear/logistic regression at scale: regression, binary and multiclass classification. Wants **normalized** features (it can normalize for you); trains many models with different hyperparameters in parallel and keeps the best. The "simple, interpretable baseline" answer.
+- **XGBoost** — gradient-boosted trees; the exam's (and industry's) default for structured/tabular data, classification or regression. Memory-hungry and traditionally **CPU-trained** (newer versions support GPU); accepts CSV and libsvm. Key hyperparameters that show up: `eta` (learning rate), `max_depth` (overfitting dial), `scale_pos_weight` (class imbalance), `subsample`, `num_round`.
+- **K-Nearest Neighbors (KNN)** — index-based classification/regression by similarity; the "find items similar to this one" answer for tabular data.
+- **Factorization Machines** — classification/regression on **extremely sparse** data; the classic use is recommender-style click prediction from user×item matrices where almost every cell is empty. Wants **RecordIO-protobuf (float32)** — CSV is unsuitable for sparse data, a detail the exam tests. (For a full recommender *service*, Amazon Personalize in Chapter 10 usually wins the question.)
+
+#### Unsupervised: structure, compression, anomalies
+
+- **K-Means** — clustering into $$k$$ groups; "segment customers with no labels." Choose $$k$$ via the elbow method.
+- **PCA** — dimensionality reduction (Chapter 5's theory, productized). `regular` mode for moderate data, `randomized` for very wide data.
+- **Random Cut Forest (RCF)** — **anomaly detection** on tabular or streaming data, assigning each point an anomaly score; also surfaced in Kinesis Data Analytics as SQL. "Detect unusual behavior, no labels" → RCF.
+- **IP Insights** — learns usage patterns of (entity, IP address) pairs to flag suspicious logins or fraudulent IP activity. Weirdly specific, but it appears: "unusual IP address for this user" → IP Insights.
+
+#### Time series: DeepAR
+
+**DeepAR** does probabilistic time-series forecasting with an RNN — and its exam-distinctive trait is training **one model across many related series** (all your products' sales, all your servers' loads), letting cold-start items borrow strength from the group. It outputs *distributions* (quantiles), not just point forecasts. Reflex: "forecast demand across hundreds of SKUs" → DeepAR (or the managed wrapper, Amazon Forecast — Chapter 10 — when the scenario wants a service, not an algorithm). Classical alternatives (ARIMA, ETS) fit single series; DeepAR wins when there are *many* related series.
+
+#### Text and embeddings
+
+- **BlazingText** — two modes the exam distinguishes: **Word2Vec** (unsupervised word embeddings — words become vectors where similarity means related meaning) and **text classification** (supervised, fast, e.g. sentiment or topic tagging). Its supervised input format is famously picky: one sentence per line, label prefixed as `__label__`, space-tokenized.
+- **Object2Vec** — general-purpose embeddings for *pairs* of things (sentence–sentence, user–item, product–product): a neural embedding layer for arbitrary objects, used for similarity and as features downstream.
+- **Seq2Seq** — sequence-to-sequence (encoder–decoder RNN): machine translation, summarization. **GPU-only** training, single machine (multiple GPUs allowed). RecordIO-protobuf input.
+- **LDA and NTM** — both do **topic modeling** (discover themes in a document pile, unsupervised). LDA is the classical statistical method (CPU, single instance); the **Neural Topic Model** is its deep-learning cousin (scales with GPUs). "Organize documents by theme, no labels" → either; the exam usually offers only one of the two.
+
+#### Computer vision
+
+All three are CNN-based, GPU-trained, and distinguished by *what they output*:
+
+- **Image Classification** — one label (or multi-label) for the *whole image*: "is this a cat?" Supports full training or **transfer learning** from pre-trained weights — the small-dataset answer.
+- **Object Detection** — *what and where*: class labels **plus bounding boxes** for every object in the image.
+- **Semantic Segmentation** — a class for **every pixel**, producing a segmentation mask; the answer for "outline the tumor," "identify road vs sidewalk pixel-precisely." GPU-only for training; deployable to CPU or GPU.
+
+The trio is a free exam point if you anchor on the output: label / boxes / mask.
+
+#### Input formats, modes, and instances
+
+Tiebreaker facts that decide otherwise-ambiguous options:
+
+- **Data formats.** Most built-ins accept CSV; the performance format is **RecordIO-protobuf**. For CSV *inference*, no header; for CSV *training*, the label is the first column.
+- **File mode vs Pipe mode.** File mode copies the whole dataset from S3 to the instance disk before training; **Pipe mode streams it**, starting training faster, using less disk, and shining on huge datasets — "training on terabytes is slow to start / runs out of disk" → Pipe mode with RecordIO-protobuf. (FastFile mode is the newer streaming option for file-based data.)
+- **Instances.** Deep-learning algorithms (vision, seq2seq, DeepAR, BlazingText, NTM) → **GPU instances (P/G families)**; XGBoost, Linear Learner, K-Means, PCA, LDA → **CPU (M/C families)** is fine and cheaper. Some algorithms parallelize across machines (Linear Learner, XGBoost, K-Means...), some don't (LDA: single instance; seq2seq: single machine) — the exam occasionally pokes at "can I just add instances?"
+
+#### Try it: match the scenario to the algorithm
+
+<AlgorithmMatcherDemo />

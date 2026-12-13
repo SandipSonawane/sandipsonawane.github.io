@@ -1,0 +1,60 @@
+---
+chapter: 13
+title: "Capstone: Building a Small Agentic GraphRAG System"
+description: "Assemble Loom — a small but real agentic GraphRAG system — in seven milestones that reuse every idea in this book: extraction, resolution, communities, a retrieval toolbox, temporal memory, a routing agent, and cited answers."
+sections:
+  - "What Loom is"
+  - "Try it: building Loom"
+  - "Try it: Loom runs the whole book"
+  - "What Loom is missing (and why that's fine)"
+  - "From Loom to production"
+  - "The one idea to keep"
+---
+
+import GraphAgentBuildDemo from "./components/GraphAgentBuildDemo";
+import GraphAgentRunDemo from "./components/GraphAgentRunDemo";
+
+#### What Loom is
+
+Twelve chapters have covered a lot of separate machinery: extraction pipelines, Leiden communities, three GraphRAG search modes, two frameworks built to undercut GraphRAG's cost, three more that bet on entirely different structures, a temporal memory graph, an agent smart enough to route between all of it, and — last chapter — an honest accounting of the bets the frontier labs made instead. This chapter assembles the smallest version of a system that uses every piece — call it **Loom**, in the spirit of *Building Agentic Applications*' "Crab": not production software, but real, runnable, and complete enough that every milestone maps to a chapter you've actually read.
+
+Loom's shape in one sentence: **a knowledge graph, built once from a document corpus, wrapped in a toolbox of retrieval strategies, extended with a temporal memory layer, and driven by an agent that decides which tool a question needs.** Nothing in the seven milestones below is new — each one is a chapter's central idea, reduced to the smallest code that demonstrates it.
+
+#### Try it: building Loom
+
+<GraphAgentBuildDemo />
+
+Step through all seven and notice the same pattern *Building Agentic Applications*' capstone pointed at: milestones 1–3 do the expensive, one-time work of turning documents into a queryable graph (Chapters 3 through 5) — and then milestones 4 through 7 are what actually make the system *agentic*: a toolbox instead of a fixed pipeline, a memory that changes instead of a snapshot, a router instead of a human choosing per query, and citations that make a wrong answer traceable instead of just plausible. If everything stopped at milestone 3, you'd have a solid RAG system. The last four milestones are the entire subject of this book's second half, made concrete.
+
+#### Try it: Loom runs the whole book
+
+The real test of an assembled system isn't any one milestone — it's whether the layers cooperate on a question none of them could answer alone. The demo below runs Loom on a deliberately mixed question: half corpus-wide ("why did incidents spike"), half entity-specific-and-time-sensitive ("does she still own this").
+
+<GraphAgentRunDemo />
+
+Watch which milestone answers which half. The thematic half comes entirely from the community layer built once, offline, in milestone 3 — no document in the corpus says "3 recurring causes" anywhere; that's a synthesis the community summary made possible. The ownership half is a plain 2-hop graph traversal, the same shape as Chapter 1's very first demo. And the "still" in the question — the part that makes it dangerous to answer from a static snapshot — is answered by milestone 5's temporal layer, checking that the fact hasn't been closed off since it was recorded. Three completely different chapters, one coherent answer, and every claim in it traces back to a source chunk because milestone 7 made that non-negotiable.
+
+#### What Loom is missing (and why that's fine)
+
+Loom is real but not finished, and naming the gaps honestly is worth more than pretending they don't exist:
+
+- **Real embeddings and a real graph database** (Chapter 2) — Loom's `graph`, `embed_sim`, and `leiden` calls are stand-ins; a working version points them at Kùzu or Neo4j and a real embedding model.
+- **Actual gleaning-quality extraction and resolution tuning** (Chapter 3) — the threshold problem from that chapter's demo doesn't go away because the code got shorter; a real deployment needs the same threshold-and-verification tuning discussed there.
+- **A genuine multi-level community hierarchy with DRIFT** (Chapter 5) — Loom's `index()` is a single flat call; a full implementation runs Leiden hierarchically and adds DRIFT's community-folded local search.
+- **The full agentic exploration loop** (Chapter 10) — Loom's router picks tools once per sub-question; GraphSearch- and A-RAG-style iterative deepening, where the agent re-queries based on what it just found, is a further step not built here. Its router is also hand-coded heuristics, not the reinforcement-learned policy GraphRAG-Router and RouteRAG train from logged outcomes.
+- **Multimodal ingestion** (Chapter 11) — Loom assumes a text corpus; a RAG-Anything-style version would add modality-specific extraction paths before anything reaches the graph.
+- **Hand-written tools instead of MCP** (Chapter 10) — Loom's `TOOLS` list is Python functions Loom itself owns; a production version points an MCP client at a standard server (Neo4j's, for one) instead of maintaining that layer by hand.
+- **No context budget** (Chapter 10) — Loom's `local_search` returns whatever the fan-out finds, and its router reads the full community layer rather than descending it. Adding progressive disclosure — read Level 2, pick a branch, descend — is a small change to milestone 4 with an outsized effect on how much attention the agent has left when it reaches the answer.
+- **No consolidation pass** (Chapters 9 and 12) — Loom's temporal layer closes off old edges but never merges, dedupes, or extracts patterns from what it accumulates; a Dreaming- or Auto-Dreamer-style pass would. Add it *gated*, on a schedule you control, and keep the episode layer intact — Zhang et al.'s finding that ungated consolidation can drop below the no-memory baseline is the whole reason Loom keeps raw episodes at all.
+
+Every one of these is a known technique from a chapter you've already read, not a mystery — which is the point. You don't need the whole stack to start; you need the graph and the routing agent, and the judgment to add each layer when its limitation actually bites.
+
+#### From Loom to production
+
+The honest scaling path: for a real deployment, you would not hand-roll Loom's extraction and community-detection code — you'd build on an existing framework this book covered in depth. If your corpus is large, mostly static, and the questions are genuinely global, start from **GraphRAG** or **LazyGraphRAG** (Chapters 4 and 6). If your corpus updates constantly and you want the dual-level retrieval Loom's toolbox approximates, start from **LightRAG** (Chapter 7). If your domain punishes a confidently wrong answer severely, **KAG**'s schema-and-logic rigor (Chapter 8) is worth its overhead. If memory that changes over time is the actual point — an agent that remembers a user or a project rather than a fixed document set — start from **Graphiti** (Chapter 9) directly rather than reimplementing bi-temporal edges by hand. Loom's value was never in outcompeting any of these; it's that every one of their design decisions now reads as a choice you understand, not a black box you're trusting.
+
+One more layer of "don't hand-roll this": regardless of which framework you start from, a real deployment likely doesn't hand-write the tool layer at all. Neo4j's official MCP server (Chapter 10) exposes graph search and Text2Cypher as pre-built, standardized tools over the Model Context Protocol — the difference between Loom's `TOOLS = [...]` list and a production integration is largely the difference between milestone 4 and pointing an MCP client at someone else's tested implementation. And if graph retrieval ends up serving more than one agent — a support agent and a sales agent both querying the same customer graph, say — Google's Agent2Agent protocol is how those agents call it as a shared service, rather than each maintaining its own connection the way Loom does. Building Loom by hand was never the production plan; it's what makes the pre-built version legible instead of a black box.
+
+#### The one idea to keep
+
+If everything else fades, keep this one, restated from Chapter 1: **retrieval that follows structure survives changes in vocabulary that retrieval-by-similarity does not.** Every framework in this book — from the original GraphRAG's community summaries to LightRAG's dual-level fusion to Graphiti's bi-temporal edges — is a different, careful answer to the same question: what structure should we keep around, and how, so that the fact an agent needs is *reachable* even when it doesn't look like the question that's asking for it. That question doesn't have one right answer, which is exactly why this book covered six frameworks instead of one. What it has is a set of trade-offs you now understand well enough to navigate yourself — cost against completeness, rigidity against speed, a static index against a living memory — the same way *Building Agentic Applications* left you understanding a harness well enough to build your own. Go build.

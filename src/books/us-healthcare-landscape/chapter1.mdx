@@ -1,0 +1,93 @@
+---
+chapter: 1
+title: "The Five-Trillion-Dollar Map"
+description: "Who the players are, how the money flows between them, why the system is shaped this way, and where the data — and the ML — lives."
+sections:
+  - "The biggest industry you can't draw"
+  - "The cast of characters"
+  - "Try it: follow the money"
+  - "Two rivers of money: medical and pharmacy"
+  - "Why is it built this way? A 60-second history"
+  - "Where the data lives"
+  - "The road ahead"
+---
+
+import MoneyFlowExplorerDemo from "./components/MoneyFlowExplorerDemo";
+
+#### The biggest industry you can't draw
+
+US healthcare spending reached about **$4.9 trillion in 2023** — 17.6% of GDP — according to CMS's National Health Expenditure (NHE) accounts, the official ledger of American health spending. That is more than the entire GDP of every country on earth except the US and China. Roughly $14,570 per person per year, nearly double what peer countries like Germany or France spend, without clearly better life expectancy to show for it — the comparison the OECD and the Commonwealth Fund publish annually.
+
+And yet almost nobody who works *inside* the system can draw its org chart. A physician knows the clinical side but often not who actually pays them or why the payment took 45 days. A data scientist at a health plan can query claims all day without knowing why a rebate exists. This book's premise is that the system *is* drawable — it's a supply chain with unusual plumbing — and that once you can draw it, the data and the machine learning built on that data suddenly make sense, because **every dataset in healthcare is the exhaust of one of these money flows**.
+
+Three numbers from the NHE data to anchor everything that follows: hospital care is the largest spending category (about 31%), physician and clinical services second (about 20%), and retail prescription drugs third (about 9%, though drug spend is closer to 15–17% once you count drugs administered in hospitals and clinics). Payer-side: private insurance pays about 30% of the total, Medicare 21%, Medicaid 18%, and patients out-of-pocket about 10%. Keep those proportions in your head; they explain where the industry's attention (and its modeling budgets) go.
+
+#### The cast of characters
+
+Eight kinds of institutions, in the order money reaches them:
+
+1. **Funders** — employers, employees, and taxpayers. Healthcare's dollars start as wages and taxes. About 154 million Americans get coverage through an employer (KFF's annual Employer Health Benefits Survey); Medicare covers ~67 million, Medicaid ~72 million at its post-pandemic peak.
+2. **Payers (insurers)** — UnitedHealthcare, Elevance, Cigna, CVS/Aetna, Humana, Centene, and the regional Blues. They pool risk, price it as premiums, negotiate discounts with providers, and adjudicate claims. Increasingly they are arms of larger conglomerates that also own the next three players.
+3. **Providers** — hospitals and health systems (HCA, Ascension, Kaiser's provider arm), physician groups, labs (Quest, Labcorp), post-acute facilities. They deliver care and bill for it in codes.
+4. **Health services companies** — the services layer that now sits between payers and everyone else: UnitedHealth's **Optum** (employed and affiliated physicians, home-based care, analytics, OptumRx), Cigna's **Evernorth Health Services** (Express Scripts, the Accredo specialty pharmacy, behavioral health, virtual care), and **CVS Health Services** (Caremark, Oak Street Health, Signify Health) — plus independents like Teladoc, Included Health, and the disease-management vendors employers buy directly. They sell care delivery, care and utilization management, behavioral health, specialty pharmacy, home-based assessments, and data products — to their own insurer siblings, to rival payers, and straight to employers. Optum's operating income now exceeds UnitedHealthcare's, which is the shortest available explanation of the last decade of healthcare M&A.
+5. **Pharmacy Benefit Managers (PBMs)** — CVS Caremark, Express Scripts (Cigna/Evernorth), and OptumRx (UnitedHealth) process roughly 80% of US prescriptions between them (Drug Channels Institute's annual market-share analysis). They build formularies, negotiate manufacturer rebates, and run pharmacy networks.
+6. **Drug manufacturers** — Pfizer, Merck, Lilly, Novartis, plus generic makers like Teva and Sandoz. They set list prices and pay rebates.
+7. **Wholesalers and pharmacies** — McKesson, Cencora (formerly AmerisourceBergen), and Cardinal Health distribute ~90% of drug volume; CVS, Walgreens, grocery and independent pharmacies dispense it.
+8. **The referees** — CMS (runs Medicare/Medicaid and, practically, sets the coding and payment rules everyone copies), the FDA (approves drugs and devices), state insurance departments, the FTC, and accreditors like NCQA and The Joint Commission.
+
+One structural fact you must internalize early: **vertical integration has collapsed these categories into each other**. UnitedHealth Group is a payer (UnitedHealthcare) + PBM (OptumRx) + one of America's largest employers of physicians (Optum Health). CVS Health is a pharmacy chain + PBM (Caremark) + insurer (Aetna). Cigna owns Express Scripts and the Accredo specialty pharmacy. When you read "payer vs. PBM vs. pharmacy" in this book, remember that at the top three conglomerates, those are divisions of one income statement.
+
+Category 4 is where that integration gets *booked*, and it is worth understanding why it exists at all. An insurer's margin is capped by the ACA's medical loss ratio rule (Chapter 2); a services company's is not. Move an activity — a nurse line, a clinic, a specialty pharmacy, an analytics product — out of the insurer and into a sibling company, and the same work changes regulatory character: capped administrative expense becomes uncapped services revenue, or retained profit becomes a medical cost that helps satisfy the ratio. None of this is concealed — the segment results are in the public filings — but no regulator supervises "health services" as a category, since its insurer, provider, and pharmacy pieces are each examined separately by different agencies. Chapter 13 puts the whole arrangement on one map.
+
+#### Try it: follow the money
+
+Click each player below to see its money in, money out, the data trail it leaves, and the ML teams build on that trail.
+
+<MoneyFlowExplorerDemo />
+
+#### Two rivers of money: medical and pharmacy
+
+Once a premium dollar reaches a payer, it splits into two rivers that flow through completely different plumbing — different contracts, different coding systems, different data formats. This split organizes the entire book:
+
+- **The medical benefit**: member → provider → claim (X12 837, coded in ICD-10 and CPT) → payer adjudicates → payment (X12 835). Covers hospital stays, office visits, surgeries, labs, imaging, and drugs *administered by a clinician* (chemo infusions, injections — billed with HCPCS J-codes).
+- **The pharmacy benefit**: member → pharmacy counter → real-time NCPDP claim (coded in NDC) → PBM adjudicates *in seconds* → pharmacy dispenses. Then, quarterly, manufacturer rebates flow backward from pharma to PBM to plan sponsor.
+
+The two rivers have different speeds, and that matters enormously for data science. A pharmacy claim adjudicates in real time and lands in a warehouse within days; a medical claim can take weeks to be submitted and adjudicated, and *months* to fully mature (Chapter 9 covers claims "run-out" and why your training data has a gaping hole in the most recent 90 days). Pharmacy data is the freshest, cleanest signal in healthcare — one reason adherence models (Chapter 11) are often the first ML a new healthcare data scientist builds.
+
+#### Why is it built this way? A 60-second history
+
+Five accidents of history explain most of the weirdness:
+
+1. **World War II wage controls (1940s)**: employers couldn't raise wages, so they competed with health benefits, which the IRS then made tax-exempt. That's why your insurance comes from your job — a design no one would choose from scratch.
+2. **Medicare and Medicaid (1965)**: the government became the largest purchaser of care, covering the two groups private insurance avoided — the elderly and the poor. CMS's payment rules (DRGs, fee schedules, risk adjustment) became the de facto standard the private market copies.
+3. **The HMO era and managed care (1970s–90s)**: payers moved from passively paying bills to actively managing utilization — prior authorization, networks, formularies. PBMs emerged here as pharmacy claims processors and grew into rebate negotiators.
+4. **HIPAA (1996)**: mostly known for privacy, but its administrative-simplification rules are why healthcare data is *standardized at all* — it mandated the X12 transaction formats and standard code sets (ICD, CPT, NDC) that Chapters 6–9 dissect.
+5. **The ACA (2010)**: guaranteed issue (no denying for pre-existing conditions), the individual marketplace, Medicaid expansion, MLR limits, and — critically for ML — a massive expansion of **risk adjustment**, which pays plans by the modeled sickness of their members and made accurate diagnosis coding a nine-figure revenue lever (Chapter 10).
+
+The unifying theme: the US never decided between market and government healthcare, so it runs both, wired together with codes and claims. That indecision is inefficient — but it produced, as a side effect, the most standardized, most analyzable administrative health dataset in the world.
+
+#### Where the data lives
+
+A map of the datasets, because "healthcare data" means five different things:
+
+| Dataset | Born at | Format | Coded in | Best for |
+| --- | --- | --- | --- | --- |
+| Medical claims | Provider billing office | X12 837 | ICD-10, CPT/HCPCS, DRG | Longitudinal history across all providers |
+| Pharmacy claims | Pharmacy register | NCPDP | NDC (→ GCN/GPI/ATC) | Fast, complete drug exposure; adherence |
+| EHR / clinical | Point of care | HL7 v2, FHIR | SNOMED, LOINC, RxNorm | Depth: labs, vitals, notes — but one system's view |
+| Eligibility | Payer enrollment | X12 834 | — | Denominators: who was covered when |
+| Lab results | Lab systems | HL7 | LOINC | Actual values (A1c = 9.2), not just "test done" |
+
+The deep asymmetry to remember: **claims are wide, EHRs are deep**. A payer sees everything that was *billed* for a member across every provider for years — but no lab values, no notes, no vitals. A hospital sees everything that *happened* inside its walls — and nothing from the competitor across town. Most healthcare ML (risk scores, adherence, cost models) is built on claims because the denominator is knowable; most clinical AI (sepsis alerts, imaging) is built on EHR data because it needs depth. Chapter 9 covers the plumbing; Chapter 11 covers what to build.
+
+#### The road ahead
+
+- **Chapters 2–5** walk the players: insurance and government programs, providers and the revenue cycle, drug manufacturers and pricing, PBMs and the pharmacy supply chain.
+- **Chapters 6–8** are the vocabulary chapters: ICD-10 for diagnoses, CPT/HCPCS/DRG for procedures, and the drug-coding stack — NDC, GCN, HICL, GPI, RxNorm, ATC.
+- **Chapter 9** is the plumbing: the claim lifecycle, X12 EDI, NCPDP, EHRs, HL7, FHIR, and HIPAA.
+- **Chapter 10** covers quality and risk: HEDIS, Star Ratings, and HCC risk adjustment — the machinery that turns codes into payment.
+- **Chapter 11** is the modeling playbook: building adherence, cancer-risk, and cost models on claims, end to end, with the healthcare-specific traps.
+- **Chapter 12** surveys the AI frontier: clinical NLP, LLMs, prior-auth automation, imaging, and the regulatory rails.
+- **Chapter 13** is the capstone: all ten players on one interactive map — money, care, data, and rules — traced end to end through a single patient's year, with a full accounting of who makes money how.
+
+House rules, as in every book in this series: plain English, nothing beyond high-school algebra, real named sources (CMS, KFF, NCQA, peer-reviewed papers) rather than folklore, and an interactive demo wherever poking at an idea beats reading about it.

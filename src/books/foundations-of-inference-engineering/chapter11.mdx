@@ -1,0 +1,68 @@
+---
+chapter: 11
+title: "Production: Autoscaling, Cold Starts, and the Price of a Token"
+description: "The serving stack meets the real world — spiky traffic, sixty-second cold starts, SLO-driven capacity planning, observability, the public benchmarks that finally price the goodput curve, and the formula that turns throughput into dollars."
+sections:
+  - "Where the physics meets the invoice"
+  - "The utilization problem"
+  - "Cold starts: the speed of money"
+  - "Autoscaling: a simulator"
+  - "Watching the system: observability that matters"
+  - "Benchmarks you can trust: pricing the curve"
+  - "Buying the GPUs: capacity strategy"
+---
+
+import TokenCostDemo from "./components/TokenCostDemo";
+import AutoscaleDemo from "./components/AutoscaleDemo";
+
+#### Where the physics meets the invoice
+
+Ten chapters of kernels and caches have all been converging on a number that fits in a spreadsheet cell. A GPU is a machine that converts electricity into tokens at a metered hourly price; everything this book has taught you adjusts one term in the conversion:
+
+$$
+\frac{\$}{\text{M tokens}} \;=\; \frac{\text{GPU-hour price}}{\text{tokens/s} \;\times\; 3600 \;\times\; \text{utilization}} \times 10^6
+$$
+
+Three terms, three disciplines. The *price* is procurement (later in this chapter). The *tokens per second* is Chapters 2–10 — your roofline position, your batching, your quantization, your drafts. And *utilization* — the fraction of paid GPU-hours actually serving traffic — is this chapter's protagonist, because it is the term teams forget and the one that most often dominates the bill:
+
+<TokenCostDemo />
+
+Run the presets and let the spread sink in: the *same hardware at the same rental price* produces tokens at $46 per million or at 30 cents, depending entirely on engineering. When an API undercuts your self-hosted deployment 50×, you are not witnessing subsidy or sorcery — you are reading their position on this formula off their price sheet. Whether to self-host is, to first order, whether your scale and skill can push these three terms close to what a provider — who batches strangers' traffic together all day at 80% utilization — achieves by default.
+
+#### The utilization problem
+
+Why is utilization ever low? Because traffic is alive and capacity is quantized. Real demand swings 3–10× through a day (nights, weekends, lunch spikes, a tweet), but GPUs are provisioned in whole replicas, each a multi-minute commitment. Provision for the peak and you idle all night; provision for the average and you melt at noon. The shape of the problem is ancient capacity planning — what's new with LLM serving is how *expensive* both failure modes are: an idle replica is multiple dollars per hour doing nothing, and an overloaded one doesn't degrade gracefully — Chapter 1's goodput curve *collapses* past saturation, so the marginal over-admitted request poisons every stream on the box. Production systems therefore pair the autoscaler with **admission control**: a queue with a depth limit and load shedding at the edge, keeping each engine just below its goodput peak no matter what the lobby looks like. It feels wrong to make requests wait while GPUs run hot; the alternative — everyone inside, everyone violating SLO — is worse.
+
+#### Cold starts: the speed of money
+
+The autoscaler's reflexes are only as fast as a replica's birth, and LLM replicas are born *slow*. A new instance must acquire a GPU, pull a multi-gigabyte container, download tens to hundreds of gigabytes of weights, load them into HBM, compile/warm the engine (CUDA graphs, kernel selection, cache allocation), and only then serve token one. Naively: five to twenty minutes. Engineered — weights streamed from regional blob storage straight to GPU at line rate, pre-baked images, snapshot/restore of a warmed engine — a 70B replica can start in under a minute, and small models in seconds.
+
+That number deserves more respect than it gets, because cold-start time *prices your headroom*. An autoscaler that can summon capacity in 30 seconds can run the fleet hot and trust its reflexes; one that needs 15 minutes must hedge that entire window's worst-case growth as permanently idle, paid-for GPUs. The same trade decides **scale-to-zero** — the dream of paying nothing at idle. Sub-minute cold starts make it viable for spiky internal tools and long-tail models (the first request eats the start; fine at 9 a.m. on a dashboard). Multi-minute starts make it product suicide. Cold-start engineering looks like grubby DevOps; it is actually the lever that sets the utilization term for every burstable workload you run.
+
+#### Autoscaling: a simulator
+
+Put traffic, cold starts, and headroom in one box and play operator for a day:
+
+<AutoscaleDemo />
+
+The simulator's lessons are the real ones. With instant cold starts, even zero headroom barely drops a request — reflexes substitute for insurance. Stretch cold starts to a realistic few minutes and watch the lunch spike land entirely on the gap: the autoscaler *saw* the spike, ordered capacity, and the capacity arrived after the damage. Your choices then are exactly two — buy more headroom (idle cost, all day, every day) or make starts faster (engineering cost, once). One more practical note the demo encodes: scale *up* on leading indicators (queue depth, KV-pool occupancy — they move before latency does) and scale *down* lazily with drain periods; flapping replicas churn cold starts and caches for nothing. And remember the autoscaler's unit of decision is the *replica* — for disaggregated fleets (Chapter 10), prefill and decode pools scale on *different* signals (queued prefill tokens vs. KV occupancy), which is precisely the operational payoff disaggregation was bought for.
+
+#### Watching the system: observability that matters
+
+You cannot tune what you don't measure, and LLM serving needs its own dashboard vocabulary — host-level GPU metrics are nearly useless ("GPU utilization 95%" counts *busy*, not *useful*; a batch-1 decode loop pegs it while wasting 99% of the silicon). The signals that actually predict trouble, in the order an incident unfolds: **queue depth and queueing delay** (saturation's first symptom, minutes of warning); **KV-pool occupancy and preemption rate** (the engine's true capacity gauge — preemptions mean the memory math stopped closing); **per-phase latency percentiles** — TTFT and ITL separately, p50/p95/p99, never blended averages (Chapter 1: they have different bottlenecks, so a blended number hides which subsystem is failing); **goodput vs. throughput** (the gap between them *is* your SLO debt); and the optimization vitals — prefix-cache hit rate, speculative acceptance rate, effective batch size — each one a direct reading of whether a specific chapter of this book is still working. Tokens-per-second alone can look gorgeous while every one of these is on fire.
+
+#### Benchmarks you can trust: pricing the curve
+
+For years the field's public numbers were exactly the kind this chapter warns against: one throughput figure, at an unstated batch size, on a vendor's slide. That ended in late 2025 with SemiAnalysis's **InferenceX** (originally InferenceMAX): an open, *continuously re-run* benchmark that puts close to a thousand frontier GPUs — every NVIDIA and AMD datacenter part of the last four years, from H100 to GB300 NVL72 and MI355X, with TPUs queued — through the open engines every night, on the models people actually serve (DeepSeek-V4-Pro, Kimi K3, gpt-oss-120b, GLM-5, Qwen3.5), and reports the only honest shape: **throughput per GPU against interactivity** — tokens per second per user — as a Pareto curve, then converts the curve to dollars per million tokens using each system's total cost of ownership. It is Chapter 1's goodput curve and Chapter 3's roofline, measured rather than derived, with a price axis.
+
+Read a few of its February 2026 findings with this book's eyes. DeepSeek-R1 in FP4 on a GB300 NVL72 rack costs about $0.12 per million tokens at 35 tokens per second per user, $0.56 at 50, and roughly $4 at 125 — a thirty-fold price range for *the same model on the same hardware*, which is the batching lesson of Chapter 3 priced to the cent, and the reason "what does a token cost?" has no answer without an interactivity attached. A rack-scale GB300 NVL72 delivers 65× the tokens per dollar of an H100 at 116 tokens per second per user at equal precision, and ~100× when FP4 is allowed against FP8 — the NVLink domain, wide expert parallelism, disaggregation, and MTP compounding, exactly as Chapters 7–10 predicted they would. Each GPU in a GB200 NVL72 produces nearly three times what a standalone B200 does at 60 tokens per second per user, and the entire difference is the wire (Chapter 9). AMD's MI355X matches a B200 on FP8 disaggregated serving and beats it on single-node cost, then loses ground the moment FP4, wide EP, disaggregation, and MTP are *composed* — the benchmark's own word for what a mature software stack is. And a plot that should be framed in every inference team's office: H200 performance under TensorRT-LLM had not moved in four months, while AMD's nearly doubled in two. Software, not silicon, is where the year's gains were.
+
+The methodological lesson is bigger than any number. A serving claim without an interactivity is a throughput claim, and a throughput claim without an SLO is a number about nothing. Report the curve, or at least a point on it with both coordinates — and for speculative decoding, use NVIDIA's SPEED-Bench (March 2026), which measures acceptance per semantic domain and throughput under concurrency on production engines, so that a drafter's paper speedup can be checked against your traffic before you bet a fleet on it.
+
+#### Buying the GPUs: capacity strategy
+
+The last term is the price itself, and it's a portfolio problem. The menu, roughly: long-term reserved capacity at the bottom of the price range, on-demand cloud at 1.5–3× that, spot/preemptible below reserved (with eviction risk that disaggregated, quick-starting fleets are surprisingly good at absorbing), and serverless per-token APIs — the most expensive marginal token but zero utilization risk, which the formula reminds you is often the cheaper *total*. For calibration, the 2026 market: an H100 rents for $1.49–3.29 per GPU-hour at specialist and marketplace clouds and $4.70–7 at the hyperscalers (August 2026), a B200 for roughly $5–6 on demand — the *spread* between tiers is as large as the spread between generations, which is itself a utilization argument. The textbook structure mirrors any utility's: reserve for the trough you serve every single hour (utilization ~100% by construction), burst the peaks on demand or spot, and send the long tail — the experiment, the niche model, the 4 a.m. trickle — to APIs. Multi-region and multi-provider add resilience and (with geo-aware routing) latency, at the cost of operational surface; weigh that against what an hour of fleet-wide downtime costs your product, not against elegance.
+
+One new line on the menu deserves a note, because it prices the third currency directly. In 2026 the vendors began selling *interactivity* as a tier of its own: OpenAI's "Ultrafast" mode runs the same model on Cerebras wafers at up to 750 tokens per second, and NVIDIA's SRAM racks exist to sell the same promise to whoever hosts their own. Chapter 1 said latency fights throughput and cost; InferenceX's curve shows the exchange rate; and the market now lets a customer pay it explicitly. If your product has a segment for whom five hundred tokens per second is the feature, the portfolio has a fourth column.
+
+And with that, the inventory is complete: the physics (Chapters 1–4), the engine (5–6), the multipliers (7–8), the fleet (9–10), and the business (11). One thing remains — to spend it all at once. In the final chapter we take a blank purchase order and a 70B model and design the entire deployment, every number derived, no step skipped — and then check the paper design against what the year did to its prices.

@@ -1,0 +1,111 @@
+---
+chapter: 10
+title: "Subagents and Multi-Agent Systems"
+description: "Why the real superpower of multiple agents is context isolation, not collective intelligence: the five workflow patterns, fork versus fresh delegation, orchestrator–worker fleets, the generator–evaluator loop, and the honest failure modes."
+sections:
+  - "More agents, or more windows?"
+  - "Try it: the five patterns"
+  - "Context isolation, the killer feature"
+  - "Try it: one window vs. a fan-out"
+  - "Two ways to delegate: fresh and fork"
+  - "Orchestration in the wild"
+  - "The evaluator: a second agent that says no"
+  - "Try it: self-critique vs. a separate evaluator"
+  - "When multi-agent backfires"
+  - "A decision rule"
+---
+
+import PatternExplorerDemo from "./components/PatternExplorerDemo";
+import SubagentFanoutDemo from "./components/SubagentFanoutDemo";
+import EvaluatorLoopDemo from "./components/EvaluatorLoopDemo";
+
+#### More agents, or more windows?
+
+Multi-agent systems arrive wrapped in an attractive story: many minds, division of labor, a little software company of AIs. The story misleads more teams than it helps. The agents are the *same model*; running three copies summons no new intelligence. What a second agent actually brings is something far more mundane and far more valuable — covered at length in Chapter 6 — **a second context window**, plus the ability to work in parallel, to carry a different, narrower configuration (prompt, tools, permissions), and — as this chapter's second half shows — to *disagree* with the first one.
+
+Hold that reframe and multi-agent design stops being mystical: it's *context architecture*. You split work across agents for the same reasons you split code across processes — isolation, parallelism, least privilege, separation of concerns — and you pay the same kind of bill: coordination overhead and duplicated state. This chapter is about when that trade wins, the shapes it takes, and the spectacular ways it loses.
+
+#### Try it: the five patterns
+
+The field's shared vocabulary comes from Anthropic's *Building Effective Agents*: five composable shapes, four of which are workflows (your code owns the structure — Chapter 1's distinction) and one of which — orchestrator–workers — lets a model decide the decomposition at runtime. Click through; note for each one *who* decides what happens next.
+
+<PatternExplorerDemo />
+
+A practical note the taxonomy hides: real systems compose these shamelessly. A router in front of an orchestrator whose workers are chains, with an evaluator at the end, is not exotic — it's a Tuesday. The patterns are vocabulary for design conversations, not boxes to pick one of.
+
+#### Context isolation, the killer feature
+
+Of everything multi-agent buys, one item pays most of the rent. Recall Chapter 6's bind: exploration is token-hungry, windows are finite (even at a million tokens), and attention degrades as they fill. Some subtasks — *survey these docs, audit this codebase, evaluate these three vendors* — will flood any window no matter how disciplined the curation.
+
+The subagent move: hand the subtask a **fresh window**. The worker reads its narrow brief, burns 40,000 tokens exploring, and returns only its conclusions — a thousand-token summary. The exploration tokens *never enter the lead's context*. The lead stays at cruising altitude: plan, delegate, synthesize, decide. Anthropic's research-system engineers describe subagents in exactly these terms — context isolation first, parallelism second, specialization third.
+
+There's a quieter benefit worth naming: **focus**. A subagent with a three-sentence brief and five tools is operating in the regime models perform best in — short context, sharp goal — instead of turn 80 of someone else's sprawling session. Isolation doesn't just protect the lead; it *upgrades the worker*.
+
+#### Try it: one window vs. a fan-out
+
+Same research task, both architectures. Watch the lead's context bar, the wall clock, and the total token bill — all three move, in different directions.
+
+<SubagentFanoutDemo />
+
+#### Two ways to delegate: fresh and fork
+
+Delegation comes in two flavors, and by 2026 both were first-class in production harnesses. Choosing wrong is the most common subagent mistake.
+
+- **Fresh-context delegation.** The subagent starts empty: a brief, a system prompt, a tool list. Maximum isolation, minimum cost — the worker pays nothing to inherit the lead's history, and nothing of the lead's history can distract it. This is the right mode for *exploration and research*: "find every caller of this function", "survey these sources". Claude Code's Explore and Plan agents work this way, and skip the project's standing instructions entirely to stay lean.
+- **Fork delegation.** The subagent inherits the *full conversation* so far, then branches off to do a side task while the lead continues. No brief-writing, no telephone-game loss — the worker already knows everything the lead knows. The cost is the inheritance: the fork starts with a large (though cached) context, and it carries the lead's accumulated attention debt. This is the right mode for *side quests inside a rich context*: "while I keep going, run the full test suite and report", "check whether this refactor breaks the other module". Claude Code turned fork mode on by default in interactive sessions in August 2026 precisely because so many delegations are of this second kind.
+
+The rule: **fork when the subtask needs what the lead knows; go fresh when it needs a clean head.** Getting this wrong in one direction re-explains the world to a worker that could have inherited it; in the other, it hands a sprawling context to a worker that needed focus.
+
+Two operational facts round this out. Subagents now run in the background by default — the lead keeps working while they run, and permission prompts they hit surface in the main session rather than auto-denying. And subagents can spawn subagents (Claude Code caps background chains at five levels), which is how *dynamic workflows* work: the lead writes a *script* that orchestrates dozens or hundreds of subagents — code as the control plane, exactly the escape hatch from Chapter 7 applied to agents rather than data. Sessions themselves have become peers: one Claude Code session can message another, or mention it by name, to pass a finding across without a human relaying it.
+
+#### Orchestration in the wild
+
+The reference case study remains Anthropic's multi-agent research system: a lead agent plans the investigation, spawns fresh-context subagents in parallel — each with its own brief, window, and search tools — and synthesizes their findings; an internal evaluation found it outperformed the best single-agent baseline by **90.2%** on breadth-heavy research queries. The productized form arrived in 2026 as **multi-agent orchestration in Claude Managed Agents**: a lead agent decomposes work and delegates each piece to a specialist *with its own model, prompt, and tools*; specialists work in parallel on a shared filesystem, contribute to the lead's context, and — because every agent's events are persistent — the lead can check back mid-workflow on what each one has done, with full tracing in the console of which agent did what, in what order.
+
+The engineering lessons published alongside are the chapter's field notes:
+
+- **The delegation prompt is the product.** Vague briefs ("research vendor X") produce duplicated work and gaps; effective leads specify each subagent's objective, output format, tool guidance, and *task boundaries* — where their patch ends and a sibling's begins.
+- **Scale effort to complexity, explicitly.** Simple fact-check → one agent, a few tool calls; broad comparison → several subagents with bounded calls each. Without stated bands, models over-spawn for trivia and under-spawn for surveys.
+- **Tokens explain most of the quality — so spend them where they're cheap.** Multi-agent wins largely *because* it spends more, in parallel, without rotting any single window; those sessions burned ~15× the tokens of a chat. A 2026 refinement flips the bill: the **advisor pattern**, where a smaller, cheaper model does the work and *consults* a frontier model only at hard decision points — one customer reported frontier-quality results at 5× lower cost. Specialists don't all need the same brain.
+- **Synthesis stays singular.** Findings fan in to *one* context for the final answer. Writing-by-committee was a reliable quality disaster; research parallelizes, judgment doesn't.
+
+#### The evaluator: a second agent that says no
+
+The most consequential multi-agent finding of 2026 is not about parallelism at all. It is that **a model cannot reliably grade its own work.** Anthropic's harness-design research for frontend design and long-running app building put it bluntly: asked to evaluate what it just produced, a model "confidently praises the work — even when, to a human observer, the quality is obviously mediocre." The problem is worst on subjective tasks (design, writing) with no binary test, and it means a single agent iterating on its own judgment converges on the first plausible answer and stops.
+
+The fix is architectural: separate **generation** from **evaluation** into two agents, and tune the evaluator toward *skepticism* — which turns out to be far easier than making a single agent honest about itself. The framing the team used is a Generative Adversarial Network: the generator produces, the evaluator critiques concretely (not "make it better" but "tool only places tiles at drag endpoints instead of filling the region"), and the generator iterates against *external* pressure. Details that made it work:
+
+- **The evaluator gets tools, not just opinions.** It drives the running app with Playwright, clicks through it, and reports what actually happens — verification, not vibes.
+- **Contracts before work.** Generator and evaluator negotiate a "sprint contract" defining what done means *before* the sprint, so evaluation isn't a moving target.
+- **Explicit criteria shape the output.** For design, four dimensions — design quality, originality, craft, functionality — with originality weighted up and generic "AI slop" patterns explicitly penalized. The wording of the criteria measurably steered what the generator made.
+- **It's expensive, and worth it only past the model's baseline.** One retro game-maker build: solo agent, 20 minutes, $9, core interactions broken; full planner–generator–evaluator harness, 6 hours, ~$200, and the game actually played. When the next model release raised the baseline, the team *stripped* sprint decomposition and found the evaluator worthwhile only for the hardest tasks — a lesson Chapter 12 turns into a rule.
+
+The same pattern productized is **Outcomes** in Claude Managed Agents (Chapter 11): you write a rubric for what success looks like, a separate grader judges each attempt *in its own context window* — uninfluenced by the agent's reasoning — and the agent iterates until the grader is satisfied. The grader is a subagent whose only job is to be hard to please.
+
+#### Try it: self-critique vs. a separate evaluator
+
+Ten iterations on a museum website. Watch the self-critic's rating float away from reality — and watch the evaluator loop force the leap.
+
+<EvaluatorLoopDemo />
+
+#### When multi-agent backfires
+
+The failure modes are predictable from the reframe — coordination problems, not intelligence problems:
+
+- **The telephone game.** Every fan-in compresses; every compression loses. By the third hop, "tests fail under UTC+14" has become "minor timezone issues." Deep chains of delegation degrade information the way deep copies degrade photographs — keep hierarchies shallow (there is a reason the default cap is five).
+- **Duplicated and contradictory work.** Two subagents with overlapping briefs will both research the overlap (2× cost), or worse, *edit* the overlap — concurrent writers to shared state is the classic catastrophe. Parallelize reads freely; serialize writes ruthlessly.
+- **Trust escalation.** A subtle 2026 hazard from Anthropic's containment work: if the lead treats a subagent's report as *more trustworthy* than a raw tool result, then a prompt injection that reaches the subagent arrives at the lead laundered through a "trusted" intermediary. Subagent output is tool output. It gets the same suspicion.
+- **Coordination tax exceeding the work.** For a task one focused window handles, orchestration adds latency, tokens, and failure surface. Sequential subtasks with rich shared context — most debugging, most refactors — belong in a single agent, or a fork.
+- **Compounding stochastic failure.** Five agents at 95% reliability chained naively: $$0.95^5 \approx 77\%$$ — the same arithmetic as tool chains in Chapter 4, one level up. Every added agent needs to *earn* its slot with an isolation, parallelism, or *adversarial* win that beats its reliability cost.
+
+#### A decision rule
+
+The chapter compresses to a test you can apply in a design review:
+
+1. **Does the task have breadth** — independent subtasks whose exploration would flood one window? Fan out fresh-context workers; synthesize in one place. (Research, audits, multi-source comparison.)
+2. **Is it deep instead** — sequential steps sharing rich context? One agent, with Chapter 6's tools; fork for side quests that need the shared context.
+3. **Is one noisy phase polluting an otherwise-deep task?** The hybrid: stay single-agent, spawn disposable Explore-style subagents for the noisy phase, take back conclusions only. The most common production answer, and the cheapest.
+4. **Is the task subjective or hard to verify?** Add an evaluator — a second agent with tools and a skeptical brief — and iterate against it. Expensive; reserved for work past the model's solo baseline.
+5. **Either way:** write briefs like contracts, restrict workers' tools to their job, budget effort explicitly, treat subagent output as untrusted, and let exactly one context do the final synthesis.
+
+One thread is still hanging. Subagents stretch what fits in *space* — many windows at once. Some work doesn't fit in *time*: tasks spanning hours, days, hundreds of sessions, where every window — lead or worker — will be dead long before the job is done. What survives when every context is gone? That's memory, and it's next.

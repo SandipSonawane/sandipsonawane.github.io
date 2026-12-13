@@ -1,0 +1,106 @@
+---
+chapter: 9
+title: "Agent-Native Applications"
+description: "The other side of the loop: designing software that agents can operate — the actions layer, dual interfaces, the CLI-as-agent-interface wave, autodiscovery files, headless MCP surfaces, and the workspace an agent-first app ships with."
+sections:
+  - "The other side of the loop"
+  - "The actions layer"
+  - "Try it: one action, two interfaces"
+  - "The CLI wave: software's new interface layer"
+  - "Discoverability: SKILL.md at the root"
+  - "Headless surfaces"
+  - "The agent workspace"
+  - "Case study: DeepTutor"
+  - "Try it: how agent-ready is your app?"
+  - "An agent-native design checklist"
+---
+
+import DualInterfaceDemo from "./components/DualInterfaceDemo";
+import AgentReadinessDemo from "./components/AgentReadinessDemo";
+
+#### The other side of the loop
+
+Eight chapters in, we've been building the agent. This chapter turns the camera around. Every tool the agent calls is *someone's software* — and by 2026 the question of how to build that software had become as important as how to build the agent. The reason is simple arithmetic: there is one agent loop in Claude Code and a million applications it might operate. If your product can't be driven by an agent, it is increasingly invisible to the way work gets done.
+
+The industry's term is **agent-native** (or *agent-first*) application: software built so that **humans and agents operate the same product, through the same actions, over the same data, under the same permissions.** The contrast is with the "has an AI feature" app — a human product with a chat box bolted on, where the agent can *talk about* the application but not *run* it. Builder.io's framing became the field's slogan: *in an agent-native app, anything the UI can do, an agent can do — by construction.*
+
+Everything you've learned so far applies, mirrored. Tools (Chapter 4) are now *your* surface, so tool-design discipline becomes API-design discipline. Skills (Chapter 8) are now something *you ship* so agents know how to use you. MCP (Chapter 7) is your headless front door. The harness you learned to build (Chapter 5) is the thing calling you — and it will only call you well if you make yourself callable.
+
+#### The actions layer
+
+The load-bearing pattern has a plain name: an **actions layer**. Every piece of business logic — create invoice, mark paid, refund, export — lives in one place as a callable action with typed inputs, a permission check, and an audit record. The web UI calls actions. The CLI calls actions. The MCP server calls actions. The scheduled job calls actions. Nothing else contains logic.
+
+This is old-fashioned good architecture (a service layer, a command pattern) with a new and unforgiving customer. In the pre-agent world, logic leaking into UI handlers cost you a duplicated code path when mobile arrived. In the agent world it costs you *capability parity*: the agent can do exactly the subset of things someone remembered to expose, and the gap is discovered by an agent failing in front of a user. An actions layer makes parity structural rather than aspirational — a new capability exists for every caller the moment it exists at all.
+
+Two properties ride along and are easy to get wrong:
+
+- **One permission model.** An agent acting for a viewer *is* a viewer. Apps that grant agents a separate, broader service account are building the exfiltration path of Chapter 13 by hand. The actions layer checks the *principal's* rights, and the agent inherits its user's — nothing more. (Anthropic's containment write-up flags "agent identity" — agents as user-extensions versus independent principals with scoped tokens — as one of the open tensions of 2026; whichever you pick, pick it *once*, in the actions layer.)
+- **Results designed for reasoning.** Actions return what Chapter 4 taught tools to return: resolved names alongside ids, before-and-after state on writes, errors that coach. Your human UI will render it; the agent will *think* with it.
+
+#### Try it: one action, two interfaces
+
+A small invoicing app with one action and two callers. Mark an invoice paid from the UI, then from the CLI an agent would use; watch both hit the same action, the same permission check, and the same log. Then switch the role and watch both get the same refusal.
+
+<DualInterfaceDemo />
+
+#### The CLI wave: software's new interface layer
+
+In 2026 a surprising thing happened to the humble command line: it became the *primary* agent interface. Six major "agent-native CLI" projects launched within months — CLI-Anything (wrapping desktop tools like Blender and GIMP in Python CLIs with JSON output), an auto-generated Google Workspace CLI, official CLIs from collaboration platforms shipping with bundled agent skills, browser-automation CLIs — each crossing thousands of GitHub stars within days, with fork-to-star ratios several times the norm, the signature of real production use rather than curiosity.
+
+The analogy the OSS Insight analysis drew is to REST APIs enabling mobile apps fifteen years earlier: *agents need to call software, not emulate mouse clicks.* A GUI is an interface for eyes and hands; an agent has neither, and computer-use tools that drive GUIs — real and improving — remain slow, brittle, and token-hungry compared with one command that returns JSON. The design principles that emerged are exactly the ones you'd derive from Chapter 4 with the roles reversed:
+
+- **Expose existing backend functionality; don't reinvent it.** The CLI is a thin, complete skin over the actions layer.
+- **Structured output by default** (`--json`), so results compose: one command's output is the next command's argument, and an agent can filter with code instead of reading prose.
+- **Composable commands** with consistent verbs and flags, so the agent's knowledge of one command transfers to the next.
+- **A capability autodiscovery file** shipped alongside — which is the next section.
+
+The deeper reason CLIs won is the escape hatch from Chapter 7: an agent with a shell and a set of JSON-speaking commands can write a *script* that orchestrates your app without every intermediate result transiting its context. The CLI isn't a retro choice. It's the interface that plugs into the way agents actually work.
+
+#### Discoverability: SKILL.md at the root
+
+An agent that lands in your repository, or connects to your product, has the same problem a new hire has: it doesn't know what you can do or how you like it done. The 2026 answer is to ship the answer *in the artifact itself*, as instruction files with progressively narrower jobs:
+
+- **`AGENTS.md`** (or `CLAUDE.md`) at the root: standing instructions — how to build, test, and behave here. Always loaded.
+- **`SKILL.md`** files: task-specific procedures — Chapter 8's skills, now authored by the *application* for whoever operates it. DeepTutor's design calls this the *dual interface*: a `SKILL.md` at the project root means any tool-using model can operate the whole product autonomously, with the same capabilities a human gets from the UI.
+- **`DESIGN.md`**, `LEARNINGS.md`, and similar: design intent and accumulated lessons, so agents don't relearn what the team already knows.
+
+Several dialects of these files compete — the Agent Skills specification this book followed in Chapter 8, community variants with the most raw momentum, the `AGENTS.md` convention — and convergence is unresolved. The practical guidance is unaffected: ship *a* discovery file with a precise description of when and how to use each capability, keep it lean with references to deeper docs, and version it with the code it describes. An undiscoverable capability, to an agent, does not exist.
+
+#### Headless surfaces
+
+Discovery files help an agent that is *already inside*. For agents that arrive from outside — a customer's Claude Code, an enterprise's orchestration platform — your app needs a **headless surface**, and the standard one is an **MCP server** (Chapter 7) exposing the actions layer as tools, read-only views as resources, and common workflows as prompts. Because MCP's 2026 revision is stateless, this server scales like any web service and slots into the caller's tracing and auth. A growing complement is an **agent-to-agent** endpoint, so your app's *own* agent can be delegated to by someone else's orchestrator (Chapter 10) — the app as a specialist worker in a fleet it doesn't own.
+
+The mental shift: your product stops being a destination and becomes a **capability** in other people's harnesses. Design the surface the way you'd want the best tool in Chapter 4 designed for you — few high-leverage operations, concise results, coaching errors — because now you are the tool.
+
+#### The agent workspace
+
+The most complete agent-native apps go one step further and ship *their own agents*. Builder.io's reference architecture describes a workspace that arrives with the product: specialized agents for distinct domains (analytics, design, content) each with purpose-built UI, shared **skills**, custom **subagents**, **scheduled jobs**, connected **MCP servers**, personal memory, and a `LEARNINGS.md` of durable team knowledge. The user chooses their interface — chat, UI, headless, voice — and every path lands on the same actions.
+
+Where do those agents run? Increasingly on managed infrastructure built for exactly this. Anthropic's **Claude Managed Agents** (public beta from April 2026) hosts long-running, stateful sessions — each with its own filesystem, context window, and persistent event stream — with sandboxing, scoped permissions, and tracing handled by the platform, billed per session-hour on top of tokens. Claude Code's *routines* and *projects* offer the same shape for developer workflows: templated agents fired by a schedule, an event, or an API call, coordinating parallel threads against shared memory. For an application builder the implication is that "shipping an agent" no longer means running a loop on your own servers; it means defining the agent's prompt, tools, skills, and outcomes, and pointing a runtime at them.
+
+#### Case study: DeepTutor
+
+A concrete, open-source example ties the chapter together. **DeepTutor** (Hong Kong University, 2026) is an agent-native learning workspace: tutoring, problem-solving, quiz generation, research, visualization, and mastery practice, unified in one extensible system. Architecturally it is everything above, deployed: a multi-agent core; a *hybrid personalization engine* coupling static, citation-grounded knowledge with a dynamic learner memory that adapts every interaction; and the dual interface — a `SKILL.md` at the project root so any agent can drive the whole product, with every capability equally reachable by a human in the UI or a model through the skill.
+
+Two details matter for builders. First, the team treated *evaluation of agent operation* as a first-class deliverable, introducing **TutorBench** — an interactive benchmark with simulated learners holding customized profiles across five university-level domains, graded through a first-person interactive protocol rather than static Q&A. That is Chapter 13's eval discipline applied to an application rather than a model. Second, the measured results validate the architecture rather than the model: personalized metrics improved 10.8% on average, and *general agentic reasoning* improved 29.4% *across five different backbone models* — the app's harness lifted every model it was given. Agent-native design, done well, is portable leverage.
+
+#### Try it: how agent-ready is your app?
+
+Score an application you know against the properties this chapter has laid out. The weights reflect leverage — the actions layer and structured interfaces enable everything else.
+
+<AgentReadinessDemo />
+
+#### An agent-native design checklist
+
+The chapter, compressed:
+
+- **Actions layer first.** All business logic in typed, callable actions with one permission model and an audit record. UI, CLI, MCP, and jobs are thin callers.
+- **Structured interfaces.** A CLI and/or API with JSON output and composable verbs; results designed for reasoning (Chapter 4 in reverse).
+- **Discoverable by construction.** `AGENTS.md` for standing instructions, `SKILL.md` for procedures, at the root, versioned with the code.
+- **A headless door.** An MCP server over the actions layer; optionally an agent-to-agent endpoint for delegation.
+- **Ship the workspace.** Skills, subagents, scheduled jobs, connected servers, and durable learnings — and consider a managed runtime rather than hosting the loop yourself.
+- **Evaluate agents operating you.** Task-level evals on your own app, because that is how your users will experience it.
+
+An agent-native app is, in the end, an application that has *accepted a new kind of user* — one that reads documentation at runtime, never clicks, works at 3 a.m., and improves with memory. Build for that user and the human interface comes almost for free, as one view among several.
+
+We now have both halves: agents, and the software agents operate. The remaining chapters scale the agent side — out across many agents (Chapter 10), forward across long stretches of time (Chapter 11), and up through the discipline of engineering the harness itself (Chapter 12) — before production (Chapter 13) and the capstone (Chapter 14).

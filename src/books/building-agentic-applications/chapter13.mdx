@@ -1,0 +1,105 @@
+---
+chapter: 13
+title: "Production: Safety, Evals, and Cost"
+description: "What separates a demo from a system people depend on: prompt injection and why it is provably unwinnable at the instruction layer, evaluating nondeterministic agents with pass@k, pass^k, and honest harness disclosure, observability, and the token economics of million-token windows."
+sections:
+  - "The demo-to-product gap"
+  - "Prompt injection and the lethal trifecta"
+  - "Why the instruction layer can't win"
+  - "Try it: the injection lab"
+  - "Evaluating a thing that won't sit still"
+  - "Try it: pass@k vs. pass^k"
+  - "Benchmarks, honestly"
+  - "Observability for agents"
+  - "The economics: caching, effort, and the right-sized brain"
+  - "A production readiness checklist"
+---
+
+import InjectionLabDemo from "./components/InjectionLabDemo";
+import AgentEvalDemo from "./components/AgentEvalDemo";
+
+#### The demo-to-product gap
+
+An agent demo and an agent product look identical for about thirty seconds. The demo runs once, on a friendly input, with the builder watching. The product runs thousands of times a day, on inputs nobody anticipated — some of them written by adversaries — while no one watches, spending real money, where a mistake reaches a customer. Everything in this chapter lives in that gap. None of it makes the agent more *capable*; all of it decides whether the capability is *trustworthy* — and trustworthy is the only kind of capability a business can build on.
+
+#### Prompt injection and the lethal trifecta
+
+Start with the threat that is genuinely new. Classic software keeps code and data in separate lanes; an LLM has only one lane — everything is tokens — so it cannot fundamentally distinguish *instructions from its operator* from *instructions embedded in content it's processing*. That is **prompt injection**: an attacker hides commands inside data the agent will read — a web page, an email, a code comment, a tool description or result from a compromised MCP server (Chapter 7), a poisoned memory file (Chapter 11), a subagent's report (Chapter 10) — and the agent, helpfully, obeys them.
+
+Security researcher Simon Willison's framing has become the industry's shorthand: the danger spikes when an agent has all three legs of the **lethal trifecta** at once —
+
+1. **access to private data** (your files, your database, your secrets),
+2. **exposure to untrusted content** (anything fetched from the outside world), and
+3. **a way to exfiltrate** (any outbound channel — a web request, an email, a commit to a public repo).
+
+Hold all three and a single poisoned web page can read your secrets and ship them to an attacker — without exploiting a single bug, just by *asking the agent nicely, in text*. Remove **any one leg** and that specific catastrophe can't complete. This is why the defenses you met piecemeal — egress allowlists, classifier gates on sensitive reads, sandboxes (Chapter 5) — are not redundant belt-and-suspenders; each one *severs a different leg*, and the discipline is to never let an agent hold all three over data that matters. Anthropic's containment write-up supplied the sobering field data: in an internal exercise, employees phished into pasting a plausible instruction leaked credentials in **24 of 25 attempts** — the human was the injection vector, and only egress blocking and credential isolation stopped the data leaving.
+
+#### Why the instruction layer can't win
+
+In May 2026 a paper with a blunt title — *AI Agents May Always Fall for Prompt Injections* — gave the field a formal reason to stop hoping for a clean fix. Its argument recasts injection through **contextual integrity**: whether an information flow is legitimate depends on *context*, and the same flow ("send this file to that address") is fine in one context and an attack in another. From that, an impossibility result: an adversary can always construct a context under which a blocked flow *appears* legitimate; and a defender who tightens the norms enough to stop that will block genuinely legitimate flows — breaking the agentic behavior the defense was meant to protect. The prevailing defense paradigm — separating "data" from "instructions" — both misses attacks that work by contextual manipulation *and* degrades appropriate behavior.
+
+The engineering consequence is not despair; it is *priority*. Model-layer defenses are real and improving — Anthropic reports frontier models holding single-attempt injection success to roughly **0.1%**, rising to **~5–6% after 100 adaptive attempts** — and auto mode's input-side probe plus an output-side classifier that never sees the injected text (Chapter 5) add two more probabilistic layers an attacker must beat independently. But every one of those is a *probability*, and the paper says the probability can't be driven to zero without breaking the agent. So the defense that must hold is the one that doesn't depend on the model's judgment at all: **capability minimization**. An agent that *cannot* reach the network, *cannot* read the keychain, *cannot* push to main, is safe against every injection that would need those — no matter how persuasive the text. "Capability minimization beats instruction policing" is the 2026 consensus, and it is Chapter 5's blast-radius principle wearing a security hat.
+
+#### Try it: the injection lab
+
+A malicious instruction arrives inside a tool result. Toggle defenses — two probabilistic, two deterministic — run the attack, and watch *where* the kill-chain breaks under each combination.
+
+<InjectionLabDemo />
+
+The lab's real lesson is its top row: with no defenses, a forum post owns your machine. Its second lesson is the warning that appears when only the model-layer toggles are on: caught *this time* is not the same as safe. Two field rules fall out: prefer architectures where the agent never simultaneously holds private data *and* an open egress channel while reading untrusted content; and keep a human in the loop for the genuinely irreversible, outward-facing actions no matter how confident the agent sounds.
+
+#### Evaluating a thing that won't sit still
+
+You can't ship what you can't measure, and agents resist measurement in a way ordinary software doesn't: run the same agent on the same input twice and you may get different actions, different paths, and *both* correct. Traditional assertions (`assertEqual(output, expected)`) shatter on this. Agent evaluation adapts on three fronts:
+
+- **Score outcomes, not transcripts.** Don't assert the agent took *your* path; assert it reached an acceptable *end state* — tests pass, the invoice balances, the booking exists. Where ground truth is fuzzy, an **LLM-as-judge** grading against a rubric is the standard tool — validated against human ratings before you trust it, and run in *its own context* so the agent's reasoning can't lobby it (the grader design behind Outcomes, Chapter 11). Interactive tasks may need a simulated counterpart: DeepTutor's TutorBench (Chapter 9) grades tutoring with a simulated *student*, first-person, across turns.
+- **Build the eval set from real transcripts.** Your logs are the richest source of test cases: every weird production run becomes a regression test. This is the prototype → evaluate → optimize loop from Chapter 4, now governing the whole agent — and, for skills and plugins, exactly what `claude plugin eval` automates against a no-plugin baseline (Chapter 8).
+- **Measure across repetitions, because one run proves nothing.** Which brings us to the metric that matters most — and trips up the most teams.
+
+#### Try it: pass@k vs. pass^k
+
+Two metrics, one agent, opposite conclusions. **pass@k** asks: *does at least one of $$k$$ tries succeed?* **pass^k** asks: *do all $$k$$ tries succeed?* Move the per-trial success rate and watch them diverge violently.
+
+<AgentEvalDemo />
+
+The gap between the green curve and the red one is the gap between a *demo metric* and a *product metric*. **pass@k** flatters: with cheap, checkable retries — you run the agent ten times and keep the run whose tests pass — an 80%-per-trial agent clears 99.99%, and that's a legitimate way to *use* an agent (it is, in fact, what an outcome loop with a grader does). **pass^k** is brutal and honest: when each run faces its own user who experiences *every* outcome, consistency is the product, and that same agent delivers a clean ten-for-ten only 11% of the time. Pick your metric from how the agent is *used*: cheap verifiable retries → pass@k; an autonomous agent acting unsupervised (Chapter 11) → pass^k, because there's no human to keep the good run.
+
+#### Benchmarks, honestly
+
+Public benchmarks are where agent claims get made, and 2026 taught three lessons about reading them:
+
+- **Disclose the harness.** As Chapter 12 established, harness configuration moves long-horizon scores more than model choice and can reverse rankings. A number without its harness — tools, context policy, verification loop, orchestration — is a fact about scaffolding. Report yours; discount others' that don't.
+- **Benchmarks rot.** Terminal-Bench 2.1 had to fix **28 of the 89 tasks** in 2.0 — external dependencies that changed, resource budgets too tight for valid solutions, instructions that didn't match the tests — and introduced *continuous validation* for agentic benchmarks. If your internal suite has no owner re-validating it, it is drifting too.
+- **Saturation shifts the frontier to the harness.** With top agents near 90% on Terminal-Bench, the remaining variance is mostly harness and reliability — pass^k territory — which is why an evaluation harness for *your* agent needs an isolated, reproducible configuration (Claude Code's `--restricted` mode exists to start sessions without command tools or personal settings for exactly this purpose) and a permanent minimal-harness baseline (Chapter 12).
+
+#### Observability for agents
+
+When an agent misbehaves in production, "it gave a wrong answer" is the report you get and the least useful one possible. Agent observability means capturing the whole trajectory, because the bug is almost always in the *path*, not the final token:
+
+- **The full trajectory** of every run — system prompt, each tool call with arguments, each result, each model turn, each subagent dispatch. This is the agent's complete state (Chapter 3's lesson made operational), the input to harness engineering (Chapter 12), and your eval mine. Runtimes now make this an **append-only event log**; the 2026 MCP spec threads **OpenTelemetry** trace context through every tool call so agent runs join the same distributed traces as the rest of your stack.
+- **Decision points** — where the agent chose between tools, where it retried, where it gave up, where a classifier denied it. Most failures are a *wrong turn three steps before* the visible symptom.
+- **Resource attribution per run** — tokens, dollars, wall-clock, tool-call counts, cache hit rate — broken down by skill, subagent, plugin, and MCP server (Claude Code's `/usage` does this by default). These catch the silent failure mode that never throws: the agent that *works* but costs 5× what it should.
+
+The practical mandate: log trajectories from day one, structured, searchable, attributed. You cannot debug, eval, budget, or *evolve* an agent you can't replay.
+
+#### The economics: caching, effort, and the right-sized brain
+
+Chapter 3 warned that the agent loop re-sends the entire growing transcript every turn — cost scaling roughly with the square of turn count. Million-token windows made this *worse*, not better: the window now fits sessions that would previously have been forced to compact, and a naïve harness will happily pay to re-read 800,000 tokens per turn. Three levers decide whether serious agents are affordable:
+
+- **Prompt caching, by construction.** Across an agent's turns, the prompt is *append-only* — turn $$N+1$$ is turn $$N$$'s context plus a little more — so the provider caches the processed prefix and charges a fraction (often ~10%) to reuse it. Order your context by stability: static first (system prompt, tool definitions, standing instructions), dynamic last (the live transcript). One mutated token *early* invalidates everything after it. This is why the 2026 MCP spec asks servers for *deterministic tool-list order* with cache TTLs, why Claude Code's `/cd` moves a session between directories *without* rebuilding the cache, and why compaction — which rewrites the prefix — should happen at deliberate boundaries (resets, Chapter 11) rather than thrashing near the limit. A 30× bill difference between a naïve and a cache-aware harness, same model, same task, is routine.
+- **Effort as a dial.** Frontier models now expose *effort levels* (up to an `xhigh` setting for the hardest work) and *fast modes* at premium per-token rates; harnesses can cap effort per session (`maxEffortLevel`) and hooks can read the active level. Effort is thinking tokens, and thinking tokens are money — match it to the task, not the default.
+- **The right-sized brain.** Not every turn needs the frontier. Routing (Chapter 10) sends easy turns to cheaper models; the **advisor pattern** lets a small model do the work and consult a frontier model only at hard decision points — frontier-quality results at a fraction of the cost in published deployments. Subagents (Chapter 10) keep exploration out of the lead's billable prefix; concise tools (Chapter 4) shrink the tail you pay full price for.
+
+Every efficiency technique in this book is also a cost-control technique — no coincidence, since tokens are simultaneously the attention budget *and* the invoice. **Tokens are a budget you architect around, not an afterthought you optimize later.**
+
+#### A production readiness checklist
+
+Before an agent meets real users and real money:
+
+- **Injection:** the agent never holds all three legs of the lethal trifecta over data that matters; egress is allowlisted through a proxy that only accepts harness-provisioned tokens; sensitive reads and irreversible outward actions are gated by a classifier that never sees tool output; defenses are layered, with at least one deterministic layer behind every probabilistic one; subagent output and memory files are treated as untrusted.
+- **Evals:** an outcome-based suite built from real transcripts, with independent graders; the metric (pass@k vs. pass^k) chosen from *how the agent is used*; the harness disclosed with every number; a minimal-harness baseline kept forever; the suite re-validated on a schedule and run on every prompt, tool, skill, harness, and model change.
+- **Observability:** full trajectories logged as an append-only, replayable event log with trace context; token/cost/latency attributed per run and per component; alerts on cost and failure-rate regressions, not just crashes.
+- **Cost:** context ordered stable-to-dynamic for cache hits; effort matched to task; routing and advisors where they pay; compaction at deliberate boundaries; results concise.
+- **Recovery (Chapter 5, still load-bearing):** checkpoints, undo, kill switch, budget caps, and denial limits — because the cheapest mistake is the one you can roll back.
+
+That's the engineering. One thing remains: building it. Chapter 14 puts every layer of this book to work in a single small agent you can read end to end.

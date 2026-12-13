@@ -4,9 +4,11 @@ import ProjectSingle from "./ProjectSingle";
 import { ProjectsContext } from "../../context/ProjectsContext";
 import ProjectsFilter from "./ProjectsFilter";
 
-const ProjectsGrid = ({ location = "blogs" }) => {
+const byNewest = (a, b) =>
+  new Date(b.meta.publishDate) - new Date(a.meta.publishDate);
+
+const ProjectsGrid = () => {
   const {
-    projects,
     searchProject,
     setSearchProject,
     searchProjectsByTitle,
@@ -15,124 +17,61 @@ const ProjectsGrid = ({ location = "blogs" }) => {
     selectProjectsByCategory,
   } = useContext(ProjectsContext);
 
-  let Blogs;
-  if (location !== "blogs") {
-    projects.sort((a, b) => {
-      const dateA = new Date(a.meta.publishDate);
-      const dateB = new Date(b.meta.publishDate);
-      return dateB - dateA;
-    });
-    Blogs = projects.slice(0, 4); // Assuming `projects` can be reassigned
-  } else {
-    Blogs = projects;
-  }
+  // searchProjectsByTitle already returns everything when the search is empty.
+  const visibleBlogs = (
+    selectProject ? selectProjectsByCategory : searchProjectsByTitle
+  )
+    .slice()
+    .sort(byNewest);
 
-  // console.log(Blogs.length);
   return (
-    <section className="py-4 sm:py-6 mt-0 sm:mt-6">
+    <section className="py-6 sm:py-10 px-6">
       <div className="text-center">
-        <p className="font-general-medium text-2xl sm:text-4xl mb-1 text-ternary-dark dark:text-ternary-light">
-          {location === "blogs" ? "My Blogs" : ""}
+        <h1 className="font-mulish text-3xl sm:text-4xl font-bold text-base-content">
+          My Blogs
+        </h1>
+        <p className="mt-2 text-sm text-base-content/60">
+          {visibleBlogs.length} article{visibleBlogs.length === 1 ? "" : "s"} on
+          machine learning, statistics, and leadership
         </p>
       </div>
 
-      {/* Show Filter when on blogs page */}
-      {location === "blogs" && (
-        <div className="mt-6 sm:mt-12">
-          <div
-            className="
-                        flex
-                        justify-center
-                        border-b border-primary-light
-                        dark:border-secondary-dark
-                        pb-5
-                        sm:pb-10
-                        gap-2
-                        md:gap-5
-						            my-5
-                        "
-          >
-            <div className="flex justify-between gap-2">
-              <span
-                className="
-                                hidden
-                                sm:block
-                                bg-base-300
-                                dark:bg-ternary-dark
-                                p-2.5
-                                shadow-sm
-                                rounded-xl
-                                cursor-pointer
-                                
-                                "
-              >
-                <FiSearch className="text-ternary-dark dark:text-ternary-light w-5 h-5"></FiSearch>
-              </span>
-              <input
-                onChange={(e) => {
-                  setSearchProject(e.target.value);
-                }}
-                className="font-general-medium 
-                                pl-3
-                                pr-1
-                                sm:px-4
-                                py-2
-                                border 
-                            border-base-300
-                                dark:border-secondary-dark
-                                rounded-lg
-                                text-sm
-                                sm:text-md
-                                bg-secondary-light
-                                dark:bg-ternary-dark
-                                text-primary-dark
-                                dark:text-ternary-light
-                                "
-                id="name"
-                name="name"
-                type="search"
-                required=""
-                placeholder="Search Blogs"
-                aria-label="Name"
-              />
-            </div>
-
-            <ProjectsFilter setSelectProject={setSelectProject} />
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mt-12 sm:gap-10 mx-4">
-        {selectProject
-          ? selectProjectsByCategory.map((project) => (
-              <ProjectSingle
-                title={project.meta.title}
-                category={project.meta.tags}
-                image={project.meta.image}
-                id={project.meta.id}
-                key={project.meta.id}
-              />
-            ))
-          : searchProject
-          ? searchProjectsByTitle.map((project) => (
-              <ProjectSingle
-                title={project.meta.title}
-                category={project.meta.tags}
-                image={project.meta.image}
-                id={project.meta.id}
-                key={project.meta.id}
-              />
-            ))
-          : Blogs.map((project) => (
-              <ProjectSingle
-                title={project.meta.title}
-                category={project.meta.tags}
-                image={project.meta.image}
-                id={project.meta.id}
-                key={project.meta.id}
-              />
-            ))}
+      <div className="mt-8 flex flex-wrap justify-center items-center gap-3 border-b border-base-300 pb-8">
+        <label className="relative">
+          <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40" />
+          <input
+            onChange={(e) => setSearchProject(e.target.value)}
+            value={searchProject}
+            className="w-56 sm:w-72 rounded-full border border-base-300 bg-base-100 py-2.5 pl-10 pr-4 text-sm text-base-content placeholder:text-base-content/40 focus:border-primary focus:outline-none transition-colors"
+            id="name"
+            name="name"
+            type="search"
+            placeholder="Search blogs…"
+            aria-label="Search blogs"
+          />
+        </label>
+        <ProjectsFilter setSelectProject={setSelectProject} />
       </div>
+
+      <div className="mx-auto mt-10 grid max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {visibleBlogs.map((project, i) => (
+          <ProjectSingle
+            title={project.meta.title}
+            subtitle={project.meta.subtitle}
+            category={project.meta.tags}
+            publishDate={project.meta.publishDate}
+            id={project.meta.id}
+            index={i}
+            key={project.meta.id}
+          />
+        ))}
+      </div>
+
+      {visibleBlogs.length === 0 && (
+        <p className="mt-10 text-center text-base-content/60">
+          No blogs match your search.
+        </p>
+      )}
     </section>
   );
 };

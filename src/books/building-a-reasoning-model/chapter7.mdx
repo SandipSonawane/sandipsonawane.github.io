@@ -1,0 +1,119 @@
+---
+chapter: 7
+title: "Reinforcement Learning for LLMs, From Scratch"
+description: "From imitation to trial-and-error: the policy-gradient idea, REINFORCE, baselines and advantage, and PPO — the foundation under every reasoning-model training run."
+sections:
+  - "A different kind of learning signal"
+  - "The casting: your LLM is a policy"
+  - "The objective, and why we can't just backprop"
+  - "REINFORCE: make good luck more likely"
+  - "Try it: teaching a model with a 0-or-1 grade"
+  - "Baselines: turning silence into signal"
+  - "PPO: don't move too fast"
+  - "Try it: the clipped objective"
+  - "The cost of all this machinery"
+---
+
+import PolicyGradientDemo from "./components/PolicyGradientDemo";
+import PpoClipDemo from "./components/PpoClipDemo";
+
+#### A different kind of learning signal
+
+Everything an LLM learned before this chapter, it learned by **imitation**: here is a text, predict its next token, be corrected, repeat. Even instruction tuning is imitation — someone supplies the demonstration and the model copies it. Imitation has a ceiling, though: the model can only become as good as its examples, and for genuinely hard problems we may not *have* step-by-step demonstrations of the strategies that work best for the model itself.
+
+Reinforcement learning inverts the flow of information. Nobody shows the model anything. The model *tries* — generates a full solution — and the world replies with a number: 1 if the verifier from Chapter 6 accepts the answer, 0 otherwise. From that scalar trickle of feedback, the model must figure out which of the thousands of token choices it made deserve the credit. Out of this seemingly impoverished signal comes the headline result of the reasoning era: behaviors *no demonstration ever showed* — checking work, backtracking, trying a second method — can emerge, because RL rewards whatever *works* rather than whatever *resembles the data*.
+
+#### The casting: your LLM is a policy
+
+RL has its own vocabulary; mapping it onto LLM generation once saves endless confusion later:
+
+| RL term | In LLM reasoning |
+| ------- | ---------------- |
+| **policy** $$\pi_\theta$$ | the LLM itself — its next-token distribution, parameterized by weights $$\theta$$ |
+| **state** | the context so far: prompt + tokens generated up to now |
+| **action** | the next token chosen |
+| **trajectory / rollout** | one full generated response (thinking + answer) |
+| **reward** $$R$$ | the verifier's grade, usually arriving once, at the end |
+| **environment** | the sampling loop plus the grader; for reasoning, no external world |
+
+Two things about this casting are unusual by classic RL standards, and both shape everything downstream. The action space is *enormous* (one action = one token from ~150k). And the reward is *sparse and delayed* — thousands of actions, then a single 0-or-1 at the very end, with no signal about *which* steps were good. (Notice that Chapter 5's process reward models were an attempt to densify exactly this signal at inference time.)
+
+#### The objective, and why we can't just backprop
+
+The goal is to choose weights that maximize **expected reward**:
+
+$$
+J(\theta) = \mathbb{E}_{y \sim \pi_\theta}\!\left[\, R(y) \,\right]
+$$
+
+— "on average over the responses the model samples, score well." We'd love to take the gradient and run Adam, but two stones block the path: sampling a discrete token is not differentiable, and $$R$$ is an external grader (a string-matching, SymPy-running program — Chapter 6) with no gradient to give. The reward arrives as a *number*, not as a direction.
+
+The escape is one identity, the **log-derivative trick**, which moves the gradient off the sampling and onto the log-probability:
+
+$$
+\nabla_\theta J = \mathbb{E}_{y \sim \pi_\theta}\!\left[\, R(y)\, \nabla_\theta \log \pi_\theta(y) \,\right]
+$$
+
+Read it as an instruction manual: *sample a response; compute the gradient that would make that response more probable (that's just the ordinary cross-entropy gradient — machinery we already have!); scale it by the reward; average.* High-reward responses get pulled toward; zero-reward responses contribute nothing; if rewards can be negative, bad responses get pushed away. That instruction manual is the algorithm **REINFORCE** (Williams, 1992).
+
+#### REINFORCE: make good luck more likely
+
+It's worth letting the simplicity sink in, because everything fancy later is a patch on this loop:
+
+1. Sample a response from the current model.
+2. Grade it with the verifier.
+3. Do a gradient step *as if doing supervised learning on the model's own output*, weighted by the grade.
+
+RL on LLMs is supervised learning on self-generated data, with the loss scaled by how well each sample scored. The famous instability of RL is also visible right here: the gradient is an *expectation estimated from a few samples*, and a 0/1 reward makes those estimates extremely noisy — two identical-quality batches can produce wildly different updates depending on sampling luck.
+
+#### Try it: teaching a model with a 0-or-1 grade
+
+The demo below runs honest REINFORCE on a four-answer toy model (softmax over four logits — a one-token LLM). Answer C is correct; the "verifier" pays 1 for C and 0 otherwise. Click through single updates, then let it run. Most importantly: toggle the baseline off and watch what happens to learning speed when zero-reward samples stop teaching anything.
+
+<PolicyGradientDemo />
+
+#### Baselines: turning silence into signal
+
+The toggle you just played with is the variance problem made visible. With raw 0/1 rewards, a wrong answer multiplies its gradient by zero — *wrong answers teach nothing*, and learning advances only on lucky hits. The fix: subtract a **baseline** $$b$$ (any quantity independent of the current sample's choice — e.g. the average reward lately) from the reward:
+
+$$
+\nabla_\theta J = \mathbb{E}\!\left[\, (R - b)\, \nabla_\theta \log \pi_\theta(y) \,\right]
+$$
+
+A classic result says this leaves the expected gradient *unchanged* while shrinking its variance. But the intuition is better than the theorem: $$R - b$$ asks not "was this good?" but "**was this better than typical?**" If the model currently scores 0.3 on average, a success now teaches (+0.7) *and a failure also teaches* (−0.3, actively pushing the failed response down). The centered quantity is called the **advantage**:
+
+$$
+A = R - b
+$$
+
+How you estimate $$b$$ is a fork in the road that defines the algorithms ahead. Classic deep RL (and RLHF-era PPO) trains a second neural network — a **value model**, or critic — to predict expected reward from each state. Chapter 8's GRPO will find a much cheaper trick: use *the average score of sibling samples for the same question*. Hold that thought.
+
+#### PPO: don't move too fast
+
+REINFORCE has a second disease: nothing limits the *size* of a policy change. Generating rollouts with a 100B-parameter model is brutally expensive, so we'd like to squeeze several gradient steps from each batch — but after the first step, the model that generated the data is no longer the model being updated, and an aggressive step in a noisy direction can wreck the policy beyond recovery (and then it generates garbage rollouts, and learns from garbage…).
+
+**Proximal Policy Optimization** (PPO, 2017) is the industry's fix, and it rests on watching the **probability ratio** between the new policy and the one that generated the data:
+
+$$
+r_t = \frac{\pi_\theta(\text{token}_t \mid \text{context})}{\pi_{\theta_{\text{old}}}(\text{token}_t \mid \text{context})}
+$$
+
+PPO maximizes the clipped surrogate
+
+$$
+L = \min\!\big( r_t A_t, \; \text{clip}(r_t,\, 1-\epsilon,\, 1+\epsilon)\, A_t \big)
+$$
+
+with $$\epsilon \approx 0.2$$. The mechanics: as long as $$r_t$$ stays inside the **trust band** $$[1-\epsilon,\, 1+\epsilon]$$, this is plain advantage-weighted learning. The moment an update pushes a token's probability too far from where it started, the objective flattens — *zero gradient, no further push from this batch*. One more guardrail rides along in LLM fine-tuning: a **KL penalty** to the original reference model, keeping the fluent, aligned starting point within reach so reward-chasing can't rewrite the model wholesale.
+
+#### Try it: the clipped objective
+
+Trace the objective with your own hands below. Two experiments worth doing: push $$r$$ past the band with positive advantage (the flat region that prevents over-committing to one lucky sample), and set $$A$$ negative with small $$r$$ — clipping refuses to grind a token's probability to zero on stale data.
+
+<PpoClipDemo />
+
+#### The cost of all this machinery
+
+Add up what full PPO-for-LLMs keeps in GPU memory simultaneously: the **policy** being trained, the frozen **reference** model (for the KL term), the **reward** source (a learned reward model in RLHF; in our setting, thankfully, a free verifier program), and the trained **value model** for baselines — itself typically policy-sized. Plus optimizer states. Roughly *three to four full LLMs* resident, before activations, and a per-token credit-assignment apparatus (the value model must judge half-finished reasoning chains — a genuinely hard prediction problem).
+
+This heaviness isn't pedantry; it shaped history. The value model is the most awkward tenant: expensive to train, and for sparse end-of-sequence rewards, its per-token predictions are mostly guesswork anyway. The question DeepSeek's researchers asked — *what if sibling samples could replace the critic entirely?* — produced GRPO, cut the memory bill, simplified the pipeline, and became the algorithm that trained R1. That story is next.

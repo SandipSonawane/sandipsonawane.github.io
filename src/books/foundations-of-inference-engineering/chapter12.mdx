@@ -1,0 +1,89 @@
+---
+chapter: 12
+title: "Capstone: Design a Serving Stack for a 70B Model"
+description: "Every chapter of this book, spent at once — a real design brief taken from latency budget to purchase order, with every number derived on the page."
+sections:
+  - "The brief"
+  - "Step 1: budget the latency"
+  - "Step 2: choose precision, fit the memory"
+  - "Step 3: derive the batch and the step time"
+  - "Step 4: count replicas and dollars"
+  - "Design it yourself"
+  - "Stress-testing the paper design"
+  - "The end of the book, the start of the field"
+  - "Postscript: three months later"
+---
+
+import DeploymentDesignerDemo from "./components/DeploymentDesignerDemo";
+
+#### The brief
+
+A product team hands you this: *"Chat assistant on Llama-3-70B. Streaming must feel instant — first token under one second, generation at reading speed or better, even at p95. Peak traffic: 1,000 concurrent conversations averaging 8k tokens of context. Make it as cheap as you can without breaking those promises."* No GPUs specified, no architecture. Twelve chapters ago this was intimidating; now it's an afternoon of arithmetic. Let's do it slowly, once, with nothing skipped — every number traceable to a chapter.
+
+#### Step 1: budget the latency
+
+Translate feelings into milliseconds (Chapter 1). "Reading speed or better" — comfortable reading is ~5 words ≈ 7 tokens/sec; give margin and serve **20 tokens/sec per user: ITL ≤ 50 ms at p95**. "First token under one second" at 8k context: TTFT = queueing + prefill. Prefill of 8k tokens costs $$2 \times 70\text{B} \times 8192 \approx 1.1$$ PFLOPs (Chapter 2) — about 1.5 seconds on a *whole* H100 at realistic MFU. Over budget already! Note the finding and the two rescues we've banked: prefix caching (the system prompt and history are cache hits — only the user's new turn pays, Chapter 5) and, if traffic is prompt-heavy, a disaggregated prefill pool (Chapter 10). TTFT is an *architecture* problem; ITL will be a *replica-design* problem. We design the decode replica first and let TTFT shape the fleet.
+
+#### Step 2: choose precision, fit the memory
+
+Quality bar is product-critical, so start conservative (Chapter 7's discipline): **FP8 weights** (essentially lossless, halves both bytes and fit) and **FP8 KV cache** (routine), keeping 4-bit in reserve. The budget (Chapter 4):
+
+$$
+\text{weights} = 70\text{B} \times 1 \text{ byte} = 70 \text{ GB}, \qquad \text{KV} = \underbrace{160 \text{ KB/token}}_{2 \cdot 80 \cdot 8 \cdot 128 \cdot 1\,\text{B}} \times\, 8192 \approx 1.3 \text{ GB per user}
+$$
+
+On one H100 (80 GB): weights plus overhead leave ~3 GB of KV pool — *two users*. Technically fits; economically absurd (Chapter 4's lesson: capacity is a throughput problem). So split with **TP=2 across two H100s** (Chapter 9: latency tool, intra-node, and a 70B amortizes the all-reduce tax fine): 160 GB total, ~80 GB of weights+overhead, leaving **~80 GB of KV pool → ~60 concurrent conversations** at 1.3 GB each. Alternative worth pricing later: one H200 (141 GB, 4.8 TB/s, no all-reduce tax).
+
+#### Step 3: derive the batch and the step time
+
+Now the roofline arithmetic (Chapters 2–3), with the KV reads and communication included. Per decode step at batch $$B$$, each GPU streams its half of the weights plus its share of the live KV:
+
+$$
+t_{\text{step}} \;\approx\; \underbrace{\frac{70 \text{ GB}}{2 \times 3.35 \text{ TB/s}}}_{10.4 \text{ ms}} \;+\; \underbrace{B \times \frac{1.3 \text{ GB}}{2 \times 3.35 \text{ TB/s}}}_{0.2 \text{ ms} \cdot B} \;+\; \underbrace{160 \text{ all-reduces}}_{\approx 2 \text{ ms}}
+$$
+
+Set $$t_{\text{step}} \leq 50$$ ms and solve: $$B \leq (50 - 12.4)/0.2 \approx 190$$. The SLO permits far more than the memory pool's ~60 — we are **memory-limited**, and the design point is $$B = 60$$: $$t_{\text{step}} \approx 12.4 + 12 \approx 24$$ ms. Read off the deliverables: **ITL ≈ 24 ms (40+ tok/s per user — double the SLO, headroom for p95), throughput ≈ 2,500 tok/s per replica**. Sanity-check against the goodput curve: at $$B=60$$, intensity ≈ 60, still well left of the ridge (~295) — we're on the slanted roof where batching is still nearly free, exactly where a latency-bound service wants to sit. (The banked 4-bit option would halve the weight-stream to 5 ms and double the KV pool to ~128 users — the demo below will let you price that temptation, *after* the eval suite blesses it.)
+
+#### Step 4: count replicas and dollars
+
+Peak demand: 1,000 concurrent conversations ÷ 60 per replica ≈ **17 decode replicas** (34 H100s), plus Chapter 11's machinery: headroom sized to cold-start speed (two spare replicas at sub-minute starts), a prefill pool sized to arrival rate (start at 1 prefill GPU per 4 decode replicas, retune from queue metrics — Chapter 10), cache-aware routing so multi-turn traffic actually hits its KV blocks. The unit economics (Chapter 11), at $2.50/H100-hour and 60% trough-to-peak utilization:
+
+$$
+\frac{2 \times \$2.50}{2{,}500 \text{ tok/s} \times 3600 \times 0.6} \times 10^6 \;\approx\; \$0.93 \text{ per million output tokens}
+$$
+
+— in the same band as open-model API pricing, with your data on your GPUs and every knob of the latency budget yours. That sentence is what twelve chapters buy: not a faster GPU, but the ability to *derive* this design and trust the derivation.
+
+A price check, since the derivation is only as current as its inputs. In the 2026 rental market (Chapter 11) an H100-hour runs $1.49–3.29 at specialist clouds, so the identical design lands anywhere from about $0.55 to $1.20 per million tokens depending on who you rent from — a wider band than any single optimization in this chapter buys, which is its own lesson about where to spend an afternoon. And a 288 GB Blackwell Ultra or Rubin changes the shape of the answer, not just the number: the FP8 weights fit on *one* chip with ~200 GB of KV pool, so TP=1, no all-reduce tax, and the batch becomes SLO-limited rather than memory-limited for the first time — on Rubin's 22 TB/s the weight-stream alone drops to ~3 ms. The napkin still works; you just have to keep re-reading the price sheet.
+
+#### Design it yourself
+
+Now break our paper design — every formula above, live:
+
+<DeploymentDesignerDemo />
+
+Worthwhile experiments: reproduce the design (H100, FP8/FP8, TP=2, 8k, 50 ms) and confirm the numbers; price the **H200 alternative** (TP=1 — no all-reduce tax, bigger pool: often cheaper per token, the spec-sheet lesson of Chapter 4 paying off); take **4-bit everything** and watch cost fall under $0.50/M — then remember which chapter's eval discipline stands between you and shipping it; stretch context to 32k and watch the KV pool, not the SLO, strangle the batch (now you know why TurboQuant and MLA exist); and find a configuration where the *SLO* is the binding constraint instead — note how it's always small batches and tight deadlines, the left edge of the roofline, speculative decoding's home turf.
+
+#### Stress-testing the paper design
+
+A napkin design earns deployment only after honest measurement (Chapter 11's discipline, stated as ritual): benchmark with *your* traffic shape — context distribution, multi-turn ratios, arrival bursts, not synthetic uniform prompts; sweep load past the goodput peak to find where *your* p99 cracks (the napkin says ~25 ms ITL at B=64; real engines add scheduling jitter, occasional preemptions, a prefill chunk that didn't disaggregate cleanly — expect to land within 20–30% of paper, and investigate, don't shrug, if it's worse); and wire the dashboard to the vitals that map one-to-one onto this book's load-bearing assumptions: queue depth, KV occupancy, cache hit rate, acceptance rate, per-phase percentiles. The design is a hypothesis; production is the experiment; the metrics are how the hypothesis keeps getting retested every hour, forever.
+
+#### The end of the book, the start of the field
+
+Look back at the distance covered. A response streams in (Chapter 1, you named its two phases and three currencies); each token costs $$2P$$ FLOPs and — the deeper truth — $$P$$ bytes (Chapter 2); one division revealed why the bytes rule and one diagram now diagnoses any kernel on sight (Chapter 3) on hardware whose mountain-shaped memory you've climbed (Chapter 4). You watched the engine room solve scheduling and memory (Chapter 5), attention shed its quadratic burden and its cache compress fourteen-fold (Chapter 6), sixteen bits become four without changing an answer (Chapter 7), a probability proof make guessing safe (Chapter 8), models outgrow chips gracefully (Chapter 9), prefill and decode get their divorce (Chapter 10), and physics become a price sheet (Chapter 11). Today you spent it all on one design.
+
+The field will not hold still — this book was written as FP4 entered hardware, sparse attention entered flagship models, and disaggregation became the default; by the time you read it there will be a new kernel, a new cache trick, a new acronym between the router and the rack. But notice what every one of those will be: another move in the same game, against the same three opponents — bytes that must move, steps that must wait on each other, and dollars that meter both. You now own the scorecard. Read the next paper with the roofline open and the byte ledger in hand, ask which roof it pushes and what it trades, and you will find the frontier is not a wall of novelty but a conversation you can finally join.
+
+Now go make the tokens cheaper.
+
+#### Postscript: three months later
+
+This book's first printing was June 2026. The revision you are reading is from September, and the paragraph above earned a test sooner than expected, so here is the scorecard applied to one summer — every item filed under the opponent it fights.
+
+**Bytes that must move.** DeepSeek-V4 compressed the KV cache along the sequence itself, to a tenth of its predecessor's at a million tokens (Chapter 6); Kimi K3 shipped a 2.8-trillion-parameter model whose cache grows on only 24 of 93 layers (Chapters 4, 6) and whose weights arrived already in four bits (Chapter 7); the Mooncake team showed the resulting caches are small enough to ship between *datacenters* (Chapter 10); and a preprint found that FP4 tensor cores don't speed up attention until you rewrite softmax around them (Chapter 6) — the next roof, on schedule.
+
+**Steps that must wait on each other.** Block drafters (DFlash in February, DSpark in July) made the draft itself parallel and became engine defaults within weeks; diffusion language models crossed a thousand tokens per second and then were tamed into drafts for autoregressive targets; native multi-token-prediction heads cut a benchmark's cost per token 4.4× with a config flag (Chapter 8). Context parallelism split the cache across chips for million-token requests (Chapter 9).
+
+**Dollars that meter both.** Rubin entered production with 22 TB/s of HBM4 and a ridge higher than Blackwell's; NVIDIA pulled its prefill-specialist chip and shipped a decode-specialist SRAM rack instead, with a ridge point of 8 (Chapters 3, 4, 10); Google split its next TPU into training and inference parts; OpenAI began selling speed as a tier (Chapters 4, 11); and an open, nightly benchmark started pricing the goodput curve for everyone, showing a thirty-fold cost range for one model on one rack depending only on where you sit on it (Chapter 11).
+
+Not one of these required a new chapter. Each landed in a section that already existed, next to the formula that predicts it. That is the strongest claim this book makes, and three months is not much evidence for it — but it is the evidence there is, and the ledger is open for the next quarter.

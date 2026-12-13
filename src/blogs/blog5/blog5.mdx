@@ -1,3 +1,12 @@
+---
+id: "5"
+title: "Building Presentations That Actually Land"
+subtitle: "Strong analysis often fails to influence decisions — not because the work is weak, but because it isn't communicated in a decision-ready way. A research-backed guide to fixing that."
+publishDate: "May 2, 2025"
+tags: "Communication / Leadership"
+image: TitleImage.png
+---
+
 import MdxHeadings from "../../components/blogs_components/customContent/MdxHeadings";
 import Quote from "../../components/blogs_components/customContent/Quote";
 import BulletedList from "../../components/blogs_components/customContent/BulletedList";
@@ -6,24 +15,23 @@ import Collapsible from "../../components/blogs_components/customContent/Collaps
 import Table from "../../components/blogs_components/customContent/Table";
 import ImageCenter from "../../components/blogs_components/customContent/ImageCenter";
 
-import postImage from "./TitleImage.png";
 import fig1 from "./fig1-business-context.svg";
 import fig2 from "./fig2-communication-scale.svg";
 import fig3 from "./fig3-pyramid.svg";
 import fig4 from "./fig4-exec-summary.svg";
 import fig5 from "./fig5-weak-title.svg";
 import fig6 from "./fig6-strong-title.svg";
+import figAudience from "./fig-audience-map.svg";
+import figContextGap from "./fig-context-gap.svg";
+import figScqa from "./fig-scqa.svg";
+import figStoryboard from "./fig-storyboard.svg";
+import figChooser from "./fig-chart-chooser.svg";
+import figCluttered from "./fig-cluttered-slide.svg";
+import figClean from "./fig-clean-slide.svg";
+import figIceberg from "./fig-appendix-iceberg.svg";
+import figCollapse from "./fig-time-collapse.svg";
 
-export const frontmatter = {
-    id: "5",
-    title: "Building Presentations That Actually Land",
-    subtitle: "Strong analysis often fails to influence decisions — not because the work is weak, but because it isn't communicated in a decision-ready way. A research-backed guide to fixing that.",
-    publishDate: "May 2, 2025",
-    tags: "Communication / Leadership",
-    image: postImage
-};
-
-<Collapsible title={"TLDR"} initialOpen={true} content={`Strong analysis fails to influence decisions when it isn't communicated in a decision-ready way. The fix starts with answering three context questions before building a single slide: who is this for, what constraints are real, and how will the insight be used? From there, the pyramid principle gives you a reliable narrative shape — lead with the conclusion, support with grouped points, and use data only where it helps. Individual slides need one message, headline titles that state the point (not just the topic), and visuals that prove the headline rather than compete with it. The executive summary is the most leveraged slide in the deck: context · what we learned · why it matters · what happens next. All of it traces back to cognitive science — your audience has limited working memory, and every design choice either protects or burns that capacity.`} />
+<Collapsible title={"TLDR"} initialOpen={true} content={`Strong analysis fails to influence decisions when it isn't communicated in a decision-ready way. The fix starts before slide one: answer three context questions (who is this for, what constraints are real, how will the insight be used), then locate your audience on two axes — decision authority and technical fluency — because executives, peer experts, and cross-functional partners need the same insight led differently. Remember they arrive from back-to-back meetings while you live in this work — recurring threads need a re-entry ramp: where we left off, what's changed, what we need today. Structure the narrative with the pyramid principle (conclusion first, grouped support beneath), open with SCQA so the answer lands as inevitable rather than abrupt, and storyboard headline titles before opening PowerPoint — read in sequence, the titles alone should tell the story. Each slide carries one message, with a full-sentence title and a chart chosen to prove it: match the chart type to the message, then declutter with gray plus one accent color. The executive summary (context · what we learned · why it matters · what happens next) is the most leveraged slide in the deck. Behind the presented deck sits an appendix iceberg built for the five hardest questions, and a collapse plan for when your 30 minutes becomes 10 — or 2. All of it traces back to cognitive science: your audience has limited working memory, and every design choice either protects or burns that capacity.`} />
 
 <MdxHeadings text="Why decision-ready communication starts with context" level={4} />
 
@@ -39,19 +47,76 @@ Skip this step and you end up with the most common deck failure: *technically co
 
 <MdxHeadings text="How communication scales with scope" level={4} />
 
-One of the least-talked-about skills in analytical careers is that **your communication approach has to evolve as your stakeholders, influence, and decision scope expand**. The same level of detail that earns trust as an analyst will bury you as a directory.
+One of the least-talked-about skills in analytical careers is that **your communication approach has to evolve as your stakeholders, influence, and decision scope expand**. The same level of detail that earns trust as an analyst will bury you as a director.
 
 <ImageCenter image={fig2} alt="Figure 2. As scope expands, the unit of communication shifts from finding → guidance → frame." />
 
-The pattern across these three levels: **the higher the scope, the less the audience cares about the analysis itself, and the more they care about the implication**. A directory-level audience doesn't want to see how the sausage was made — they want a clear frame for a tradeoff they're already wrestling with.
+The pattern across these three levels: **the higher the scope, the less the audience cares about the analysis itself, and the more they care about the implication**. A director-level audience doesn't want to see how the sausage was made — they want a clear frame for a tradeoff they're already wrestling with.
+
+<MdxHeadings text="Reading the room: the audience map" level={4} />
+
+Scope is one axis. The other is *who is actually in the room*. Two questions locate almost any audience: how much **authority** do they have over the decision, and how **fluent** are they in the technical details? The answer tells you what to lead with — and, just as importantly, what to leave in the appendix.
+
+<ImageCenter image={figAudience} alt="Figure 3. The audience map: what you lead with changes with decision authority and technical fluency." />
+
+The same finding gets a different opening sentence in each quadrant. Here is how the adaptation plays out in practice:
+
+<Table
+  showSearch={false}
+  header={["Audience", "They care about", "Lead with", "Biggest mistake"]}
+  data={[
+    ["Executives", "The decision, the risk, the cost of delay", "The answer and the ask", "Walking through methodology first"],
+    ["Technical leaders", "Whether the recommendation is sound", "The recommendation, with methods one question away", "Hiding the assumptions"],
+    ["Peer experts", "Methods, assumptions, rigor", "The approach and the evidence", "Hand-waving past limitations"],
+    ["Cross-functional partners", "What changes for their work", "Implications, in their vocabulary", "Unexplained jargon and acronyms"],
+    ["Mixed rooms", "Different things at once", "Aim at the decision-maker; serve experts in the appendix", "Averaging the deck into mush"],
+  ]}
+/>
+
+The mixed room deserves a special note, because it's the most common case and the one people get wrong most often. The instinct is to compromise — a bit of method for the experts, a bit of summary for the executives — which produces a deck that satisfies no one. The better rule: **build the main thread for the person who owns the decision, and put the depth one click away** for everyone who will ask about it. The experts don't need their material *presented*; they need to see that it exists and is solid.
+
+<MdxHeadings text="The context gap: you live in this work; they visit it" level={4} />
+
+There's a second asymmetry the audience map doesn't capture: **time**. You have been inside this analysis for weeks — you know the data lineage, the dead ends, why segment B was excluded, what changed after the last review. Your stakeholder is arriving from a different meeting about a different topic, and will leave for a third. The project that is the continuous thread of your week is, on their calendar, a thirty-minute interruption between a vendor escalation and board prep.
+
+<ImageCenter image={figContextGap} alt="Figure 4. The context gap: one continuous thread for you, one block among many for them." />
+
+This is the curse of knowledge with a calendar attached, and it produces a predictable failure: the presenter opens at their own altitude, picking up where *they* left off instead of where the *audience* left off. The first ten minutes are then spent — silently, invisibly — by stakeholders reconstructing context, which is exactly the working-memory budget your argument needed. The most expensive symptom: a stakeholder re-opens a question that was settled two meetings ago. They're not relitigating; they genuinely don't remember it closing.
+
+For any recurring thread — a monthly steering committee, a phased project review, a model that gets revisited each quarter — the fix is a deliberate **re-entry ramp**. Borrow the *"previously on…"* convention from television and make it your first sixty seconds:
+
+<BulletedList listItems={[
+    ["Where we left off", "The one or two decisions already made, stated as decisions: “we agreed to scope this to mid-market.”"],
+    ["What's changed since", "Only the delta since the last meeting — not the cumulative story retold from the beginning."],
+    ["What we need today", "The specific decision or input this session exists to produce."],
+    ["Decisions log in the appendix", "A dated, running list of what was decided and when — the slide you calmly point to when a settled question re-opens."],
+]} />
+
+Two disciplines make this work. First, **assume goodwill, not recall**. The recap isn't condescension; it's hygiene — and the stakeholder who needs it most will never ask for it. Answer the catch-up question ("remind me why we excluded enterprise?") in one crisp sentence and move on; the alternative is watching that stakeholder disengage for the rest of the meeting. Second, treat the pre-read and the recap as complements, not substitutes: send the executive summary in advance for the people who will read it, and open with the ramp for the people who won't. If you're using SCQA, the ramp slots in naturally — "where we left off" is just the Situation, refreshed for people who were last in this story two weeks ago.
 
 <MdxHeadings text="The pyramid principle" level={4} />
 
 The pyramid principle, popularized by Barbara Minto at McKinsey, gives you a reliable shape for any decision-ready narrative: **top-down, not bottom-up**. Lead with the conclusion. Support it with grouped points beneath. Use data and detail only where it helps the audience accept those points.
 
-<ImageCenter image={fig3} alt="Figure 3. The pyramid principle inverts the academic instinct to build up to a conclusion. Decision-makers need the answer first." />
+<ImageCenter image={fig3} alt="Figure 5. The pyramid principle inverts the academic instinct to build up to a conclusion. Decision-makers need the answer first." />
 
 The reason this works is partly cognitive. When the audience knows the conclusion up front, every supporting point lands in a slot that's already been opened in working memory. Without that frame, they're spending mental effort guessing where you're heading rather than evaluating what you're saying.
+
+<MdxHeadings text="SCQA: earning the right to lead with the answer" level={4} />
+
+The pyramid says *answer first* — but an answer dropped on a cold room can feel arbitrary, even confrontational. Minto's companion device, **SCQA** (Situation, Complication, Question, Answer), is the on-ramp: roughly one minute of setup that walks the audience from what they already believe to the question your answer resolves. Done well, the answer lands as inevitable rather than abrupt.
+
+<ImageCenter image={figScqa} alt="Figure 6. SCQA — the opening minute that earns you the right to lead with the answer." />
+
+In practice this is your first slide or your first sixty seconds of speaking, and it flexes with the audience. If the room already knows the situation cold, compress S to a single clause and get to the complication fast — the complication is what makes people sit up. If the room is new to the topic, the situation does real work. Either way, the Answer at the end of SCQA *is* the top of your pyramid; the rest of the deck exists to support it.
+
+<MdxHeadings text="Storyboard before you open PowerPoint" level={4} />
+
+The cheapest edits happen before any slide exists. Write your slide titles first — as full sentences, in a plain document or on sticky notes — and arrange them until they read as an argument. Consultants call this checking the **horizontal logic**: read *only the titles*, in order, and the story should still hold.
+
+<ImageCenter image={figStoryboard} alt="Figure 7. Horizontal logic: read only the titles, in order, and the argument should still hold." />
+
+This test catches two failure modes early. First, the **missing link** — the title sequence jumps from finding to recommendation with no bridge, which in the room becomes the moment the audience stops following. Second, the **data dump** — a slide that exists because the analysis produced it, not because the argument needs it. If you can't write a slide's title as a full sentence that advances the story, you don't have the point yet; either go back to the analysis or cut the slide.
 
 <MdxHeadings text="Designing insight-driven slides" level={4} />
 
@@ -107,6 +172,50 @@ Here's the practical difference between a topic-titled and a headline-titled sli
 
 Note: references and data sources stay in the slide footer — visible but not competing for attention with the headline.
 
+<MdxHeadings text="Choose the chart that proves the headline" level={4} />
+
+A headline title makes a claim; the chart is the evidence. That means chart selection starts from the **message, not the data**. Ask what the one thing is that this chart must say, and the chart type usually picks itself:
+
+<ImageCenter image={figChooser} alt="Figure 8. Match the chart to the one thing it must say. Start from the message, not the data." />
+
+<MdxHeadings text="Declutter: the fastest upgrade in data visualization" level={5} />
+
+Most bad charts aren't the wrong type — they're the right type buried in ink. Tufte called the principle the *data-ink ratio*: every drop of ink that isn't carrying data is competing with the ink that is. Knaflic's practical version: render everything in gray first, then spend color deliberately. Four moves do most of the work:
+
+<BulletedList listItems={[
+    ["Gray first, color second", "Render everything muted, then spend one accent color only on the data that proves the headline."],
+    ["Label directly", "Put values and series names on the data itself and kill the legend — it's the spatial contiguity principle applied to charts."],
+    ["Cut the scaffolding", "Drop gridlines, borders, and tick marks no decision depends on; round 42.37% to 42%."],
+    ["Sort with intent", "Order categories by value, not alphabet, unless the axis has a natural order like time."],
+]} />
+
+Here's the same survey data before and after — note that the fix is not a fancier chart, it's a clearer message:
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
+  <div>
+    <p className="font-bold text-center text-sm mb-2 text-red-800 bg-red-100 py-1 rounded">Cluttered (before)</p>
+    <div className="border border-gray-200 rounded-lg shadow-sm overflow-hidden bg-white">
+      <div className="h-1 bg-red-700"></div>
+      <div className="p-6">
+        <div className="font-bold text-lg text-gray-900 mb-4">Customer Survey Results — FY2025, All Regions, All Segments</div>
+        <img src={figCluttered} alt="Cluttered chart with rainbow colors, heavy gridlines, a legend, and data labels everywhere" className="w-full" />
+      </div>
+    </div>
+  </div>
+  <div>
+    <p className="font-bold text-center text-sm mb-2 text-teal-800 bg-teal-100 py-1 rounded">Decluttered (after)</p>
+    <div className="border border-gray-200 rounded-lg shadow-sm overflow-hidden bg-white">
+      <div className="h-1 bg-teal-600"></div>
+      <div className="p-6">
+        <div className="font-bold text-lg text-gray-900 mb-4">Two issues drive 70% of detractor feedback: response time and pricing clarity</div>
+        <img src={figClean} alt="Clean sorted horizontal bar chart with two bars highlighted and direct labels" className="w-full" />
+      </div>
+    </div>
+  </div>
+</div>
+
+The cluttered version asks the audience to do the analysis themselves — six colors, a legend to decode, a target line, and no point of view. The decluttered version made a judgement call (detractor themes matter; quarterly waves don't), sorted by size, highlighted the two bars the headline is about, and let everything else recede into gray. The judgement call is the work; the formatting just makes it visible.
+
 <MdxHeadings text="The executive summary" level={4} />
 
 An effective executive summary brings the full narrative together into a single, stand-alone slide that delivers **insight, implications, and next steps**. Done well, it's the most leveraged slide in the deck — the one that gets forwarded, quoted, and acted on.
@@ -128,7 +237,7 @@ An effective executive summary brings the full narrative together into a single,
 
 **Use a standard structure.** Even though the format flexes, a reliable four-part skeleton works for almost every executive summary:
 
-<ImageCenter image={fig4} alt="Figure 4. The four-part skeleton of a decision-ready executive summary." />
+<ImageCenter image={fig4} alt="Figure 9. The four-part skeleton of a decision-ready executive summary." />
 
 export const ExecSummaryCallout = () => (
   <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 my-6">
@@ -142,6 +251,24 @@ export const ExecSummaryCallout = () => (
 );
 
 <ExecSummaryCallout />
+
+<MdxHeadings text="Engineer for questions: the appendix iceberg" level={4} />
+
+Everything so far has been about making the presented deck small and sharp. The flip side: what you're *prepared for* should be vast. The deck and the appendix have opposite design goals — the deck is optimized for narrative flow, the appendix for random access under pressure.
+
+<ImageCenter image={figIceberg} alt="Figure 10. The appendix iceberg: present ten slides, be ready for ninety." />
+
+The practical discipline, before any high-stakes review: **write down the five hardest questions you could be asked, and build one backup slide for each**. Hard questions are predictable — they cluster around your assumptions, the segment you didn't analyze, the alternative you rejected, and the cost. If a question would genuinely sink the recommendation, you don't have an appendix problem; you have an analysis problem, and it's better to find that out alone at your desk.
+
+For handling the questions live, a simple shape keeps you from rambling: **answer, evidence, bridge**. Answer the question plainly in the first sentence. Offer one piece of evidence — often just "appendix, page 14" — and then bridge back to the decision on the table. And when you don't know: *"I don't know — I'll have it to you by Friday"* said without flinching builds more credibility than any improvised answer ever will.
+
+<MdxHeadings text="Flex to the time you actually get" level={4} />
+
+The meeting before yours runs over. The executive joins twenty minutes late and has to leave early. "Can you give us the short version?" is not a hypothetical — for any important deck, it's the most likely scenario. The mistake is trying to compress live, talking faster and skipping slides mid-flight. The fix is to decide *in advance* what each cut keeps:
+
+<ImageCenter image={figCollapse} alt="Figure 11. The collapse plan: every important deck has a 30-minute, 10-minute, and 2-minute version — decided in advance, not live." />
+
+Build the two-minute version first. If you can't say the context, the finding, and the ask in three sentences, the long version isn't ready either — the elevator version is the spine, and the 10- and 30-minute cuts just hang more evidence on it. As a bonus, the two-minute version is usually your executive summary read aloud, which is a good test of both.
 
 <MdxHeadings text="The cognitive science behind why this works" level={4} />
 
@@ -178,20 +305,30 @@ When a label sits across the slide from the part of the diagram it describes, th
 
 The most reliable signal of an unprepared presenter is reading the slides. The audience can read faster than you speak, and reading aloud breaks dual-channel processing directly. Treat the slide as visual evidence, not your script. Then rehearse out loud against a stopwatch — uncomfortable, and uncomfortably effective.
 
+Two moments deserve a disproportionate share of that rehearsal: the open and the close. **Open with the complication, not the agenda** — "here's what changed and why we're here" earns attention; "here's what we'll cover today" spends it. **Close by saying the ask out loud, and then stop talking.** The silence after an ask is the audience deciding; presenters who rush to fill it routinely talk the room out of the very decision they came for.
+
+Remote and hybrid rooms tighten every ceiling. The slide is now a thumbnail on a laptop next to Slack, so signaling matters more, text ceilings drop further, and anything below ~20pt font is effectively invisible. Number your slides so remote participants can anchor the discussion ("question on page 7"), and send the executive summary as a pre-read — in a distributed meeting, the pre-read often *is* the presentation, and the meeting is the discussion of it.
+
 <MdxHeadings text="Pre-flight checklist before you click present" level={4} />
 
 <BulletedList listItems={[
     ["Audience & decision", "Can I name the audience and the specific decision this informs?"],
+    ["Audience-fit", "Have I located this room on the audience map — and aimed the main thread at the person who owns the decision?"],
+    ["Re-entry ramp", "If this is a recurring thread, does my opening re-anchor: where we left off, what's changed, what we need today?"],
     ["Constraints named", "Have I named the constraints and tradeoffs that shape what's feasible?"],
     ["Single takeaway", "Can I state the single takeaway in one sentence — and is that sentence the title of slide one?"],
     ["Headline titles", "Does every slide title state a point, not a topic?"],
+    ["Titles chain", "Read in sequence, do the titles alone tell the full story (horizontal logic)?"],
+    ["Charts earn their ink", "Does every chart prove its slide's headline, with one accent color and no decorative scaffolding?"],
     ["Executive summary", "Does the exec summary answer: context · what we learned · why it matters · what happens next?"],
     ["Standalone slides", "If I removed the speaker (me), would the slides still half-make sense — or are they just a script?"],
     ["No redundancy", "Is anything on screen redundant with what I'll be saying out loud?"],
-    ["Rehearsed", "Have I rehearsed against a clock?"],
+    ["Appendix ready", "Have I written the five hardest questions and built a backup slide for each?"],
+    ["Collapse plan", "Do I know exactly what survives if my slot is cut to ten minutes — or two?"],
+    ["Rehearsed", "Have I rehearsed against a clock, with extra passes on the open and the close?"],
 ]} />
 
-These eight questions, applied honestly, will outperform almost any amount of polish on transitions, themes, or animations. The science — and the experience of every senior practitioner who has watched analyses get ignored — is on the side of restraint, structure, and decision-readiness.
+These fourteen questions, applied honestly, will outperform almost any amount of polish on transitions, themes, or animations. The science — and the experience of every senior practitioner who has watched analyses get ignored — is on the side of restraint, structure, and decision-readiness.
 
 <MdxHeadings text="References" level={4} />
 
@@ -210,4 +347,8 @@ These eight questions, applied honestly, will outperform almost any amount of po
     ["10/20/30 rule", "Visme — How to Create a Powerful Research Presentation. Guy Kawasaki's ten slides, twenty minutes, thirty-point font."],
     ["Don't read your slides", "Wilmington University Library — Delivery Best Practices. Balance between speaker and slide content."],
     ["Rehearse out loud", "SlidePeak — How to Make and Present a Research Paper in PPT. Present in front of a mirror or co-worker; time yourself."],
+    ["Pyramid principle & SCQA", "Minto, B. (2009). The Pyramid Principle: Logic in Writing and Thinking. Pearson. Source of the top-down structure and the Situation–Complication–Question–Answer opening."],
+    ["Declutter & accent color", "Knaflic, C. N. (2015). Storytelling with Data: A Data Visualization Guide for Business Professionals. Wiley. Gray-first design and deliberate use of a single accent color."],
+    ["Data-ink ratio", "Tufte, E. R. (2001). The Visual Display of Quantitative Information (2nd ed.). Graphics Press. Every drop of non-data ink competes with the data."],
+    ["Storyboarding & slide structure", "Duarte, N. (2008). slide:ology: The Art and Science of Creating Great Presentations. O'Reilly. Sketch the story before building slides."],
 ]} />

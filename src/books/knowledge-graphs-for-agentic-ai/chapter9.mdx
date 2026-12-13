@@ -1,0 +1,80 @@
+---
+chapter: 9
+title: "Knowledge Graphs as Agent Memory"
+description: "The graph stops being a static index of a fixed corpus and becomes something new: living memory that changes over time. Zep and its open-source engine Graphiti, bi-temporal edges, and the three-subgraph design built specifically for agents."
+sections:
+  - "From static index to living memory"
+  - "Graphiti and Zep"
+  - "The bi-temporal model"
+  - "Try it: query the graph as of a date"
+  - "Three subgraphs: episode, semantic, community"
+  - "Try it: one conversation turn, three subgraphs"
+  - "The next step: memory that improves itself"
+  - "The consolidation warning"
+  - "Try it: consolidation, from useful to faulty"
+  - "Why agents specifically need this"
+---
+
+import BiTemporalEdgeDemo from "./components/BiTemporalEdgeDemo";
+import EpisodicSemanticCommunityDemo from "./components/EpisodicSemanticCommunityDemo";
+import MemoryConsolidationDemo from "./components/MemoryConsolidationDemo";
+
+#### From static index to living memory
+
+Every framework so far in this book shares an assumption worth naming out loud: the corpus is basically fixed. GraphRAG, LazyGraphRAG, LightRAG, RAPTOR, HippoRAG, and KAG all index a body of documents that changes occasionally, not constantly, and every one of them treats "a fact becomes false" as an edge case rather than the normal case. That assumption breaks completely the moment the thing being indexed is an **agent's own memory of an ongoing conversation or a changing world** — where facts really do become false regularly (someone changes jobs, a project ships, a plan gets cancelled), and where "just re-run the extraction pipeline" isn't a batch job you schedule nightly, it's something that has to happen after every single turn.
+
+This chapter covers the framework built specifically for that case, and it's the chapter where this book's two threads — knowledge graphs and *agentic* workflows — actually converge. Everything before this point has been about retrieval over a corpus. Everything from here on is about a graph as the thing an agent *remembers with*.
+
+#### Graphiti and Zep
+
+**Zep**, described in *"Zep: A Temporal Knowledge Graph Architecture for Agent Memory"* (Rasmussen et al., January 2025), is a memory layer built around an open-source temporal knowledge graph engine called **Graphiti**. The framing in the paper's title is deliberate and precise: not "a knowledge graph that happens to store conversations," but a knowledge graph whose core design assumes **time** is a first-class dimension of every fact, because that's what distinguishes agent memory from corpus retrieval. On the DMR benchmark — the memory-recall metric the MemGPT team established — Zep is reported to outperform the strongest prior baseline (94.8% vs. 93.4%), a modest-looking number that understates how much harder temporal consistency makes the underlying problem. The benchmark that better matches real agent workloads is **LongMemEval**, which tests cross-session reasoning and temporally conditioned multi-hop questions; there the Zep paper reports accuracy improvements of up to 18.5% over its baseline using GPT-4o, with up to 90% lower response latency — and for an agent that consults memory on every turn, the latency figure is the one that decides whether the system is usable at all.
+
+#### The bi-temporal model
+
+The mechanism at the center of Graphiti's design is **bi-temporal edges**: every fact carries not one timestamp but two independent timelines. `t_valid` and `t_invalid` record when a fact was actually true *in the world* — Elena led the Payments team starting the day the acquisition closed, whether or not anyone told the agent yet. A separate ingestion timestamp records when the agent *learned* the fact, which can lag the real-world event by hours, days, or arrive out of order entirely if information reaches the agent from multiple sources at different times. Static RAG has no equivalent problem: a document was written when it was written, full stop. An agent's knowledge, by contrast, is assembled incrementally from whatever it happens to observe, in whatever order it happens to observe it.
+
+#### Try it: query the graph as of a date
+
+<BiTemporalEdgeDemo />
+
+The critical design decision this enables: **old facts are never deleted, only closed off with a `t_invalid`.** A vector-memory system that just re-embeds "current state" loses this entirely — ask it what was true eight months ago and there's no mechanism to answer, because nothing preserved the timeline, only the latest snapshot. A bi-temporal graph answers "what was true then" and "what's true now" from the exact same store, just filtered by a different point on the timeline.
+
+#### Three subgraphs: episode, semantic, community
+
+Graphiti's architecture splits into three connected subgraphs, deliberately mirroring a distinction from human memory research between **episodic memory** (specific experienced events) and **semantic memory** (general facts distilled from them):
+
+- **Episode subgraph** — raw input, stored close to verbatim: a conversation turn, a tool result, a document. This is the ground truth every later layer derives from.
+- **Semantic entity subgraph** — the distilled facts extracted from episodes, as bi-temporal entity-relationship edges. This is the layer the previous demo queried.
+- **Community subgraph** — the same community-detection idea from Chapter 5, applied to the semantic layer, kept fresh as entities and relationships change rather than computed once over a frozen corpus.
+
+#### Try it: one conversation turn, three subgraphs
+
+<EpisodicSemanticCommunityDemo />
+
+#### The next step: memory that improves itself
+
+Graphiti's bi-temporal model solves *temporal* correctness — the graph doesn't contradict itself across time — but retrieval never feeds back into how the graph itself is structured. It's built once (per episode) and read many times; nothing downstream of a query ever tells the memory layer it got the structure wrong. **SAGE** — *"A Self-Evolving Agentic Graph-Memory Engine for Structure-Aware Associative Memory"* (Wang, Zhao, Pan, Wang, Wang, Deng, and Zhang; May 2026, accepted at NeurIPS 2026) — targets exactly that gap. It couples a memory **writer**, which incrementally builds structured graph memory from interaction history (the same job this chapter's episode-to-semantic distillation does), with a **Graph Foundation Model-based memory reader** that performs retrieval and feeds its own performance back to the writer — closing a loop Graphiti leaves open. After two rounds of this self-evolution, SAGE's authors report the best average rank on multi-hop QA among the systems they compare against, plus strong zero-shot transfer to open-domain retrieval (82.5/91.6 Recall@2/5 on Natural Questions).
+
+The distinction worth carrying forward, since both systems are live choices as of mid-2026: Graphiti asks *when* was this true. SAGE asks *is this still structured well*, and tries to fix it automatically when the answer is no. Neither subsumes the other yet — expect them to converge.
+
+SAGE was the first of what is now a crowded research direction. *"Memory is Reconstructed, Not Retrieved: Graph Memory for LLM Agents"* (Ji, Li, and Hooi; ICML 2026, arXiv:2606.06036) organizes memory as a **cue–tag–content graph**, where associative tags bridge fine-grained cues to stored content, and replaces retrieve-then-reason with *active reconstruction*: the agent iteratively explores and prunes retrieval paths mid-reasoning as evidence accumulates, discovering which memories are relevant only after it has read others. On LoCoMo and LongMemEval it reports gains of up to 23% over strong baselines, with lower token usage. **Auto-Dreamer** (Ye, Liu, Wang et al.; May 2026, arXiv:2605.20616) attacks the consolidation step itself: it trains a consolidator with GRPO, using end-to-end agent performance as the reward, that treats a memory region as read-only evidence, inspects entries and their provenance-linked source trajectories with bounded tool use, and synthesizes a compact replacement set. It beats the strongest baseline by 7 points on ScienceWorld with a memory 12× smaller, and transfers to ALFWorld and WebArena without retraining.
+
+Three systems, one shared premise: the memory should rewrite itself. Which makes the next paper the most important one in this chapter.
+
+#### The consolidation warning
+
+*"Useful Memories Become Faulty When Continuously Updated by LLMs"* (Zhang et al.; May 2026, revised August 2026, arXiv:2605.12978) measured what actually happens when an LLM repeatedly consolidates raw experience into abstract memory, and the finding is not subtle: **memory utility first rises, then degrades, and can fall below the no-memory baseline.** In one striking case, GPT-5.4 failed on 54% of a set of ARC-AGI problems it had previously solved *without* any memory — after consolidating memories built from ground-truth solutions. The cause isn't the underlying experience: identical trajectories yield qualitatively different memories under different update schedules. The consolidation process itself is what corrupts them.
+
+The authors' recommendations read like a checklist against every system this chapter has just praised. Treat raw episodes as primary evidence, not intermediate data to be abstracted away. Gate consolidation explicitly instead of running it after every interaction. Preserve episodic records by default — their episodic-only control *doubled* the accuracy of forced consolidation. Notice that this is Graphiti's bi-temporal rule, generalized: the reason old edges get closed off with `t_invalid` rather than deleted is exactly so that a later question can still reach the fact a summary would have smoothed away. Graphiti's three-subgraph design, which keeps the episode layer verbatim beneath the semantic one, turns out to be the architecture the paper is asking for.
+
+#### Try it: consolidation, from useful to faulty
+
+<MemoryConsolidationDemo />
+
+#### Why agents specifically need this
+
+It's worth being explicit about why this chapter belongs in a book about agentic workflows and not just in a chapter about databases. An agent that operates over days or weeks — the kind covered in *Building Agentic Applications*' chapters on long-running memory — accumulates facts that genuinely contradict each other over time, not by mistake but because the world changed. A memory system that can only hold the latest version of each fact will confidently contradict itself the moment a user asks about the past, and a memory system that can't tell *when* it learned something can't reason about whether a piece of information might already be stale. Bi-temporal knowledge graphs solve both problems with one mechanism, which is exactly why Zep positions Graphiti as infrastructure for agents specifically, not a general-purpose RAG replacement.
+
+There's a second reason this matters now, which Chapter 10 develops properly. Anthropic's current context-engineering guidance for Claude 5-class models explicitly moves memory *away* from hand-maintained instruction files and toward automatic memory the agent maintains itself. That shift only works if something durable is doing the maintaining — and a hand-written file has no answer for a fact that was true in March and false in June. A temporal knowledge graph is what "automatic memory" looks like once it has to survive contradiction, late-arriving information, and months of accumulated context.
+
+This chapter also sets up the pivot the rest of the book makes. Chapters 1 through 8 asked "how do we retrieve well from a graph." Chapter 10 asks the question this book's title has been pointing at from the start: how does an *agent* decide, on its own, which of everything covered so far — vector search, Local search, Global search, a temporal memory graph, a plain database query — a given question actually needs.
