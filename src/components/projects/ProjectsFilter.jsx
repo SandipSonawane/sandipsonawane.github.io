@@ -1,14 +1,5 @@
-// import {blogs} from '../../data/blogs.js';
 import blogs from "../../blogs";
-//
 
-// const selectOptions = [
-// 	'UI / Frontend',
-// 	'Mobile / Frontend',
-// 	'Machine Learning / AI',
-// ];
-
-// const blogsData = blogs.blogs;
 const blogsData = blogs;
 const selectOptions = [...new Set(blogsData.flatMap((blog) => blog.meta.tags))];
 
@@ -18,23 +9,10 @@ const ProjectsFilter = ({ setSelectProject }) => {
       onChange={(e) => {
         setSelectProject(e.target.value);
       }}
-      className="mr-1 font-general-medium 
-                px-2
-                sm:px-4
-                py-2
-                border
-                dark:border-secondary-dark
-                rounded-lg
-                text-sm
-                sm:text-md
-                dark:font-medium
-                bg-secondary-light
-                dark:bg-ternary-dark
-                text-primary-dark
-                dark:text-ternary-light 
-            "
+      className="rounded-full border border-base-300 bg-base-100 px-4 py-2.5 text-sm text-base-content focus:border-primary focus:outline-none transition-colors cursor-pointer"
+      aria-label="Filter blogs by category"
     >
-      <option value={setSelectProject} className="text-sm sm:text-md">
+      <option value="" className="text-sm sm:text-md">
         All Blogs
       </option>
 

@@ -1,0 +1,71 @@
+---
+chapter: 5
+title: "Verifiers, Process Rewards, and Search"
+description: "Looking inside the chain: outcome vs process reward models, beam search and tree-of-thoughts over reasoning steps, and why simple long CoT beat elaborate search."
+sections:
+  - "From judging answers to judging steps"
+  - "Try it: one number at the end vs a score per step"
+  - "Where process labels come from"
+  - "Searching the reasoning tree"
+  - "Try it: greedy, beam, and the seductive branch"
+  - "Compute-optimal inference: which strategy when"
+  - "The bitter-lesson twist: why long CoT won"
+---
+
+import PrmVsOrmDemo from "./components/PrmVsOrmDemo";
+import ReasoningTreeDemo from "./components/ReasoningTreeDemo";
+
+#### From judging answers to judging steps
+
+Chapter 4's best-of-N has an obvious inefficiency: it judges chains only *after* they finish. A chain that derails at step 2 still burns its full token budget, and a verifier that only sees final answers can't tell you *why* the chain failed — or salvage the 80% of it that was fine. The fix is a finer-grained judge. The field distinguishes:
+
+- **Outcome reward models (ORMs)** — score a complete solution: one number for the whole thing. Cheap to train (you only need to know if the final answer was right), but credit and blame land on the entire chain as a blob.
+- **Process reward models (PRMs)** — score *each step*: was this individual move valid and useful? OpenAI's "Let's Verify Step by Step" (2023) trained a PRM on 800,000 human step-labels and showed it selects correct solutions markedly better than an ORM on competition math.
+
+The distinction matters beyond selection quality. A PRM converts a verifier from a *gatekeeper* into a *navigator*: if you know step 3 is where things went wrong, you can keep the prefix through step 2 and resample from there — surgical retries instead of full restarts.
+
+#### Try it: one number at the end vs a score per step
+
+Plant the error at different steps below and watch what each judge can see. Note the PRM's behavior *downstream* of an error: once a step is bad, everything after it is suspect, no matter how locally plausible it looks — correctness of a step is conditional on its prefix.
+
+<PrmVsOrmDemo />
+
+#### Where process labels come from
+
+The catch with PRMs is the labels. Outcome labels are nearly free in verifiable domains — run the checker on the final answer. But who says step 3 is "good"? Three answers, in increasing order of scalability:
+
+1. **Humans** label each step (the original recipe) — gold quality, brutal cost: hundreds of thousands of judgments by people who can grade competition math.
+2. **Monte Carlo estimation** (Math-Shepherd and successors): define a step's quality as *the probability that completions from this step reach the correct final answer*, and estimate it by sampling several completions from each prefix and checking them with the outcome verifier. The outcome signal, which is automatic, gets *propagated backward* into step scores. No humans in the loop.
+3. **LLM-as-judge**: ask a strong model to critique each step. Cheap and flexible; inherits the judge's blind spots (Chapter 6 returns to judge biases).
+
+The Monte Carlo idea deserves a pause, because it quietly introduces this book's most important concept: *the value of an intermediate state = expected eventual reward from that state*. That is precisely a **value function**, the central object of reinforcement learning — we'll meet it formally in Chapter 7. PRMs built this way are inference-time value functions, and the same backward-propagation of outcome signal is what RL training automates at scale.
+
+#### Searching the reasoning tree
+
+Once steps can be scored, generation stops being a straight line and becomes a **tree**: at each step the model can propose several candidate next-steps, the PRM scores them, and a search policy decides where to go. The classic instantiations, in order of aggressiveness:
+
+- **Greedy stepwise**: always continue from the best-scoring candidate step. One path, minimal cost, no recovery from a locally-good-globally-bad move.
+- **Beam search (width $$b$$)**: maintain the $$b$$ best partial chains; expand each, re-rank, prune. The workhorse of step-level search.
+- **Tree-of-Thoughts / lookahead**: expand multiple children per node, optionally *rolling out* a few steps ahead before scoring, with backtracking. The most thorough and by far the most expensive; Monte Carlo Tree Search (MCTS), AlphaGo's engine, is the limiting case.
+
+#### Try it: greedy, beam, and the seductive branch
+
+The tree below has a trap built in — the first step that *scores* highest (0.9, "try algebra") leads only to wrong answers, while the winning path starts from a mid-scoring step. Run all three strategies and watch greedy walk into the trap, beam escape it, and exhaustive search pay the full bill for certainty.
+
+<ReasoningTreeDemo />
+
+#### Compute-optimal inference: which strategy when
+
+With voting (Chapter 4), best-of-N, and now beam search and lookahead, you have a *menu* of ways to spend inference compute. The 2024 compute-optimal scaling study (Snell et al.) asked: for a fixed token budget, which buys the most accuracy? The answer is difficulty-dependent, and the pattern is worth memorizing:
+
+- **Easy problems**: don't search. One or a few samples with best-of-N is optimal; elaborate search wastes budget re-verifying what the model gets right anyway.
+- **Medium problems**: step-level beam search shines — the model is right *often enough per step* that pruning bad branches early pays for the PRM calls.
+- **Hard problems** (beyond the model's pay grade): nothing helps. No amount of inference compute rescues a model whose per-step success is too low — the budget is better spent on a stronger model. Search amplifies capability; it doesn't create it (the same lesson as CoT in Chapter 3).
+
+#### The bitter-lesson twist: why long CoT won
+
+Given this chapter's machinery, you might expect production reasoning models to run PRM-guided MCTS at serving time. Almost none do, and the reason is one of the most instructive negative results in the field. The DeepSeek-R1 report states plainly that the team *tried* PRMs and MCTS for training and abandoned both: PRMs suffer reward hacking and definitional problems ("what is a good step?" is genuinely hard — Chapter 8), and the branching factor of token-level generation makes search expensive and fragile.
+
+What replaced them is striking: a single, *very long* chain of thought, trained with outcome-only rewards, that performs search *implicitly in the token stream* — trying an approach, noticing failure ("wait, that gives 15, but..."), backtracking, trying another. The linear transcript of R1's thinking *is* a depth-first traversal of the reasoning tree, serialized into text, with the model itself acting as the process judge. Externally structured search lost to internally learned search.
+
+Don't over-rotate, though: explicit search and PRM selection remain alive and useful — for squeezing extra accuracy from fixed models at inference time, for generating training data, and inside many agentic systems. And the conceptual loop this chapter built — *sample, verify, prefer the better branch* — is exactly the loop that RL training runs millions of times to produce those long-CoT models. Before we can train anything, though, we need to trust our measurements. Evaluation is next.

@@ -1,0 +1,66 @@
+---
+chapter: 11
+title: "SageMaker in Production"
+description: "Training at scale, the four deployment options, endpoints that do more, edge inference, monitoring, and the MLOps toolchain — Domain 4's technical core."
+sections:
+  - "The SageMaker training contract"
+  - "Training at scale: spot, checkpoints, distribution"
+  - "Four ways to deploy a model"
+  - "Try it: pick a deployment"
+  - "Endpoints that do more: variants, multi-model, autoscaling"
+  - "Edge: Neo and Greengrass"
+  - "Watching models in production"
+  - "MLOps: Pipelines, Feature Store, Model Registry"
+---
+
+import DeploymentPickerDemo from "./components/DeploymentPickerDemo";
+
+#### The SageMaker training contract
+
+Everything in SageMaker training follows one contract worth internalizing: **containers in, artifacts out**. A training job specifies a Docker image (a built-in algorithm's, a framework container with your script — "script mode" — or a fully custom image from **ECR**), instance type and count, hyperparameters, and S3 **channels** (train, validation) for input. SageMaker provisions the instances, mounts the data (File, **Pipe**, or FastFile mode — Chapter 9), runs the container, and writes the resulting `model.tar.gz` artifact back to S3. Custom containers must respect the same interface (`/opt/ml/model`, `train` entrypoint), which is the exam's "bring your own algorithm" question. Notebooks (Studio or classic notebook instances) are just the cockpit — training runs on separate, ephemeral instances, which is why you don't size your notebook for the training load.
+
+#### Training at scale: spot, checkpoints, distribution
+
+- **Managed Spot Training** uses spare EC2 capacity at up to ~90% discount. The catch: spot instances can be interrupted, so pair spot with **checkpointing** — the job saves state to S3 and resumes on new capacity. The exam pairing is rigid: *spot → checkpoints*, and "cheapest way to train non-urgent jobs" → spot.
+- **Distributed training** splits work across instances/GPUs two ways: **data parallelism** (every worker holds the full model, each sees a slice of data — the common case) vs **model parallelism** (the model itself is too big for one GPU and is sharded — the LLM case). SageMaker has libraries for both; Horovod is the framework-level name to recognize.
+- **SageMaker Debugger** watches training internals in flight — capturing tensors and firing rules like *vanishing gradient*, *overfitting*, or *GPU underutilized* — and can stop a doomed job early to save money.
+
+#### Four ways to deploy a model
+
+The trained artifact can serve predictions four ways, and choosing between them is Domain 4's most-tested decision:
+
+- **Real-time endpoint** — an always-on HTTPS endpoint on provisioned instances: low-latency, synchronous, per-hour billing *whether or not traffic arrives*. For steady interactive traffic.
+- **Serverless inference** — an endpoint that scales to zero: pay per request, tolerate cold starts. For **intermittent or spiky** traffic where idle cost hurts.
+- **Asynchronous inference** — queue a request, get the result later in S3: for **large payloads (up to ~1 GB) or long processing times** that would time out a synchronous call, without giving up an endpoint.
+- **Batch transform** — no endpoint at all: spin up instances, score an entire S3 dataset, write predictions to S3, tear down. For **periodic bulk scoring** ("score all customers nightly") — the cheapest option when no one is waiting online.
+
+The tells: *"latency < 100 ms"* → real-time; *"a few hundred requests a day, unpredictable"* → serverless; *"1 GB payloads / minutes-long inference"* → async; *"weekly scoring of the whole table"* → batch transform.
+
+#### Try it: pick a deployment
+
+<DeploymentPickerDemo />
+
+#### Endpoints that do more: variants, multi-model, autoscaling
+
+A real-time endpoint is a router in front of **production variants**, and that indirection powers safe rollout: deploy v2 as a second variant with 10% of traffic (**canary / A/B testing**), watch its metrics, then shift weights — no downtime, instant rollback. SageMaker's **deployment guardrails** wrap this as managed blue/green with traffic shifting; **shadow tests** send copies of live traffic to the new variant without acting on its answers.
+
+**Multi-model endpoints** host *many* models behind one endpoint, loading them from S3 on demand — the cost answer for "thousands of per-customer models, each rarely called." (Models share a framework/container; for different frameworks, multi-*container* endpoints.) **Autoscaling** attaches a target-tracking policy to a variant — typically on `InvocationsPerInstance` — scaling instances with traffic; **Inference Recommender** load-tests candidate instance types to right-size the fleet. And **inference pipelines** chain 2–15 containers (preprocess → predict → postprocess) behind a single endpoint, so the same scikit-learn transform that ran at training runs at inference.
+
+#### Edge: Neo and Greengrass
+
+**SageMaker Neo** compiles a trained model for a **specific target hardware** (ARM, Intel, NVIDIA — edge devices) — typically making it faster and much smaller with no accuracy loss, then runs it under a lightweight runtime. Deployment to fleets of devices rides **AWS IoT Greengrass**. Exam reflex: *"run the model on the device / offline / low-latency at the edge"* → Neo (+ Greengrass); the historical sibling **Elastic Inference** (fractional GPU attached to a CPU endpoint — since deprecated in favor of **Inferentia (inf1)** instances) still haunts older questions as the "cheap GPU acceleration for inference" answer.
+
+#### Watching models in production
+
+Deployment isn't the finish line; drift is. The monitoring cast:
+
+- **SageMaker Model Monitor** — the headline service: capture endpoint traffic, baseline it against training data, and alert on **data quality drift**, **model quality drift** (needs ground-truth labels), **bias drift**, and **feature attribution drift**, on a schedule.
+- **SageMaker Clarify** — bias metrics (pre- and post-training) and **explainability via SHAP values** — "which features drove this prediction?" and "is the model unfair to a group?" both point here.
+- **CloudWatch** — metrics (invocations, latency, errors, GPU/CPU) and logs for endpoints and training jobs; alarms drive autoscaling and pages.
+- **CloudTrail** — who called which SageMaker API, for audit (Chapter 12).
+
+The reflex triple: *drift* → Model Monitor; *bias/explainability* → Clarify; *ops metrics* → CloudWatch.
+
+#### MLOps: Pipelines, Feature Store, Model Registry
+
+The repeatability toolchain: **SageMaker Pipelines** defines the ML workflow (process → train → evaluate → conditionally register/deploy) as a DAG with caching and lineage tracking — the purpose-built alternative to Step Functions when everything lives in SageMaker. The **Model Registry** versions approved models with metadata and approval status, gating deployment. **SageMaker Feature Store** centralizes features with an **online store** (low-latency reads at inference) and an **offline store** (S3, for training) — killing training/serving skew, the bug where the feature computed at inference doesn't match the one computed at training. **SageMaker Experiments** tracks runs and parameters for comparison. Retraining automation stitches earlier chapters together: EventBridge schedule (or a Model Monitor drift alarm) → Pipeline run → registry approval → endpoint update.

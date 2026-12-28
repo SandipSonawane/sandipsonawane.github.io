@@ -1,0 +1,109 @@
+---
+chapter: 12
+title: "Harness Engineering"
+description: "The discipline of building the thing around the model: how much the harness moves results, reading failures out of traces, and the harder half of the job, which is deleting structure the current model no longer needs."
+sections:
+  - "The third discipline"
+  - "How much does the harness matter?"
+  - "Try it: pick a harness for each model"
+  - "Measure with traces"
+  - "Strip it down as models improve"
+  - "Try it: audit a harness"
+  - "What to keep"
+  - "Harness engineering, in practice"
+---
+
+import HarnessVarianceDemo from "./components/HarnessVarianceDemo";
+import HarnessAuditDemo from "./components/HarnessAuditDemo";
+
+#### The third discipline
+
+Every chapter since the fifth has been about some part of the harness: the gate, the context, the connections, the skills, the workers, the memory. This chapter treats the harness as *one thing* to be engineered, measured and improved, because that is how the field now treats it. Practitioners tell the story in three phases: **prompt engineering** (2023, the right words for one call), **context engineering** (2025, the right tokens across a session) and **harness engineering** (2026, the right *system* around the model, across tasks).
+
+The term went mainstream in February 2026, when OpenAI's Ryan Lopopolo published *Harness engineering: leveraging Codex in an agent-first world*. His team had shipped an internal product of roughly a million lines with no manually written code, and the lesson he drew was about the environment rather than the model. When something failed, telling the agent to try harder almost never fixed it. The fix was to ask what capability was missing, and how to make it both legible to the agent and enforceable.
+
+The next three chapters split the discipline in three. This one covers the method: how you know a harness is good, and how you make it better by hand. Chapter 13 reads the harnesses that companies have opened up, so you can copy what works. Chapter 14 hands the job to the agents themselves.
+
+#### How much does the harness matter?
+
+Start with the claim that justifies the discipline. A May 2026 position paper, *Stop Comparing LLM Agents Without Disclosing the Harness*, stated it as the **binding constraint thesis**: for long-horizon tasks run on models of comparable frontier capability, *performance varies more with the harness than with the model*. The authors argue from published benchmarks, industry deployments and a variance decomposition, and conclude that a leaderboard that doesn't disclose its harnesses is incomplete and may mislead.
+
+Two public results make it concrete:
+
+- In February 2026, LangChain took its coding agent from **52.8% to 66.5%** on Terminal-Bench 2.0, from just outside the top 30 to the top 5, with the model held fixed at GPT-5.2-Codex.
+- OpenAI reports that turning on retained reasoning and context compaction raised GPT-5.6 Sol on ARC-AGI-3 from **13.3% to 38.3%** while using a sixth of the output tokens.
+
+The thesis has an honest boundary, and it is in the word *comparable*. In the same year, one agent running a newer model matched more than a thousand agents running its predecessor on a hard software task (Chapter 10 has the numbers). Between peers, the harness decides. Across a model generation, the model still does.
+
+#### Try it: pick a harness for each model
+
+These are published scores, not illustrations. Google's Harness² paper ran two models under the same set of harnesses on the same benchmark. Give each model a harness and see who wins.
+
+<HarnessVarianceDemo />
+
+Give both models the same stock harness and the stronger one leads by eight to ten points. Give the weaker one a better harness and the order flips. A leaderboard row that names only the model hides which of those two situations you are looking at.
+
+#### Measure with traces
+
+If the harness matters this much, the first job is to *see* it, and a harness is only visible in its traces. LangChain's climb is the cleanest published recipe, and it is worth reading as a procedure:
+
+1. **Instrument everything.** Every run is logged as a full trajectory: tool calls, results, model turns, tokens.
+2. **Build a failure taxonomy from the traces**, using a model to do the reading. Cluster the failed runs by *why* they failed. LangChain's clusters are now familiar to everyone who does this work: the agent declared success without checking, the agent repeated the same failing approach, the agent misunderstood its environment because nothing told it where it was.
+3. **Fix each cluster in the layer that owns it.** A missing fact goes into context. A mistake that must never happen again goes into a hook. A clumsy operation goes into the tool.
+4. **Re-run, re-read, repeat.** The taxonomy shifts as clusters shrink.
+
+The lesson underneath is the one from Chapter 3: the transcript is the state, so the transcript is the diagnostic. DeepSeek Harness turns that into an enforceable rule in its architecture docs, "model-visible means logged": every request sent to the model must be reconstructable from the session log. Adopt that rule early. A harness you can't replay is a harness you can't improve.
+
+In runs nobody watches, add one more source of evidence. Give the agent a tool for reporting problems with its own task or environment, such as a missing file, a credential that doesn't work, or a tool that fails silently. Anthropic recommends this for unattended harnesses, because those reports surface harness bugs you might otherwise miss.
+
+#### Strip it down as models improve
+
+Everything so far adds structure. The counterintuitive half of the discipline is removing it, because **every harness component encodes an assumption about a model limitation, and those assumptions go stale.**
+
+The first public example was Anthropic's own app-building harness. Claude Opus 4.5 needed long builds split into sprints, with an evaluator checking each one. When Opus 4.6 arrived, the team deleted the sprints and moved the evaluator to a single pass at the end. When the Claude 5 models arrived, Claude Code cut **over 80% of its system prompt** for them, with no measurable loss on coding evaluations.
+
+In December 2026 Anthropic's Lance Martin put prices on it. *Unhobbling agent harnesses* takes patterns that used to be good practice, adds them one at a time to a small support-desk benchmark, and measures the damage on a current model:
+
+- **A verification ritual**, telling the agent to look every order up again after a refund, raised cost per ticket about 23% and improved nothing. Models since Opus 5 check their own work without being told.
+- **A reviewer on every tool call** raised cost about 89% with no gain in accuracy.
+- **Mandatory delegation** to a specialist subagent raised cost about 55%, because the lead often looked up the same order anyway.
+- **An intensity booster**, asking for extra care on every ticket, raised cost about 11%.
+- **A token budget that was too small** was the one that broke things rather than just wasting money. Shown a countdown from 6,000 tokens for a 12-ticket shift, the agent stopped early and wrote handoff notes nobody read, resolving 41% of the late tickets. With 40,000 tokens it resolved all of them.
+
+This is a toy benchmark, and the author says so. But it lines up with independent evidence. An October 2026 paper on *harness pruning* (SHarP) switched off modules one at a time across several harnesses and found most of them highly redundant: performance held after a substantial share of the modules was removed. On one planning benchmark, a pruned harness matched the full one's score on 39% fewer tokens.
+
+Careful readers will notice that this contradicts advice that was sound a year ago, including LangChain's, whose biggest win in February came from prompting the agent to verify its work. That is the point. It was a real fix for a real model. The rule that survives is not "add verification" or "remove verification". It is *measure it against the model you are running now*.
+
+#### Try it: audit a harness
+
+Here is a plausible harness written in early 2026. Decide which lines you would cut for a current model, then check your answers against Anthropic's measurements.
+
+<HarnessAuditDemo />
+
+You can run this on your own files. In Claude Code, `/doctor prompt-audit` reviews a project's `CLAUDE.md` and skills against the model you are using, and `/claude-api harness-audit` looks for the same problems in harness code. Rerun both at every model upgrade, and measure score and cost before and after accepting what they suggest.
+
+#### What to keep
+
+"Get out of the model's way" is easy to over-apply, so it helps to be exact about what the evidence does *not* say to delete.
+
+- **Keep the final check.** What stopped paying is checking every intermediate step. A single evaluation of finished work against clear criteria still earns its place, and Chapter 11's outcome graders do exactly that.
+- **Keep hard boundaries.** Deny rules, sandboxes and egress controls are not scaffolding for a weak model. They bound the damage from a capable one (Chapter 5).
+- **Keep facts the model cannot infer.** The exact test command, the service that still depends on the legacy table, the reason a migration skips a column.
+- **Keep real limits visible.** Show the agent the actual clock and the actual budget. It can't plan around a limit it can't see.
+- **Keep narrow tools that enforce something.** A `refund` tool that caps the amount is a boundary. Five overlapping search tools are clutter.
+
+A useful sorting question for any line in your harness: *is this compensating for the model, or constraining the world?* The first kind expires. The second kind doesn't.
+
+#### Harness engineering, in practice
+
+The chapter as a working loop:
+
+1. **Instrument first.** Replayable trajectories with token and cost metrics, before any optimization.
+2. **Read the traces and name the failure clusters.** The cluster tells you which layer owns the fix.
+3. **Change one component at a time, and write down what you expect.** The prediction is your defense against fooling yourself.
+4. **Compare score and cost together.** A harness that wins by spending more has not necessarily improved.
+5. **Keep a minimal-harness baseline in the suite forever.** The day a component stops earning its keep, that baseline will tell you.
+6. **On every model upgrade, audit and delete.** Schedule it like a dependency update.
+7. **Disclose the harness** whenever you report a number.
+
+The model improves on someone else's schedule. The harness is the part you own, and owning it means pruning as deliberately as you build. Before you build much of it yourself, though, look at what other people have already published.

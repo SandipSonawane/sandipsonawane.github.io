@@ -1,0 +1,230 @@
+---
+chapter: 6
+title: "The Transformer Block: Assembling the Machine"
+description: "Feed-forward layers, residuals, and norms — then the modern upgrades: RMSNorm, SwiGLU, and the mixture-of-experts blocks behind Mixtral and DeepSeek."
+sections:
+  - "One block, repeated"
+  - "The feed-forward network: where digestion happens"
+  - "Residual connections: the gradient highway"
+  - "Layer normalization: keeping the numbers civilized"
+  - "Modern norms: pre-norm and RMSNorm"
+  - "Gated activations: SwiGLU"
+  - "Mixture of Experts: more knowledge, same compute"
+  - "The complete block, in two lines"
+  - "Where the billions live"
+  - "A spotter's guide to modern architectures"
+  - "Out the top of the tower"
+---
+
+import MoeRouterDemo from "./components/MoeRouterDemo";
+import ActivationsDemo from "./components/ActivationsDemo";
+import ParamCountDemo from "./components/ParamCountDemo";
+
+#### One block, repeated
+
+Here is a fact that should feel surprising: the difference between a toy transformer and GPT-3 is *mostly copy-paste*. The architecture consists of one **transformer block**, stacked $$N$$ times — 12 blocks in GPT-2 small, 96 in GPT-3, 80 in Llama 3 70B. Understand the block once and you understand the whole tower.
+
+A block has two sub-layers. **Attention** (Chapter 5) is the *social* phase — tokens exchange information. The second sub-layer, the **feed-forward network**, is the *private* phase — each token processes what it gathered, alone. Wrapped around both are two unglamorous devices, residual connections and layer normalization, that make the whole thing trainable. This chapter builds the classic block first, then renovates it into the 2024-vintage block — different norm, different activation, and optionally a *mixture of experts* where the FFN used to be.
+
+<div className="graphic-container border border-base-300 p-4 rounded-xl my-6">
+  <svg viewBox="0 0 640 330" xmlns="http://www.w3.org/2000/svg">
+    {/* repeated-block frame */}
+    <rect x="30" y="38" width="400" height="262" rx="14" fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="6 4"/>
+    <text x="44" y="58" fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#64748b">TRANSFORMER BLOCK × N</text>
+
+    {/* input arrow */}
+    <text x="230" y="322" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="10" fill="#64748b">token vectors in (T × d)</text>
+    <line x1="230" y1="310" x2="230" y2="284" stroke="#64748b" strokeWidth="1.5"/>
+    <polygon points="226,286 230,278 234,286" fill="#64748b"/>
+
+    {/* LayerNorm 1 */}
+    <rect x="150" y="252" width="160" height="26" rx="7" fill="#e2e8f0"/>
+    <text x="230" y="269" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#334155">Norm</text>
+    <line x1="230" y1="252" x2="230" y2="230" stroke="#64748b" strokeWidth="1.5"/>
+    <polygon points="226,232 230,224 234,232" fill="#64748b"/>
+
+    {/* Attention */}
+    <rect x="130" y="186" width="200" height="38" rx="9" fill="#3b82f6"/>
+    <text x="230" y="210" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#ffffff">Masked Multi-Head Attention</text>
+
+    {/* residual 1 */}
+    <path d="M 230 284 L 90 284 L 90 168 L 222 168" fill="none" stroke="#10b981" strokeWidth="1.5"/>
+    <circle cx="230" cy="168" r="9" fill="none" stroke="#10b981" strokeWidth="1.5"/>
+    <text x="230" y="172" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#10b981">+</text>
+    <line x1="230" y1="186" x2="230" y2="177" stroke="#64748b" strokeWidth="1.5"/>
+    <text x="84" y="158" fontFamily="JetBrains Mono, monospace" fontSize="9" fill="#10b981">residual</text>
+
+    {/* LayerNorm 2 */}
+    <line x1="230" y1="159" x2="230" y2="148" stroke="#64748b" strokeWidth="1.5"/>
+    <rect x="150" y="122" width="160" height="26" rx="7" fill="#e2e8f0"/>
+    <text x="230" y="139" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#334155">Norm</text>
+
+    {/* FFN */}
+    <line x1="230" y1="122" x2="230" y2="106" stroke="#64748b" strokeWidth="1.5"/>
+    <polygon points="226,108 230,100 234,108" fill="#64748b"/>
+    <rect x="130" y="62" width="200" height="38" rx="9" fill="#8b5cf6"/>
+    <text x="230" y="86" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#ffffff">FFN (or Mixture of Experts)</text>
+
+    {/* residual 2 */}
+    <path d="M 230 159 L 370 159 L 370 44 L 238 44" fill="none" stroke="#10b981" strokeWidth="1.5"/>
+    <circle cx="230" cy="44" r="9" fill="none" stroke="#10b981" strokeWidth="1.5"/>
+    <text x="230" y="48" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#10b981">+</text>
+    <line x1="230" y1="62" x2="230" y2="53" stroke="#64748b" strokeWidth="1.5"/>
+
+    {/* output */}
+    <line x1="230" y1="35" x2="230" y2="16" stroke="#64748b" strokeWidth="1.5"/>
+    <polygon points="226,18 230,10 234,18" fill="#64748b"/>
+
+    {/* side annotations */}
+    <text x="455" y="205" fontFamily="Source Serif 4, serif" fontSize="12" fill="#3b82f6">tokens talk to each other</text>
+    <text x="455" y="85" fontFamily="Source Serif 4, serif" fontSize="12" fill="#8b5cf6">each token thinks alone</text>
+    <text x="455" y="245" fontFamily="Source Serif 4, serif" fontSize="12" fill="#10b981">shortcuts keep gradients alive</text>
+  </svg>
+  <div className="graphic-caption text-center text-sm font-medium mt-2 text-base-content/60">
+    Fig — One GPT-style transformer block (pre-norm layout). GPT-2 stacks 12 of these; GPT-3 stacks 96.
+  </div>
+</div>
+
+#### The feed-forward network: where digestion happens
+
+After attention, each token's vector is a blend of everything it found relevant. The **feed-forward network (FFN)** then processes each token *independently* — same little two-layer network, applied to every position:
+
+$$
+\text{FFN}(h) = \text{GELU}(h\,W_1 + b_1)\,W_2 + b_2
+$$
+
+Two details matter. First, the **expansion**: $$W_1$$ projects from $$d$$ up to $$4d$$ (768 → 3,072 in GPT-2) and $$W_2$$ projects back down. The token's vector gets unpacked into a much roomier workspace, transformed, and repacked. Second, the **nonlinearity** GELU — a smooth cousin of "keep positive values, suppress negative ones." Without a nonlinearity, stacking layers would be pointless: a chain of pure matrix multiplications collapses into a single matrix multiplication, no matter how long. The nonlinearity is what lets depth create genuinely new functions.
+
+There's a satisfying interpretation backed by interpretability research: the FFN acts like a **key–value memory** of facts and patterns learned during training (the first matrix asks "which of my stored patterns does this token match?", the second retrieves the associated content). Attention figures out *what the sentence is saying*; the FFN enriches it with *what the model knows*. Roughly two-thirds of a GPT model's parameters live in these FFN layers — most of an LLM, by weight, is stored knowledge. Keep that in mind for the mixture-of-experts section below: when you want to grow a model's knowledge, the FFN is the part you want more of.
+
+#### Residual connections: the gradient highway
+
+Notice in the figure that each sub-layer's output is *added to its input* rather than replacing it:
+
+$$
+h \leftarrow h + \text{Sublayer}(h)
+$$
+
+These **residual connections** look like a small detail and are anything but. Two ways to see why:
+
+- **Learning becomes incremental.** Each sub-layer only needs to learn a *correction* to the running representation, not rebuild it from scratch. The token's vector flows up the tower being gently *edited* — attention pencils in context, the FFN pencils in knowledge — rather than being overwritten 96 times. Researchers call this running vector the **residual stream**, and much of modern interpretability work is the study of what each layer reads from and writes to it.
+- **Gradients get a highway.** Training (Chapter 8) works by sending error signals backward through the network. Through 96 transformed layers, that signal would shrink toward nothing — the classic *vanishing gradient*. The addition provides an untransformed path straight down the stack, so even the bottom layers receive a clear signal. Residuals are the single biggest reason very deep networks became trainable at all.
+
+#### Layer normalization: keeping the numbers civilized
+
+The last classic ingredient. As vectors get repeatedly added to and transformed, their scale can drift — some growing huge, others shrinking — which makes training unstable. **Layer normalization** re-standardizes each token's vector: subtract its mean, divide by its standard deviation, then re-scale with two small learned parameters:
+
+$$
+\text{LayerNorm}(h) = \gamma \odot \frac{h - \mu}{\sigma} + \beta
+$$
+
+If you've taken a statistics course, this is computing a z-score — the same trick, applied to every token vector before every sub-layer, millions of times per second.
+
+#### Modern norms: pre-norm and RMSNorm
+
+Two renovations to normalization define the modern block, and both are about training stability at scale.
+
+**Where the norm goes.** The original 2017 transformer normalized *after* each sub-layer and its residual addition ("post-norm"). It turned out this puts a transformation *on* the residual highway — and deep post-norm towers were notoriously hard to train, needing careful warm-up rituals. Moving the norm to the *input* of each sub-layer ("pre-norm," as in our figure) leaves the highway completely untouched: the clean additive path runs from the embeddings to the output with nothing in the way. GPT-2 made pre-norm standard, and essentially every model since uses it. (Gemma 2 hedges with norms in both places.)
+
+**What the norm computes.** Llama and most recent models swap LayerNorm for **RMSNorm**, which drops the mean-subtraction and the bias term — just divide by the root-mean-square and rescale:
+
+$$
+\text{RMSNorm}(h) = \gamma \odot \frac{h}{\sqrt{\frac{1}{d}\sum_{i} h_i^2}}
+$$
+
+Same stabilizing effect in practice, fewer operations, fewer parameters. It's emblematic of how the architecture has evolved since 2017: not by adding complexity, but by deleting whatever ablations showed to be unnecessary.
+
+#### Gated activations: SwiGLU
+
+The FFN got the same treatment. Modern models replace the straight GELU expansion with a **gated** variant — SwiGLU — where the expanded representation is multiplied, element by element, by a second learned "gate" projection:
+
+$$
+\text{FFN}_{\text{SwiGLU}}(h) = \left( \text{Swish}(h\,W_{gate}) \odot h\,W_{up} \right) W_{down}
+$$
+
+Intuition: the *up* path proposes content, the *gate* path decides — feature by feature — how much of it gets through, and Swish ($$x \cdot \sigma(x)$$, a smooth ramp) is the gate's hinge. Gating consistently buys a small but real quality improvement at equal compute, and that was enough: Llama, Mistral, Qwen, Gemma, and DeepSeek all use SwiGLU-style FFNs (with the expansion trimmed to about $$\frac{8}{3}d$$ to offset the third matrix). The honest summary from the SwiGLU paper's own author — "we offer no explanation… other than divine benevolence" — is a useful reminder that this field is part engineering, part empirical alchemy.
+
+Compare the activation functions yourself — the action is all in the corner around zero:
+
+<ActivationsDemo />
+
+#### Mixture of Experts: more knowledge, same compute
+
+Now the biggest renovation of all. The FFN stores knowledge, so bigger FFNs mean smarter models — but every token pays the full FFN bill, and at GPT-4 scale that bill is enormous. The **mixture-of-experts (MoE)** block breaks the link between *how much a model knows* and *how much each token costs*: 
+
+Replace the single FFN with $$n$$ parallel FFNs — the **experts** — plus a tiny **router** network that examines each token and picks the top $$k$$ experts for it:
+
+$$
+\text{MoE}(h) = \sum_{i \,\in\, \text{top-}k} g_i \cdot \text{FFN}_i(h),
+\qquad g = \text{softmax}(h \, W_{router})
+$$
+
+With $$n = 8$$ experts and $$k = 2$$ (Mixtral's configuration), the block holds 8 FFNs' worth of parameters but each token computes only 2 — the model's knowledge capacity and its per-token compute have come apart. The numbers are striking: Mixtral 8×7B holds 47 billion parameters but activates about 13 billion per token; DeepSeek-V3 holds 671B and activates 37B (using a finer-grained recipe: 256 small experts, 8 routed per token, plus one always-on "shared expert" for common patterns). GPT-4 has long been reported to be a mixture-of-experts model; most frontier labs now ship MoE flagships.
+
+Watch a router make its decisions:
+
+<MoeRouterDemo />
+
+The engineering price is real, and worth knowing about because it shapes the designs you'll read about:
+
+- **Load balancing.** Left alone, routers collapse — a few experts win all the traffic early, get all the gradient updates, and win forever, leaving dead experts and wasted parameters. Training adds an auxiliary *load-balancing loss* that rewards spreading tokens evenly (DeepSeek-V3 manages it with per-expert bias nudges instead, avoiding the auxiliary loss entirely).
+- **Memory vs. compute.** All experts must sit in GPU memory even though most idle per token — MoE buys cheap *compute*, not cheap *memory*. That's why MoE shines for high-throughput serving (many tokens amortize the memory) and why expert layers get sharded across machines ("expert parallelism").
+- **What experts learn.** Less than the name suggests — inspection shows specialization more by *token type* (punctuation, numbers, code keywords) than by tidy human topics. The router's decisions are syntax-flavored, not a panel of PhDs.
+
+#### The complete block, in two lines
+
+Everything above compresses into:
+
+$$
+h \leftarrow h + \text{MultiHeadAttention}(\text{Norm}(h))
+$$
+
+$$
+h \leftarrow h + \text{FFN}(\text{Norm}(h))
+$$
+
+Read "Norm" as RMSNorm, "MultiHeadAttention" as GQA-with-RoPE, and "FFN" as SwiGLU (or a routed mixture of them), and these two lines *are* Llama, Mistral, Qwen, and DeepSeek. Stack them $$N$$ times and you have the processing stage of every modern LLM.
+
+#### Where the billions live
+
+"175 billion parameters" stops being abstract once you know the block. Every parameter in a GPT model sits in one of a handful of places:
+
+| Component | What's learned | Share of parameters (typical dense model) |
+| --------- | -------------- | ----------------------------------------- |
+| Embedding table $$E$$ | $$\lvert V \rvert \times d$$ meaning vectors | a few % |
+| Attention ($$W_Q, W_K, W_V, W_O$$ per block) | what to ask, advertise, share, and mix | ~1/3 |
+| FFN ($$W_{gate}, W_{up}, W_{down}$$ per block) | stored patterns and knowledge | ~2/3 |
+| Norms ($$\gamma$$) | scale | negligible |
+
+Build your own model and watch where the parameters go — the presets reconstruct GPT-2 and GPT-3 from their published shapes:
+
+<ParamCountDemo />
+
+Scaling a dense model up means a wider $$d$$, more heads, and more copies of the same block — GPT-2 small ($$d = 768$$, 12 blocks, 124M parameters) and GPT-3 ($$d = 12{,}288$$, 96 blocks, 175B) are the same drawing at different sizes. Scaling an MoE model adds the new axis: more experts per block, harvested $$k$$ at a time.
+
+#### A spotter's guide to modern architectures
+
+You can now read a model card the way a mechanic reads a spec sheet. The differences between the famous models are remarkably few:
+
+| Design choice | GPT-2 (2019) | Llama 3 (2024) | Mixtral / DeepSeek-V3 (MoE) |
+| ------------- | ------------ | -------------- | --------------------------- |
+| Positions (Ch. 4) | learned absolute | RoPE | RoPE |
+| Attention (Ch. 5) | full multi-head | GQA, $$g=8$$ | GQA / latent-compressed |
+| Norm | LayerNorm, pre-norm | RMSNorm, pre-norm | RMSNorm, pre-norm |
+| FFN | GELU, $$4d$$ | SwiGLU, $$\approx \frac{8}{3} d$$ | SwiGLU experts, routed top-$$k$$ |
+| Vocabulary (Ch. 2) | 50k BPE | 128k BPE | 32k–129k BPE |
+
+Every cell in that table is a section you've now read. The transformer of 2017 hasn't been replaced — it's been *sanded*: each part swapped for a leaner variant that ablations proved better, with MoE as the one genuinely structural addition.
+
+#### Out the top of the tower
+
+A token's vector enters the tower as a dictionary definition plus a position stamp. Dozens of rounds of *talk, digest, talk, digest* later, the vector at each position has become something much richer: a summary of everything relevant to predicting **what comes next** at that spot. One step remains — turning that final vector back into actual probabilities over the vocabulary, and choosing a word. That's Chapter 7.
+
+##### Key Takeaways:
+
+- **GPT is one block, stacked:** attention (tokens talk) plus a feed-forward network (tokens think alone), wrapped in residuals and norms, repeated $$N$$ times.
+- **The FFN is the model's memory:** a key–value store holding ~2/3 of all parameters — which is exactly why MoE targets it.
+- **Residuals and pre-norm keep the highway clean:** incremental edits to a residual stream, with normalization moved off the additive path — the change that made very deep towers trainable without rituals.
+- **The modern block is the classic block, sanded:** RMSNorm instead of LayerNorm, SwiGLU's learned gate instead of plain GELU — small empirical wins, universally adopted.
+- **MoE separates knowledge from cost:** route each token to the top-$$k$$ of $$n$$ expert FFNs (Mixtral: 47B held, 13B active; DeepSeek-V3: 671B held, 37B active), at the price of load-balancing care and full-memory residency.
+- **Model cards are now readable:** RoPE + GQA + RMSNorm + SwiGLU (+ experts) — five choices describe essentially every current open model.

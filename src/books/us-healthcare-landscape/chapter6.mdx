@@ -1,0 +1,74 @@
+---
+chapter: 6
+title: "Diagnosis: ICD-10 and the Language of Disease"
+description: "Where ICD came from, how ICD-10-CM codes are structured, how diagnoses land on claims, and how to turn codes into ML features — comorbidity indices, groupers, embeddings."
+sections:
+  - "A code for every way to be sick"
+  - "Anatomy of a code"
+  - "Try it: decompose real codes"
+  - "How diagnoses land on a claim"
+  - "The biases baked into diagnosis data"
+  - "From codes to features"
+  - "ICD-11 and what's next"
+---
+
+import Icd10AnatomyDemo from "./components/Icd10AnatomyDemo";
+
+#### A code for every way to be sick
+
+The **International Classification of Diseases (ICD)** is the world's oldest living data standard — it descends from the International List of Causes of Death adopted in 1893, and the WHO has maintained it since 1948. Its original job was counting deaths consistently across countries; its modern job in the US is far heavier: every diagnosis on every medical claim, the basis of DRG assignment (Chapter 3), risk adjustment (Chapter 10), quality measures, disease surveillance, and nearly every cohort definition in claims-based research.
+
+The US uses a national flavor: **ICD-10-CM** (Clinical Modification), maintained by the CDC's National Center for Health Statistics, with ~74,000 diagnosis codes — versus ~14,000 in ICD-9. The US switched famously late, in **October 2015** (Europe had moved in the 1990s), an event healthcare data people still date things by, because every longitudinal study crossing 2015 needs crosswalks (the official GEM mappings) and every time-series of "diabetes prevalence" shows a suspicious step change at the transition. There's also **ICD-10-PCS**, a separate 87,000-code system for *inpatient hospital procedures* — remember it exists and lives only on facility claims; Chapter 7 explains how it coexists with CPT.
+
+Codes update every October 1 (with a mid-year April update now too). New diseases get codes fast when needed — U07.1 (COVID-19) was live within months in 2020; Z-codes for social needs keep expanding.
+
+#### Anatomy of a code
+
+An ICD-10-CM code has 3–7 characters, and the structure is hierarchical by position:
+
+- **Character 1** (a letter): the chapter — E = endocrine, I = circulatory, C = neoplasms, F = mental/behavioral, S/T = injury, Z = "factors influencing health status."
+- **Characters 1–3**: the **category** (E11 = type 2 diabetes). Three-character categories are the natural rollup level for analytics.
+- **Characters 4–6** (after the dot): etiology, anatomic site, severity, laterality — each position refines the last.
+- **Character 7** (some chapters): the **encounter type** — A initial, D subsequent, S sequela — episode tracking built into injury and obstetric codes.
+
+Specificity is graded, and "unspecified" codes (usually ending in 9, like E11.9) are legal but increasingly penalized: payers downcode or deny them, and they often map to lower (or no) risk-adjustment value. That tension — clinicians documenting quickly vs. every downstream system wanting maximal specificity — generates a lot of the industry's coding workforce, and a lot of its NLP market.
+
+#### Try it: decompose real codes
+
+<Icd10AnatomyDemo />
+
+#### How diagnoses land on a claim
+
+Mechanics that matter enormously once you build features:
+
+- A professional claim (CPT-coded services, Chapter 7) carries up to **12 diagnosis codes**; an institutional claim carries up to **25**, with a designated **principal diagnosis** (the condition established after study to be chiefly responsible for the admission) plus a **present-on-admission (POA)** flag on each — the flag that distinguishes a complication the hospital caused from a condition the patient arrived with, and thus powers hospital-acquired-condition penalties.
+- Diagnoses are coded by **professional coders** (hospital side) or picked by clinicians from EHR shortlists (office side), guided by payer documentation rules. Nobody codes everything a patient *has*; they code what's *relevant to that encounter and its payment*.
+- **Coding follows incentives.** Under DRGs, documented MCCs raise payment; under HCC risk adjustment, documented chronic conditions raise plan revenue; in fee-for-service primary care with neither, chronic conditions are chronically *under*-coded. The identical patient generates different code sets in different payment environments — the single most important fact about diagnosis data.
+
+#### The biases baked into diagnosis data
+
+Before modeling on ICD codes, internalize the measurement model: **a diagnosis code is evidence of a *billed encounter where the condition was documented*, not of the condition itself.**
+
+- **Observability bias**: no visits → no codes. A member who avoids care looks healthy in claims. This is exactly the mechanism behind the Obermeyer et al. (*Science*, 2019) finding from Chapter 2 — less access, less utilization, lower apparent "risk."
+- **Payment-environment bias**: MA members' charts are actively mined for codable conditions; the same person in commercial coverage carries fewer codes. Cross-line-of-business models must account for this.
+- **Re-documentation rules**: risk adjustment requires chronic conditions be re-documented **every calendar year**, so chronic-disease flags built naively on one year of data flicker on and off. Standard practice: 2-year lookbacks for chronic-condition phenotypes.
+- **Rule-out pollution**: outpatient claims list diagnoses that justify *testing* ("R/O cancer" visits carry suspicious-finding codes). Confirmed-condition phenotypes typically require ≥2 outpatient claims on different dates or 1 inpatient claim — the "2+1" convention used throughout claims research (the CMS Chronic Conditions Warehouse algorithms are the canonical public reference).
+
+#### From codes to features
+
+Nobody feeds 74,000 raw indicator columns to a model. The standard rollup toolkit, in increasing order of sophistication:
+
+- **Category truncation**: first 3 characters. Cheap, surprisingly effective baseline.
+- **CCSR (Clinical Classifications Software Refined)**: AHRQ's free grouper mapping every ICD-10-CM code into ~540 clinically meaningful categories — the workhorse public grouper for feature engineering.
+- **Comorbidity indices**: the **Charlson Comorbidity Index** (Charlson et al., 1987 — 17–19 weighted conditions predicting mortality) and **Elixhauser** (1998 — ~31 conditions; AHRQ maintains official ICD-10 mappings). Decades old, still the standard "case-mix adjustment" covariates in every outcomes paper, and strong baseline features.
+- **HCCs**: CMS's payment grouper (Chapter 10) — condition categories with dollar-calibrated weights. Using HCC flags as features imports CMS's clinical curation for free.
+- **Proprietary groupers**: Johns Hopkins ACG, 3M CRG, Optum ERGs — commercial systems that bundle diagnoses (often + drugs) into person-level risk strata; ubiquitous inside payers.
+- **Learned representations**: treat a patient's code sequence like text. Word2vec-style code embeddings (Choi et al.'s Med2Vec line of work), and BERT-style pretraining over code sequences (Med-BERT, Rasmy et al., *npj Digital Medicine* 2021) consistently beat one-hot features on downstream prediction, and modern foundation-model work on structured EHR/claims sequences continues the trend. The mental shift: an ICD history is a *language*, with co-occurrence structure worth pretraining on.
+
+Practical wisdom: start with CCSR + Charlson + utilization counts; add embeddings when you have the data volume to earn them. And always trace a few patients end-to-end — the fastest way to catch a phenotype bug is reading one member's actual code timeline.
+
+#### ICD-11 and what's next
+
+The WHO released **ICD-11** in 2022 — natively digital, with post-coordination (compose "diabetes" + "right foot ulcer" instead of enumerating combinations). US adoption is years away (NCVHS discussions suggest the 2030s; the ICD-10 transition's cost casts a long shadow), so plan on ICD-10-CM for the rest of this decade. The nearer-term change is upstream: ambient AI documentation and LLM-assisted coding (Chapter 12) are beginning to change *who* assigns codes — which will change the biases in the data your models eat. When the coder becomes a model, the measurement model changes again.
+
+Next: the codes for what was *done* — CPT, HCPCS, and friends.

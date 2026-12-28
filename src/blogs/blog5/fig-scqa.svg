@@ -1,0 +1,62 @@
+<svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCQA opening: Situation, Complication, Question, Answer">
+  <defs>
+    <marker id="scqa-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="8" width="170" height="24" rx="12" fill="#f1f5f9" stroke="#e2e8f0"/>
+  <text x="105" y="24" text-anchor="middle" style="font:800 10px 'Inter',sans-serif; fill:#475569; letter-spacing:0.1em;">THE OPENING MINUTE</text>
+
+  <!-- box 1: situation -->
+  <rect x="20" y="66" width="150" height="164" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <circle cx="42" cy="66" r="14" fill="#1e3a8a"/>
+  <text x="42" y="71" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#f8fafc;">S</text>
+  <text x="36" y="100" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">SITUATION</text>
+  <text x="36" y="122" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Common ground</text>
+  <text x="36" y="143" style="font:400 11px 'Inter',sans-serif; fill:#334155;">The stable backdrop the</text>
+  <text x="36" y="158" style="font:400 11px 'Inter',sans-serif; fill:#334155;">room already accepts.</text>
+  <text x="36" y="185" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">“Mid-market renewals have</text>
+  <text x="36" y="199" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">anchored growth for</text>
+  <text x="36" y="213" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">three years.”</text>
+
+  <line x1="174" y1="148" x2="190" y2="148" stroke="#2563eb" stroke-width="2" marker-end="url(#scqa-ah)"/>
+
+  <!-- box 2: complication -->
+  <rect x="196" y="66" width="150" height="164" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <circle cx="218" cy="66" r="14" fill="#1d4ed8"/>
+  <text x="218" y="71" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#f8fafc;">C</text>
+  <text x="212" y="100" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">COMPLICATION</text>
+  <text x="212" y="122" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">The disruption</text>
+  <text x="212" y="143" style="font:400 11px 'Inter',sans-serif; fill:#334155;">What changed — and why</text>
+  <text x="212" y="158" style="font:400 11px 'Inter',sans-serif; fill:#334155;">it can't wait.</text>
+  <text x="212" y="185" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">“In Q3, mid-market</text>
+  <text x="212" y="199" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">churn doubled.”</text>
+
+  <line x1="350" y1="148" x2="366" y2="148" stroke="#2563eb" stroke-width="2" marker-end="url(#scqa-ah)"/>
+
+  <!-- box 3: question -->
+  <rect x="372" y="66" width="150" height="164" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <circle cx="394" cy="66" r="14" fill="#2563eb"/>
+  <text x="394" y="71" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#f8fafc;">Q</text>
+  <text x="388" y="100" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">QUESTION</text>
+  <text x="388" y="122" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">The open question</text>
+  <text x="388" y="143" style="font:400 11px 'Inter',sans-serif; fill:#334155;">The question the</text>
+  <text x="388" y="158" style="font:400 11px 'Inter',sans-serif; fill:#334155;">complication forces.</text>
+  <text x="388" y="185" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">“What's driving it — and</text>
+  <text x="388" y="199" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">can we reverse it by Q4?”</text>
+
+  <line x1="526" y1="148" x2="542" y2="148" stroke="#2563eb" stroke-width="2" marker-end="url(#scqa-ah)"/>
+
+  <!-- box 4: answer -->
+  <rect x="548" y="66" width="150" height="164" rx="4" fill="#1e3a8a"/>
+  <circle cx="570" cy="66" r="14" fill="#0f172a"/>
+  <text x="570" y="71" text-anchor="middle" style="font:700 13px 'Inter',sans-serif; fill:#f8fafc;">A</text>
+  <text x="564" y="100" style="font:700 11px 'Inter',sans-serif; fill:#93c5fd; letter-spacing:0.15em;">ANSWER</text>
+  <text x="564" y="122" style="font:700 14px 'Fraunces',serif; fill:#f8fafc;">Your main insight</text>
+  <text x="564" y="143" style="font:400 11px 'Inter',sans-serif; fill:#bfdbfe;">Say it first — it becomes</text>
+  <text x="564" y="158" style="font:400 11px 'Inter',sans-serif; fill:#bfdbfe;">the pyramid's top.</text>
+  <text x="564" y="185" style="font:italic 400 10px 'Inter',sans-serif; fill:#e0f2fe;">“It's onboarding, not</text>
+  <text x="564" y="199" style="font:italic 400 10px 'Inter',sans-serif; fill:#e0f2fe;">pricing — fix the first</text>
+  <text x="564" y="213" style="font:italic 400 10px 'Inter',sans-serif; fill:#e0f2fe;">30 days.”</text>
+</svg>

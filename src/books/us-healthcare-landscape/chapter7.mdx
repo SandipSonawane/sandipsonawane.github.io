@@ -1,0 +1,82 @@
+---
+chapter: 7
+title: "Procedures and Services: CPT, HCPCS, and the Billing Stack"
+description: "CPT codes and E/M levels, HCPCS and J-codes, modifiers, place-of-service and revenue codes, NDC-vs-J-code drug billing — and fraud/waste/abuse analytics."
+sections:
+  - "Four vocabularies for 'what was done'"
+  - "CPT: the AMA's franchise"
+  - "E/M levels: the codes everyone bills"
+  - "HCPCS Level II: supplies, ambulances, and J-codes"
+  - "The supporting cast: modifiers, POS, revenue codes"
+  - "Reading a claim line like a native"
+  - "ML application: fraud, waste, and abuse"
+  - "Try it: catch the upcoder"
+---
+
+import UpcodingRadarDemo from "./components/UpcodingRadarDemo";
+
+#### Four vocabularies for 'what was done'
+
+Chapter 6 covered *why* the patient was seen; this chapter covers *what was done about it*. Four code systems split the job, and knowing which appears where saves you weeks of confusion:
+
+| System | Maintained by | Used on | Covers |
+| --- | --- | --- | --- |
+| CPT (HCPCS Level I) | AMA | Professional claims, hospital outpatient | Physician services and procedures |
+| HCPCS Level II | CMS | Professional + institutional claims | Drugs administered (J-codes), DME, supplies, ambulance |
+| ICD-10-PCS | CMS | Inpatient facility claims only | Hospital inpatient procedures |
+| Revenue codes | NUBC | Institutional claims only | Which hospital department billed |
+
+The trap for newcomers: "procedure code" is ambiguous. On a surgeon's claim, the knee replacement is CPT 27447; on the hospital's inpatient claim for the same surgery, it's ICD-10-PCS 0SRD0J9. Same event, two vocabularies, two claims. Analytics that count surgeries from only one claim type undercount.
+
+#### CPT: the AMA's franchise
+
+**Current Procedural Terminology** — ~10,000+ five-digit codes — is created, maintained, and *licensed* by the American Medical Association. That last word matters: CPT is copyrighted, and licensing it earns the AMA hundreds of millions a year, a fact that surfaces in every debate about open healthcare data. The code set has three categories (Category I: the real codes; II: optional quality-tracking codes; III: temporary emerging-tech codes), organized into sections — E/M, Anesthesia, Surgery (10021–69990, the biggest block), Radiology, Pathology/Lab, and Medicine.
+
+Each CPT code carries the RVU values from Chapter 3 — code choice *is* payment determination. New codes go through the AMA's CPT Editorial Panel; valuation goes through the RUC. When a new service category emerges (telehealth, remote patient monitoring, AI-assisted diagnostics — CPT now has codes for autonomous AI retinal screening, e.g., 92229), the moment it gets a CPT code and an RVU is the moment it becomes a real business.
+
+#### E/M levels: the codes everyone bills
+
+**Evaluation & Management** codes are office visits, hospital visits, ER visits — the bread and butter of medicine, billed hundreds of millions of times a year. Office visits run 99202–99205 (new patient) and 99211–99215 (established), with the last digit encoding *complexity*. A 99215 pays roughly 3x a 99211. Historically leveled by documentation checkboxes (history/exam/decision-making bullet points — a system that spawned "note bloat"), the AMA's 2021 reform re-based office-visit leveling on **medical decision-making or total time**, a genuine simplification.
+
+The distribution of E/M levels a provider bills is the most-watched signal in billing-integrity analytics, because the incentive to drift upward is structural (each level up is more revenue for the same visit) and the drift is measurable: OIG reports have repeatedly documented rising E/M intensity in Medicare — "upcoding" when unjustified. Hold that thought for the demo.
+
+#### HCPCS Level II: supplies, ambulances, and J-codes
+
+CMS's **HCPCS Level II** (letter + 4 digits) covers what CPT doesn't: durable medical equipment (E-codes), ambulance (A-codes), and — most important for analysts — **J-codes: drugs administered by a clinician**. Chemotherapy infusions, biologics given in-office, injectable specialty drugs — billed as J-codes on *medical* claims, paid under the medical benefit at ASP+6% in Medicare Part B (Chapter 4).
+
+This creates the industry's most annoying data split: **the same drug can appear as an NDC on a pharmacy claim or a J-code on a medical claim** depending on who administers it and how the benefit is designed. A J-code is far coarser than an NDC — one J-code covers all manufacturers and package sizes, with quantity in "billing units" (e.g., per 10mg) that analysts routinely mis-multiply. Any analysis of specialty drug utilization — or any adherence/persistence model for infused biologics — must union both benefits or it will silently miss half the exposure. Tattoo this on your feature pipeline.
+
+#### The supporting cast: modifiers, POS, revenue codes
+
+- **Modifiers** — two-character suffixes that change a code's meaning or payment: -25 (significant separate E/M same day as a procedure — the most audited modifier in existence), -59 (distinct procedural service — the classic "unbundling" tool), -LT/-RT (laterality), -95 (telehealth). Modifier patterns are a rich fraud-detection feature precisely because they exist to *override* payment edits.
+- **Place of Service (POS)** — two-digit codes on professional claims: 11 office, 21 inpatient, 22 hospital outpatient, 23 ER, 02/10 telehealth. The backbone of site-of-care analytics (Chapter 3) — the same CPT in POS 11 vs 22 can differ in total allowed cost by 2–3x once facility fees enter.
+- **Revenue codes** — four digits, institutional claims only (the UB-04 form): 0450 ER, 0360 OR, 0250 pharmacy, 045x/0981 clinic. They tell you *which department* generated the charge; combined with CPT/HCPCS they let you reconstruct what a hospital outpatient encounter actually was.
+- **Bill type & DRG** — institutional claims also carry a bill type (inpatient vs outpatient vs SNF...) and, for inpatient, the DRG from Chapter 3.
+
+#### Reading a claim line like a native
+
+Put it together. A single professional claim line:
+
+> `CPT 99214, modifier -25, POS 11, dx E11.65 (pos 1), units 1, billed $260, allowed $128`
+
+reads: an established-patient office visit of moderate-high complexity, billed alongside a same-day procedure (that's the -25), in an office, for type 2 diabetes with hyperglycemia. An institutional outpatient line: `rev 0450 + CPT 99284 + dx R07.9` is an ER visit, level 4, for chest pain. Fluency at this level — glancing at code combinations and *seeing the encounter* — is the single most transferable skill in healthcare data science, and it's exactly what feature pipelines encode: encounter-type flags (ED visit = rev 045x or CPT 99281–99285 or POS 23), utilization counts by category, site-of-care mix, procedure flags.
+
+One warning that saves real money: **never count events by claim rows.** Claims get adjusted, reversed, and resubmitted; one ER visit can be five rows. Deduplicate to encounters first (member + date + facility logic), or every utilization number you produce is inflated. Chapter 9 covers the adjustment mechanics that cause this.
+
+#### ML application: fraud, waste, and abuse
+
+The National Health Care Anti-Fraud Association's conservative estimate puts healthcare fraud at ~3% of spending — $150B+ a year — and the DOJ's annual False Claims Act recoveries (healthcare is consistently the largest category) show it's not hypothetical. The FWA taxonomy:
+
+- **Upcoding**: billing a higher level than delivered (E/M drift, DRG severity inflation).
+- **Unbundling**: billing components separately to beat bundled rates (modifier -59 abuse; CMS's NCCI edits exist to catch the known pairs deterministically).
+- **Phantom billing**: services never rendered — the pure-fraud end.
+- **Medically unnecessary volume**: real services without indication (the durable-medical-equipment and genetic-testing schemes in DOJ takedowns).
+- **Kickbacks and steering**: referral patterns money can explain but medicine can't.
+
+The analytics stack mirrors the taxonomy: **rules** (NCCI edits, impossible-day flags — a provider billing >24 hours of timed codes in a day) catch the known; **peer-comparison outlier detection** catches the plausible-but-extreme (compare each provider's code mix, modifier rates, units-per-patient to specialty-and-geography peers — the demo below); **graph analytics** catch the organized (shared patients, addresses, and NPIs linking pill-mill networks); **supervised models** trained on confirmed investigation outcomes rank the queue. CMS's own Fraud Prevention System has run predictive models over Medicare FFS claims since 2011. Two operational truths temper the glamour: labels are scarce and delayed (investigations take years), so most deployed systems are outlier-ranking engines feeding human investigators; and the false-positive cost is real — flagging an honest oncologist's legitimately intense billing wastes investigator time and provider goodwill. Precision-at-top-k, not AUC, is the metric that matters.
+
+#### Try it: catch the upcoder
+
+<UpcodingRadarDemo />
+
+Next: the third vocabulary — drugs, and the beautiful mess of NDC, GCN, HICL, GPI, RxNorm, and ATC.

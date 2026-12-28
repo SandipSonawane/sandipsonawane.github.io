@@ -1,0 +1,150 @@
+---
+chapter: 12
+title: "Explainability: Which Tokens Made the Model Say That?"
+description: "Occlusion, integrated gradients, Shapley values, contrastive explanations, the logit lens, and 2025's attribution graphs — tracing a prediction back to its causes."
+sections:
+  - "The question the model never answers"
+  - "First instinct: just read the attention"
+  - "Occlusion: delete a token, see what breaks"
+  - "Gradients, and the saturation trap"
+  - "Shapley values: attribution as fair division"
+  - "Contrastive explanations: why this, and not that?"
+  - "Watching the answer form: the logit lens"
+  - "From attributions to circuits"
+  - "The practitioner's toolkit"
+---
+
+import TokenAblationDemo from "./components/TokenAblationDemo";
+import IntegratedGradientsDemo from "./components/IntegratedGradientsDemo";
+import ShapleyDemo from "./components/ShapleyDemo";
+import SaliencyCompareDemo from "./components/SaliencyCompareDemo";
+import LogitLensDemo from "./components/LogitLensDemo";
+
+#### The question the model never answers
+
+Eleven chapters in, you can compute $$\Pr(x_t \mid x_{<t})$$ by hand. Here's the question the machinery never answers on its own: ***why?*** Given *"Marie was born in Paris and speaks fluent"* → **French** at 78%, *which of those eight context tokens did the work?* Was it *Paris*? The *born in* pattern? The word *fluent* setting up a language slot?
+
+That question — **token attribution** for generative models — is this chapter's subject, and it matters far beyond curiosity. When a clinical model flags a note for sepsis risk, the reviewing physician needs to know *which phrases* drove the score. When a RAG system (Chapter 8) answers from documents, you want to know *which retrieved passage* the answer actually leaned on — that's citation. When a model produces something wrong or biased, attribution is the debugger. And in regulated industries, "the model said so" is not an acceptable line in an audit.
+
+One distinction frames everything that follows, so it goes first: an explanation can be **plausible** (looks reasonable to a human) without being **faithful** (actually reflects what the model computed). The entire craft of this field is chasing faithfulness — and being honest about where we still fall short. Note also what we're *not* doing here: asking the model to explain itself in prose. Self-explanations are generations like any other — fluent, plausible, and with no mechanical guarantee of faithfulness. We want explanations extracted from the *computation*, not the chat.
+
+#### First instinct: just read the attention
+
+You already own a tool that looks purpose-built for this. Attention weights (Chapter 5) literally describe how much each token *looked at* every other token — the Qwen3 flow map in the capstone paints them as ribbons. Surely the explanation is just: read the weights?
+
+It's a good instinct with three known failure modes. First, **there is no "the" attention**: Qwen3-0.6B has 16 heads × 28 layers = 448 attention maps per token, many doing bookkeeping (previous-token heads, attention sinks — patterns you met in the flow diagram) rather than anything semantic. Which one is "the explanation"? Second, **attention moves values, not outcomes** (Chapter 5): a token can be attended to heavily and contribute nothing — its value vector might be near-zero, or get erased by the very next layer's FFN. Looking is not using. Third, and damning: experiments in the famous *"Attention is not Explanation"* line of work showed you can often find *completely different* attention patterns that produce *the same predictions* — a fact that disqualifies raw attention as a faithful explanation by itself. (Refinements like **attention rollout** — multiplying attention maps across layers to track information flow, residual connections included — recover some signal, but the deeper fix is to change the question.)
+
+The lesson: don't ask what the model *looked at*. Ask what *changed the output*. Every method below is a different way of asking exactly that.
+
+#### Occlusion: delete a token, see what breaks
+
+The most honest tool in the box requires no math at all: **delete a token, rerun the model, measure the damage**. If removing *Paris* collapses p(French) from 78% to 12%, then *Paris* was doing 66 points of work. Run that for every position and you have an importance score per token — **occlusion**, or leave-one-out attribution:
+
+$$
+\text{importance}(x_i) = \Pr(y \mid x) - \Pr(y \mid x_{\setminus i})
+$$
+
+<TokenAblationDemo />
+
+Occlusion's virtue is that it's *causal by construction* — you intervened, the output moved, no interpretation needed. Its two prices: **cost** (one forward pass per token; for a 2,000-token context that's 2,000 inferences per explained token) and **distribution shift** (sentences with holes are weird inputs; the model may behave oddly for reasons unrelated to the deleted token's meaning).
+
+This humble method is also the engine of the current state of the art for RAG citation: **ContextCite** (2024) ablates random *subsets* of context sentences, fits a sparse linear surrogate model mapping "which sources were present" to the answer's log-probability, and reads off each source's weight — leave-one-out upgraded with statistics, cheap enough to run per generated statement. When a production system tells you *which document* an answer came from with actual fidelity, it's usually doing something of this family.
+
+#### Gradients, and the saturation trap
+
+Occlusion's cost problem has an obvious fix from Chapter 8: we own a machine that computes *how the output changes per tiny change of every input at once* — backpropagation. Take the gradient of the target logit with respect to each input embedding, dot it with the embedding itself ("how steep is the slope here × how far is this input from zero"), and you get **gradient × input** saliency — every token scored in a *single* backward pass:
+
+$$
+\text{attr}(x_i) = x_i \cdot \frac{\partial \, z_{\text{French}}}{\partial x_i}
+$$
+
+Fast — and frequently wrong, for a beautifully specific reason: **saturation**. A confident model sits on a *plateau*. If p(French) is already 0.78, nudging the *Paris* embedding infinitesimally changes almost nothing — the local gradient is near zero — so the method concludes Paris doesn't matter *precisely because it mattered so much that the model is sure*. The fix, **Integrated Gradients** (2017), is the chapter's prettiest idea: don't measure the slope *at* the input — measure it *all along the path* from an information-free baseline (an empty/padded context) to the real input, and accumulate:
+
+$$
+\text{IG}_i = (x_i - x'_i) \int_0^1 \frac{\partial F\big(x' + \alpha (x - x')\big)}{\partial x_i} \, d\alpha
+$$
+
+Walk the path yourself — the demo shows the saturation trap and the escape in one picture:
+
+<IntegratedGradientsDemo />
+
+IG comes with a rare luxury in this field: a *guarantee*. The attributions provably sum to exactly $$F(\text{input}) - F(\text{baseline})$$ — the **completeness axiom** — so every percentage point of the prediction is distributed somewhere, no leakage. In practice the integral is approximated with 20–50 gradient steps along the path: cheaper than occlusion's per-token rerun, principled where plain gradients lie. (The art is choosing the baseline — "what counts as *absence* of a token?" — which is IG's perennial knob.)
+
+#### Shapley values: attribution as fair division
+
+Both methods so far share a blind spot: tokens interact. *born in* matters *because* *Paris* follows; *Paris* and *fluent* partially overlap (each alone makes French plausible). Deleting one token at a time can't see redundancy or synergy. Game theory solved the general version of this problem in 1953: $$n$$ players cooperate to produce value $$v$$; what's each player's fair share? **Shapley's answer**: average each player's marginal contribution *over every possible order of arrival*:
+
+$$
+\phi_i = \sum_{S \subseteq N \setminus \{i\}} \frac{|S|!\,(n-|S|-1)!}{n!}\,\big[v(S \cup \{i\}) - v(S)\big]
+$$
+
+It's the *unique* division satisfying the fairness axioms (efficiency — shares sum to the total; symmetry — interchangeable players get equal shares; dummies get zero). For us: players are context tokens, $$v(S)$$ is the model's probability for the target with only subset $$S$$ present. Play the full game on three tokens:
+
+<ShapleyDemo />
+
+The catch is written in the formula: $$v$$ must be evaluated on **every subset** — $$2^T$$ model runs. Exact Shapley on a real prompt is hopeless, so practice runs on approximations: **sampling** random orderings instead of enumerating them, **KernelSHAP**'s weighted regression over sampled coalitions, and hierarchical variants that attribute to *spans* before descending into tokens (attribute paragraphs, then sentences, then words — the same trick ContextCite uses at the source level). The SHAP library packages all of this, and Shapley values remain the reference standard the cheaper methods get judged against.
+
+#### Contrastive explanations: why this, and not that?
+
+Here's a question hiding inside the question. "Why did the model say *French*?" is underspecified — compared to **what**? The recent insight (Yin & Neubig 2022, and a growing 2024–25 literature) is that contrastive framing makes attribution *sharper and more humanlike*: explain the **difference** between the prediction and a specific foil:
+
+$$
+\text{attr}_i = x_i \cdot \frac{\partial \,(z_{\text{French}} - z_{\text{foil}})}{\partial x_i}
+$$
+
+The gradient of a logit *difference* erases everything the two candidates share. Against *English*, "Marie speaks fluent ___" is equally good for both — what differs is *Paris*, so the contrastive map is essentially Paris alone. Change the foil and the explanation changes, *correctly*: each is an answer to a different question. The demo runs all four of this chapter's methods on the same sentence — disagreement included, because that disagreement is the honest state of the field:
+
+<SaliencyCompareDemo />
+
+#### Watching the answer form: the logit lens
+
+Attribution answers *which inputs*. A complementary question: *where in the network* does the answer happen? The transformer's residual stream (Chapter 6) makes a wonderful trick possible: the LM head expects a $$d$$-dimensional vector — and the residual stream is $$d$$-dimensional *everywhere*. So take the hidden state after *any* block, push it through the final norm and LM head as if the model were finished, and read out a "premature" prediction. That's the **logit lens**:
+
+<LogitLensDemo />
+
+The trajectory is the takeaway: predictions aren't computed at the end — they *crystallize across depth*, with syntax early, the semantic category ("a language is coming") in the middle layers, and the specific fact winning late, exactly where Chapter 6 said the knowledge-bearing FFNs live. The refined version (**tuned lens**, 2023) trains a small per-layer probe instead of borrowing the final head, fixing the logit lens's tendency to misread early layers. Lens-style readouts have become a standard debugging tool: *where* does the model commit to a hallucination? Which layer flips the answer when you add a misleading sentence?
+
+#### From attributions to circuits
+
+Everything so far treats the model as a function: inputs in, importance out. The frontier — **mechanistic interpretability** — opens the function and names the parts, and since 2024 it has moved startlingly fast:
+
+- **Features via sparse autoencoders (SAEs).** Chapter 3 warned that neurons are *superposed* — each mixes many concepts. SAEs decompose the residual stream into thousands of sparse, often startlingly monosemantic **features** ("Golden Gate Bridge," "deception in fiction," "Python f-strings"). Anthropic's 2024 scaling of SAEs to Claude — and the viral *Golden Gate Claude*, made by clamping one feature on — established features as the working unit of LLM anatomy.
+- **Attribution graphs / circuit tracing (2025).** [Anthropic's "Circuit Tracing" and "On the Biology of a Large Language Model"](https://www.anthropic.com/research/open-source-circuit-tracing) connect those features into **causal graphs**: which features activate which, layer by layer, from input tokens to the output logit — attribution not just to tokens but to the *intermediate concepts in between*. The famous findings read like biology: a model computing 36+59 with parallel approximate-and-exact pathways; a model *planning a rhyme several tokens ahead* while writing poetry. The tooling (circuit-tracer, with Neuronpedia integration) is open source — you can generate attribution graphs for open models like Gemma today.
+- **Causal interventions.** The verification standard underneath it all: **activation patching** — run the model on two contrasting prompts, splice an internal activation from one run into the other, see if the output flips. It's occlusion's logic moved *inside* the network, and it's how claims like "this fact is stored in these mid-layer FFNs" (the ROME line of work) are actually established.
+
+The through-line back to your question: token attribution says *"Paris* caused *French*"; circuit tracing aims to show the *route* — Paris's embedding → a "France" feature → a "language-of-place" feature → the French logit. Same question, increasing anatomical resolution.
+
+#### The practitioner's toolkit
+
+What to actually reach for, by situation:
+
+| You want | Reach for | Tooling |
+| -------- | --------- | ------- |
+| Quick saliency over a prompt | gradient × input, then IG if it looks noisy | Captum, Inseq |
+| Defensible per-token attribution | sampled Shapley / KernelSHAP | SHAP, Captum |
+| "Which source did the answer use?" (RAG citation) | ContextCite-style ablation + surrogate | ContextCite |
+| "Why A rather than B?" | contrastive gradients | Inseq (built-in contrastive targets) |
+| "Where in the network does it happen?" | logit/tuned lens, activation patching | TransformerLens, nnsight |
+| Feature-level anatomy | SAEs, attribution graphs | circuit-tracer, Neuronpedia |
+
+And three honest caveats to carry into any deployment. **Methods disagree** (you saw it) — treat agreement across two unrelated families (one perturbation-based, one gradient-based) as the real signal. **Faithfulness is measurable** — delete the top-k tokens your method flagged and check the prediction actually degrades (deletion curves); don't skip this. **Attribution is not justification** — knowing *Paris* caused *French* tells you what the model used, not whether using it was sound. That last judgment remains yours, which is, on reflection, exactly where you'd want it.
+
+Two chapters remain: the measurement question — how do we know whether any of this is actually good? — and then the grand tour: every piece of this book, running in order, through a real model.
+
+##### Further reading:
+
+- [Axiomatic Attribution for Deep Networks](https://arxiv.org/abs/1703.01365) — the Integrated Gradients paper; short and readable.
+- [Contrastive Explanations for Language Models](https://arxiv.org/abs/2202.10419) — Yin & Neubig; why "rather than what?" sharpens everything.
+- [ContextCite](https://arxiv.org/abs/2409.00729) — attribution for RAG, via ablation + sparse surrogate.
+- [On the Biology of a Large Language Model](https://transformer-circuits.pub/2025/attribution-graphs/biology.html) and the [open-source circuit tracing tools](https://www.anthropic.com/research/open-source-circuit-tracing) — the 2025 frontier.
+- [Inseq](https://github.com/inseq-team/inseq) — a toolkit wrapping most of this chapter for generative models.
+
+##### Key Takeaways:
+
+- **Faithful ≠ plausible:** the explanation must reflect the computation, not merely look reasonable — and the model's own prose explanations carry no such guarantee.
+- **Attention is a flow map, not an explanation:** 448 maps per token, looking ≠ using, and equivalent predictions can hide under different attention — ask what *changes the output* instead.
+- **Occlusion is causal and expensive; gradients are cheap and saturated:** Integrated Gradients bridges the two by accumulating gradients along a baseline→input path, with attributions guaranteed to sum to the prediction change.
+- **Shapley values are the fairness gold standard:** unique under the axioms, exact at $$2^T$$ runs, practical via sampling and KernelSHAP — and the benchmark other methods are judged against.
+- **Ask contrastive questions:** attributing $$z_{target} - z_{foil}$$ erases shared evidence and answers the question humans actually mean — with different foils giving legitimately different answers.
+- **The 2025 frontier is anatomical:** logit/tuned lenses watch answers crystallize across depth; SAEs name the features; attribution graphs trace causal routes from token to concept to logit, with open tooling you can run today.
+- **Verify, always:** deletion curves for faithfulness, cross-family agreement for confidence — and remember attribution explains the model, it doesn't absolve it.

@@ -1,0 +1,121 @@
+---
+chapter: 7
+title: "Generating Text: From Probabilities to Words"
+description: "Logits, softmax, temperature, top-k/top-p — plus beam search, speculative decoding, and constrained generation: the full output stage in practice."
+sections:
+  - "The last inch"
+  - "Step 1: logits — a score for every word"
+  - "Step 2: softmax and temperature"
+  - "Step 3: pick a token — greedy, beam, or sample"
+  - "Truncating the tail: top-k, top-p, min-p"
+  - "The supporting cast"
+  - "The loop, and why the first token feels slow"
+  - "Speculative decoding: a fast draft, a careful editor"
+  - "Constrained generation: when the output must parse"
+---
+
+import TemperatureDemo from "./components/TemperatureDemo";
+import TruncationDemo from "./components/TruncationDemo";
+import SpeculativeDemo from "./components/SpeculativeDemo";
+
+#### The last inch
+
+Our token vectors have climbed the full tower of transformer blocks. The vector at the final position now encodes everything the model can muster about *what should come next*. But it's still just $$d$$ numbers — and we need an answer in words. The output stage covers this last inch, and it's also where every practical knob you've seen on an API dashboard — temperature, top-p, stop sequences — actually operates. By the end of this chapter, none of those sliders will be mysterious, and neither will the deeper machinery (speculative decoding, constrained generation) running inside modern inference engines.
+
+#### Step 1: logits — a score for every word
+
+A single learned matrix $$W_{out} \in \mathbb{R}^{d \times |V|}$$ (often just the embedding table reused in reverse — the weight-tying trick from Chapter 3) maps the final vector $$h$$ to one raw score per vocabulary entry:
+
+$$
+z = h\,W_{out}
+$$
+
+These 50,257 raw scores (or 128,256 for Llama 3) are called **logits**. After *"The capital of France is"*, the logit for *Paris* might be 6.0, *Lyon* 1.4, *banana* somewhere deeply negative. Logits are unnormalized — arbitrary real numbers, not yet probabilities.
+
+One subtlety worth knowing: during training, the model computes logits at *every* position (each position predicts its own next token — that's how one sentence yields dozens of training signals). During generation, only the final position's logits matter, since that's where the next token gets chosen.
+
+#### Step 2: softmax and temperature
+
+The **softmax** function converts logits into a proper probability distribution, and here is where the famous **temperature** $$T$$ enters:
+
+$$
+\Pr(\text{token } i) = \frac{e^{z_i / T}}{\sum_{j} e^{z_j / T}}
+$$
+
+Take it apart:
+
+- **Exponentiation** makes everything positive and *amplifies gaps* — a logit lead of 2 becomes a probability ratio of $$e^2 \approx 7.4\times$$.
+- **The denominator** rescales so all probabilities sum to exactly 1.
+- **Temperature divides the logits first.** At $$T = 1$$, nothing changes. As $$T \to 0$$, gaps between logits are magnified until the top token takes everything — the model becomes deterministic. As $$T$$ grows past 1, gaps shrink and the distribution flattens toward "any token will do."
+
+The name is honest physics: in statistical mechanics the same formula describes particles at temperature $$T$$ — cold systems settle into the lowest-energy state, hot ones bounce everywhere. Feel it:
+
+<TemperatureDemo />
+
+#### Step 3: pick a token — greedy, beam, or sample
+
+Given the distribution, the simplest strategy is **greedy decoding**: always take the argmax. Deterministic and safe — but flat and repetitive in practice, prone to loops like *"I'm sorry. I'm sorry. I'm sorry."*
+
+A natural objection to greedy: the best *next token* isn't always the start of the best *continuation* — maybe *"The"* looks great now but leads nowhere, while a lower-ranked opening would have unlocked a much more probable sentence. **Beam search** addresses exactly this: keep the $$B$$ most probable partial continuations ("beams") alive in parallel, extend each by all candidates, keep the best $$B$$ of the results, repeat. It's a pruned search over futures rather than a single greedy walk. Beam search rules machine translation and speech recognition, where there's a well-defined "right answer" to find — but for open-ended chat it turns out to *worsen* the blandness problem (the highest-probability continuation of a conversation is reliably the most boring one), so chat systems rarely use it. The field's actual choice for open-ended text is sampling — made safe.
+
+Pure **sampling** (draw from the full distribution) fixes the monotony but occasionally lets a genuinely terrible token through — and one bad token becomes context for everything after it, so errors compound. The fix: sample, but *truncate the tail first*.
+
+#### Truncating the tail: top-k, top-p, min-p
+
+Three truncation schemes cover practice:
+
+- **Top-k:** keep only the $$k$$ highest-probability tokens (say, 50), renormalize among them, sample. Crude but effective — the long tail of nonsense is simply deleted. Its weakness: $$k$$ is fixed, but sometimes one token deserves 95% (keep almost nothing) and sometimes forty tokens are all plausible (keep many).
+- **Top-p (nucleus) sampling:** keep the *smallest set* of tokens whose probabilities sum to $$p$$ (say, 0.9). The kept set now adapts to the model's confidence — narrow when the model is sure, wide when it's genuinely uncertain. This adaptivity is why top-p has long been the default.
+- **Min-p:** a newer refinement gaining adoption in open-source serving stacks — keep every token whose probability is at least some fraction (say 5–10%) *of the top token's probability*. It scales the cutoff to confidence even more directly than top-p and behaves notably better at high temperatures, where top-p's fixed mass can still admit junk.
+
+Try all three rules on the same distribution:
+
+<TruncationDemo />
+
+A useful mental model for the settings you'll meet in the wild: **temperature reshapes the distribution; truncation decides how much of its tail is allowed to exist.** For factual Q&A and code, run cool ($$T \approx 0$$–0.3); for brainstorming and fiction, run warm ($$T \approx 0.8$$–1.2). And a standard tip from practice: tune temperature *or* top-p, not both at once — they fight over the same job, and the interaction is hard to reason about.
+
+#### The supporting cast
+
+Four more controls round out the typical API dashboard:
+
+| Setting | What it actually does |
+| ------- | --------------------- |
+| **Max length** | Hard cap on generated tokens — cost and runaway-output control, not quality. |
+| **Stop sequences** | Strings that immediately end generation — how structured outputs know when to stop. |
+| **Frequency penalty** | Subtracts from a token's logit *proportionally to how often* it has already appeared — fights word-level repetition. |
+| **Presence penalty** | Flat, one-time logit subtraction for any token that has appeared *at all* — nudges toward new topics rather than just new words. |
+
+Note where these operate: directly on the logits, *before* softmax. The whole sampling apparatus is a pipeline of small edits to $$z$$ followed by one exponential normalization. (Generation also ends, gracefully, when the model itself emits the end-of-sequence token from Chapter 2 — that's the model deciding it's done, as opposed to the system cutting it off.)
+
+#### The loop, and why the first token feels slow
+
+Zoom out and run the whole machine end to end: tokenize the prompt (Ch. 2), embed (Ch. 3), process through $$N$$ blocks with position-aware attention (Ch. 4–6), project to logits, sample one token (this chapter) — then **append that token to the context and run again**. Every word you watch stream out of ChatGPT is one full lap of this loop.
+
+The two phases of that loop have completely different performance characters, and serving systems treat them as separate problems:
+
+- **Prefill:** the first lap processes your whole prompt at once to fill the KV cache (Chapter 5). All positions compute in parallel — this phase is *compute-bound*, and it's the pause before the first word appears ("time to first token").
+- **Decode:** every later lap processes a single token, but must read the entire model's weights and the whole KV cache to do it — this phase is *memory-bandwidth-bound*. The steady rhythm of streaming text is the decode loop, and its speed is set by how fast the GPU can move bytes, not how fast it can multiply.
+
+You can *hear* the architecture in the latency — and the memory-bound nature of decode explains why the next idea wins so big.
+
+#### Speculative decoding: a fast draft, a careful editor
+
+Decode laps waste most of the GPU's arithmetic capacity — the weights take so long to *load* that the math is nearly free. **Speculative decoding** exploits this: pair the big model with a small, fast **draft model** (or a cheap extra prediction head, as in Medusa/EAGLE-style variants). The draft model races ahead and proposes, say, 5 tokens; the big model then checks *all 5 in one parallel forward pass* — which costs barely more than its usual single-token lap, because the bottleneck was always loading weights, not arithmetic.
+
+Accepted tokens (verified using a clever accept/reject rule that preserves the big model's *exact* output distribution — this is lossless, not an approximation) are kept; the first rejection discards the rest of the draft and the big model supplies the correction. Easy text — boilerplate, code syntax, common phrases — gets drafted in bulk and rubber-stamped; hard text falls back to the careful model. Typical speedups run 2–3×, and some form of speculative decoding now runs inside most production serving stacks. Run a few rounds yourself:
+
+<SpeculativeDemo />
+
+#### Constrained generation: when the output must parse
+
+One last practical idea, increasingly central in the age of tool-calling and agents. If the output *must* be valid JSON (or match a schema, or follow a grammar), sampling and hoping is not a strategy — one stray token breaks the parser. **Constrained generation** makes validity structural: at each step, the system computes which tokens could legally extend the output under the target grammar, and masks every illegal token's logit to $$-\infty$$ before sampling — the same mechanism as the causal mask, repurposed as a grammar cop. The model literally *cannot* emit invalid output. This is what "JSON mode" and structured-output features are under the hood, and it composes cleanly with everything above: the grammar decides what's *allowed*, the model's distribution decides what's *likely* among the allowed.
+
+And with that, the machine is complete — input, processing, output, and the serving tricks around them. What we haven't explained is the step that makes it all worth building: how those hundreds of billions of parameters get their values. Training is Chapter 8.
+
+##### Key Takeaways:
+
+- **Logits, then softmax:** one matrix (often the tied embedding table) maps the final vector to a score per token; softmax with temperature turns scores into probabilities — $$T \to 0$$ sharpens toward argmax, $$T > 1$$ flattens.
+- **Match the decoder to the task:** greedy/beam for tasks with a right answer (translation), truncated sampling for open-ended text — top-k is fixed-size, top-p adapts to confidence, min-p scales to the leader.
+- **Everything is a logit edit:** penalties, stop logic, and even JSON-grammar enforcement are just modifications to $$z$$ before the softmax.
+- **Prefill is compute-bound, decode is memory-bound:** the first-token pause and the streaming rhythm are the two phases of the generation loop, and they're optimized separately.
+- **Speculative decoding turns idle arithmetic into speed:** a cheap drafter proposes several tokens, the big model verifies them in one pass, provably preserving its exact distribution — 2–3× faster generation for free.

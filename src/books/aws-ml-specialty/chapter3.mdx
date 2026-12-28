@@ -1,0 +1,79 @@
+---
+chapter: 3
+title: "Data Engineering II: ETL and Orchestration"
+description: "Glue, Athena, EMR, warehouses, migration tools, and the orchestration services that wire pipelines together — Domain 1's transformation half."
+sections:
+  - "Glue: the serverless ETL backbone"
+  - "Athena and the query-in-place pattern"
+  - "EMR: when you need the cluster"
+  - "Warehouses and databases on the exam"
+  - "Moving data into AWS"
+  - "Orchestration: Step Functions and friends"
+  - "Try it: pick the right service"
+  - "Exam traps in this domain"
+---
+
+import EtlPickerDemo from "./components/EtlPickerDemo";
+
+#### Glue: the serverless ETL backbone
+
+**AWS Glue** is three exam-relevant things in one service:
+
+1. **Glue Data Catalog** — a central metadata store: databases and tables describing where data lives (S3 paths, JDBC sources) and what schema it has. Athena, Redshift Spectrum, and EMR all read the same catalog, which is why it's called the "single source of truth" for the lake.
+2. **Glue Crawlers** — jobs that scan a data store, *infer* the schema, and populate the catalog automatically — including discovering partitions. "New files arrive daily; make them queryable in Athena" → schedule a crawler.
+3. **Glue ETL jobs** — serverless Apache Spark (Python or Scala) that you don't provision clusters for. You pay per DPU-hour while the job runs. Glue can also run streaming ETL, and its **FindMatches** ML transform deduplicates records without writing matching logic.
+
+Two adjacent tools share the brand: **Glue DataBrew**, a *no-code, visual* data-preparation tool (250+ point-and-click transformations) for analysts — the answer whenever the scenario says "without writing code" — and **Glue Studio**, a visual authoring layer over Glue jobs.
+
+#### Athena and the query-in-place pattern
+
+**Amazon Athena** runs standard SQL (Presto/Trino under the hood) **directly against S3** — serverless, no cluster, priced per TB of data scanned. It's the exam's default answer for *ad-hoc* analysis of lake data: "analysts need to run occasional SQL on logs in S3" → Athena, full stop. Because billing is per byte scanned, everything from Chapter 2 compounds here: Parquet + compression + partitioning can cut a query's cost by an order of magnitude, and "how do we make Athena cheaper?" is answered with formats and partitions, never with "a bigger cluster" (there is no cluster).
+
+Athena pairs with **QuickSight** for dashboards (Chapter 4) and reads schemas from the Glue Catalog. Its boundary: it *queries*; it doesn't transform at scale (that's Glue/EMR) and it isn't a data warehouse (that's Redshift).
+
+#### EMR: when you need the cluster
+
+**Amazon EMR** is managed big-data clusters — Spark, Hadoop, Hive, Presto, Flink — on EC2 you control. Versus Glue: EMR gives you the full open-source ecosystem, custom libraries, long-running or massive jobs, and spot-instance economics; Glue gives you zero cluster management. The exam reflex: *"petabyte-scale Spark job," "specific Hadoop-ecosystem tool," "existing Spark codebase needing full control"* → EMR; *"serverless ETL with least ops"* → Glue.
+
+Cost detail worth points: EMR clusters use **core nodes** (run HDFS + tasks) and **task nodes** (tasks only, no HDFS) — task nodes on **spot instances** are the safe, cheap way to add burst capacity, because losing one doesn't lose data. ML-adjacent detail: **Spark MLlib** runs on EMR for distributed training, and the **SageMaker Spark library** lets a Spark DataFrame train directly on SageMaker.
+
+#### Warehouses and databases on the exam
+
+- **Redshift** — the columnar **data warehouse** for structured, repeated, joined analytics at scale. **Redshift Spectrum** queries S3 data *from* Redshift without loading it — the reflex when "warehouse users also need the lake." Loading path: Firehose → S3 → `COPY` into Redshift.
+- **RDS / Aurora** — transactional (OLTP) row stores; they appear as *sources* to extract training data from, not analytics engines.
+- **DynamoDB** — serverless key-value NoSQL; appears as a low-latency feature/prediction store or as a source (streamable via DynamoDB Streams).
+- **OpenSearch** — full-text search and log analytics; a Firehose destination.
+- **Timestream / DocumentDB / Neptune** — time-series, document, and graph stores; recognize the one-line use case each.
+
+#### Moving data into AWS
+
+For data that arrives in bulk rather than as a stream:
+
+- **DMS** (Database Migration Service) — replicates databases into AWS, continuously if desired (CDC). Source stays live during migration. DMS does *minimal transformation* — it moves rows; pair with Glue to reshape them.
+- **DataSync** — bulk transfer from on-prem NFS/SMB file systems to S3/EFS/FSx over the network.
+- **Snow family** — **Snowball Edge** (~80 TB per device, some local compute) and **Snowmobile** (a literal truck, exabyte class) for when the network math doesn't close: at 1 Gbps, 100 TB takes ~10 days saturated; the exam expects you to pick hardware when volumes are huge or links are thin.
+- **Storage Gateway** — hybrid: on-prem apps keep a local interface while data lands in S3.
+
+#### Orchestration: Step Functions and friends
+
+Pipelines need a conductor, and the exam tests which one:
+
+- **AWS Step Functions** — the modern default: serverless state machines with branching, retries, error handling, and parallelism; native integrations with SageMaker (training, tuning, batch transform), Glue, Lambda, and EMR. "Orchestrate a multi-step ML workflow with retries" → Step Functions.
+- **Lambda** — glue code and event-driven triggers (S3 upload → start Glue crawler). Its limits are the exam tell: **15-minute** max runtime and modest memory — any option running training *inside* Lambda is wrong.
+- **AWS Batch** — run arbitrary Docker containers as queued batch jobs with managed compute (spot-friendly). Long-running containerized processing that isn't Spark-shaped → Batch.
+- **Amazon EventBridge** — schedules and event routing: "kick off retraining nightly at 2 a.m." → EventBridge rule → Step Functions.
+- **AWS Data Pipeline** — the legacy scheduler; on modern exams it loses to Step Functions/Glue workflows unless the question is clearly dated.
+- **SageMaker Pipelines** — orchestration *specifically for* SageMaker ML steps, with lineage and a model registry (Chapter 11). If the whole workflow lives inside SageMaker, it beats Step Functions for "purpose-built" phrasing.
+
+#### Try it: pick the right service
+
+<EtlPickerDemo />
+
+#### Exam traps in this domain
+
+- **Glue vs EMR** is "serverless + least ops" vs "full control + open-source ecosystem." Both run Spark; the qualifier decides.
+- **Athena vs Redshift**: ad-hoc, serverless, query-in-place vs. loaded, provisioned, repeated enterprise BI. "Occasional" → Athena; "complex joins across marts, thousands of dashboards" → Redshift.
+- **Crawler before query.** If new S3 data "doesn't show up in Athena," the missing step is a Glue crawler (or `MSCK REPAIR TABLE` for new partitions).
+- **Lambda's 15 minutes.** Any heavy transform or training job in Lambda is a trap option.
+- **DataBrew = no code.** "Business analysts must clean data without writing code" → DataBrew, not a Glue Spark job.
+- **Network math for Snowball.** If moving the data over the wire takes weeks, ship the device.

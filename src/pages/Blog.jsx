@@ -5,6 +5,7 @@ import { MDXProvider } from "@mdx-js/react";
 import BlogsHeader from "../components/blogs_components/BlogsHeader";
 import RelatedBlogs from "../components/blogs_components/RelatedBlogs";
 import BlogsContent from "../components/blogs_components/BlogsContent";
+import mdxComponents from "../components/blogs_components/customContent/mdxComponents";
 
 const Blog = () => {
   const { id } = useParams();
@@ -23,7 +24,7 @@ const Blog = () => {
           className="w-full sm:w-2/3 text-left mt-10 sm:mt-0 md:mx-10 px-4 mdx-content"
           ref={contentRef}
         >
-          <MDXProvider>
+          <MDXProvider components={mdxComponents}>
             <blog.Component />
           </MDXProvider>
         </div>

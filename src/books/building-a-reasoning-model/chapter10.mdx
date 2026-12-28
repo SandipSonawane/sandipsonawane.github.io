@@ -1,0 +1,71 @@
+---
+chapter: 10
+title: "The Modern Reasoning Recipe"
+description: "Assembling the levers into a pipeline: the R1 four-stage recipe, hybrid thinking modes, effort controls, and how the recipe generalizes across today's models."
+sections:
+  - "From techniques to a product"
+  - "Try it: the R1 pipeline, stage by stage"
+  - "The design logic of alternation"
+  - "Hybrid thinking: one model, two modes"
+  - "Try it: the effort dial"
+  - "Adaptive thinking and routers"
+  - "The recipe beyond DeepSeek"
+---
+
+import PipelineExplorerDemo from "./components/PipelineExplorerDemo";
+import EffortDialDemo from "./components/EffortDialDemo";
+
+#### From techniques to a product
+
+Chapters 3 through 9 handed you parts: prompting, sampling, verifiers, search, evaluation, policy gradients, GRPO, distillation. No shipped model is built from any single one. This chapter is the assembly manual — how the parts compose into the pipelines behind R1, Qwen3, and the hybrid thinkers, and what new engineering appears only at assembly time (mode switches, thinking budgets, effort routing).
+
+The R1 pipeline is the canonical example, both because it's fully published and because its shape — *alternating* supervised and reinforcement stages — became the template everyone else's recipe riffs on.
+
+#### Try it: the R1 pipeline, stage by stage
+
+Click through the four stages. For each, note what flows in, what comes out, and — the most instructive column — what breaks if you skip it.
+
+<PipelineExplorerDemo />
+
+#### The design logic of alternation
+
+Why SFT → RL → SFT → RL, rather than one long run of either? Because the two methods have complementary failure modes, and each stage exists to repair the previous one's side effects:
+
+- **SFT is a formatter and a stabilizer; it cannot exceed its data.** Cold-start SFT fixed R1-Zero's unreadable thinking, but no amount of imitation would have pushed AIME to 79%.
+- **RL grows capability; it erodes everything unrewarded.** The reasoning-RL stage made the model brilliant *at what the verifier could see*, while degrading prose, chat, and breadth — unmeasured virtues decay under optimization pressure (Goodhart's law, applied to gradient descent).
+- **Rejection-sampling SFT converts RL's gains into clean data.** The RL checkpoint is treated as a *data generator*, not a product: 600k verified chains, plus 200k general examples to restore breadth, fine-tuned **from the base model again**. RL's discoveries, re-learned calmly.
+- **The final RL pass mixes reward types.** Verifiers grade what's checkable; learned reward models grade helpfulness and safety. Chapter 6's split — benchmark-based and judgment-based evaluation — reappears here as two reward sources *in the same training run*.
+
+The meta-lesson: capability and behavior are trained separately. RL is where capability comes from; SFT is how it's packaged for humans.
+
+#### Hybrid thinking: one model, two modes
+
+The first-generation reasoning models thought always, about everything — o1 would deliberate over "hi". The obvious product fix: make thinking *optional within one model*. Qwen3's mechanism is charmingly concrete. The model is post-trained on a mix of long-CoT and direct-answer data, formatted so that thinking lives in a `<think>…</think>` block; **no-think mode simply pre-fills an empty `<think></think>`** in the template. The model, conditioned on an already-closed (empty) thinking block, proceeds straight to the answer. The mode switch is a *prompt artifact* — Chapter 2's claim that special tokens are where thinking lives, now a product feature.
+
+The same idea wears different interfaces across the industry: Claude exposes extended thinking with a **token budget** (akin to Chapter 9's budget forcing, productized); gpt-oss takes a **reasoning effort** setting (low/medium/high) in the system prompt; GPT-5 hides the choice behind a **router** that decides per query how hard to think. Different dials, one underlying economy: deliberation tokens for accuracy.
+
+#### Try it: the effort dial
+
+Play deployment engineer: pick a task, then pick an effort level. The sweet spot — best accuracy *per dollar* that still meets the task's accuracy bar — moves with difficulty, which is the entire case for making effort adjustable.
+
+<EffortDialDemo />
+
+#### Adaptive thinking and routers
+
+The dial's existence raises the obvious next question: who turns it? Making the *model itself* (or a small router in front of it) choose its thinking depth per query is the active frontier — recent work trains difficulty-aware compute allocation directly into the policy with length-aware rewards (penalize tokens spent on problems the model gets right quickly without them). Today's practical state: routers and effort settings work well at the granularity of *query class*; per-query self-calibration remains imperfect, with models still prone to over-thinking easy inputs (Chapter 11 measures this) — knowing *when to stop thinking* turns out to be a harder learning problem than thinking itself.
+
+#### The recipe beyond DeepSeek
+
+Zoom out and the same assembly recurs everywhere, with local variations worth knowing:
+
+| Model family | Distinctive twist on the recipe |
+| ------------ | ------------------------------- |
+| **Qwen3** | Hybrid thinking via template; small models distilled from the flagship (strong-to-weak), echoing R1-Distill |
+| **Kimi k-series** | Long-CoT RL with explicit length penalties to fight verbosity from day one |
+| **Magistral / Open-Reasoner-Zero** | RLVR-from-base replications confirming the R1-Zero result generalizes |
+| **gpt-oss / o-series** | Effort levels as a first-class API parameter; heavy tool use *inside* the chain of thought |
+| **Claude (extended thinking)** | Budgeted thinking with visible summaries; emphasis on faithful, monitorable chains |
+
+Two more assembly-time ingredients deserve a mention because they predate the "reasoning" stages entirely. **Mid-training** (continued pre-training on reasoning-dense corpora — math, code, textbooks, synthetic worked solutions) raises the base model's latent ability before any post-training touches it; recall from Chapter 8 that RL amplifies what's latent, so this quietly determines the ceiling. And **context length** matters mechanically: a model that thinks for 30k tokens needs the long-context training and the serving memory (Chapter 2's KV cache) to hold them.
+
+That's the whole machine, assembled. What remains is honesty about where it creaks — overthinking, unfaithful chains, reward hacking — and how to operate it in production anyway. Failure modes are next.

@@ -1,0 +1,93 @@
+---
+chapter: 1
+title: "What Makes a Model \"Reason\"?"
+description: "The pause before the answer: what reasoning means for LLMs, how it differs from pattern matching, and the three levers every reasoning model is built from."
+sections:
+  - "The pause before the answer"
+  - "A working definition"
+  - "Pattern matching and where it runs out"
+  - "Try it: anatomy of a chain of thought"
+  - "Three levers for better reasoning"
+  - "A short history of thinking machines"
+  - "Reasoning is not free"
+  - "The road ahead"
+---
+
+import CotAnatomyDemo from "./components/CotAnatomyDemo";
+import ReasoningTimelineDemo from "./components/ReasoningTimelineDemo";
+
+#### The pause before the answer
+
+Ask a 2023-era chatbot a hard competition math problem and it would answer instantly — fluently, confidently, and usually wrongly. Ask a modern reasoning model the same question and something different happens: it *pauses*. Behind the scenes it produces hundreds or thousands of words of private deliberation — restating the problem, trying an approach, catching an error, backtracking, double-checking — and only then commits to an answer. On the AIME math olympiad qualifier, that pause is the difference between GPT-4o's 12% and o1's 74%.
+
+This book is about how that pause is built. Not philosophically — mechanically. By the end you will know exactly what happens inside the training pipelines of o1-style and DeepSeek-R1-style models, why each stage exists, what it costs, and where it fails. The remarkable thing, as we'll see, is that no new architecture is involved: a reasoning model is the same transformer playing the same next-token game, steered — by prompts, by inference strategies, and ultimately by reinforcement learning — into spending more computation per problem before answering.
+
+If you want the foundations of that underlying machine — attention, embeddings, training — see the companion book *Foundations of Large Language Models*. Here we need only its surface: a model that, given text, predicts the next token. Our subject is what you can build on top of that.
+
+#### A working definition
+
+"Reasoning" is a loaded word, so let's pin down the narrow, practical sense in which this book uses it:
+
+> **Reasoning**, in the context of LLMs, is the model's ability to produce **intermediate steps** — a chain of thought — before its final answer, in a way that improves the reliability of that answer on multi-step problems.
+
+Three things about this definition are worth noticing. First, it is *behavioral*: it says nothing about whether the model "really" understands, only about what it emits and how that affects accuracy. Whether LLM reasoning resembles human reasoning is an open research question this book won't pretend to settle. Second, it is *mechanistic*: intermediate steps are ordinary generated tokens. There is no separate reasoning module — the "thinking" is text, produced by the same autoregressive loop as everything else. Third, it is *graded*: reasoning is a spectrum, not a switch. Ordinary instruction-tuned models already reason a little when prompted to; dedicated reasoning models do it natively, at length, and far more reliably.
+
+A useful contrast is a symbolic logic engine or theorem prover. Those systems apply explicit rules and *guarantee* their conclusions follow from their premises. An LLM guarantees nothing: it generates each step probabilistically, based on patterns in training data, and its steps can look impeccable while being wrong. That gap — convincing-looking steps versus correct steps — is why evaluation (Chapter 6) and verification (Chapter 5) get whole chapters.
+
+#### Pattern matching and where it runs out
+
+Why do base LLMs need help with reasoning at all? Because of what pre-training optimizes. A model trained to predict the next token over terabytes of text becomes a superb *statistical pattern matcher*. Prompt it with *"The capital of Germany is"* and it says *"Berlin"* — not by consulting a map, but because that association is burned into its weights by countless co-occurrences.
+
+Pattern matching scales astonishingly far. Classic syllogism traps — *"All birds can fly. A penguin is a bird. Can penguins fly?"* — are handled gracefully by big models, because the penguin exception is itself a pattern that appears all over the training data. But the cracks show in predictable places:
+
+- **Novelty.** Problems whose structure genuinely isn't in the training data — fresh competition problems, unusual logic puzzles — can't be answered by recall.
+- **Depth.** Multi-step arithmetic and constraint puzzles require *composing* many small operations. Each token of a direct answer gets only one forward pass of fixed computation; a six-step problem doesn't fit.
+- **Self-monitoring.** A pattern matcher has no inner check that notices "wait, that contradicts what I said two lines ago" — unless it's been given a way to externalize and revisit its own intermediate results.
+
+The whole reasoning-model program is a response to these three failure modes: give the model more computation per problem (not per token), let it compose steps explicitly, and teach it to inspect and correct its own work.
+
+#### Try it: anatomy of a chain of thought
+
+The demo below dissects one chain of thought. Toggle between a direct answer and a stepwise one, and generate the steps one at a time. Watch what each step *does* — restate, decompose, compute, verify — and notice that every step becomes context that later steps can read. That last point is the key mechanism: a transformer's chain of thought is **working memory written into the visible token stream**.
+
+<CotAnatomyDemo />
+
+#### Three levers for better reasoning
+
+Every technique in this book — and essentially every production reasoning model — pulls some combination of three levers, applied *on top of* a conventionally trained (pre-trained + instruction-tuned) LLM:
+
+1. **Inference-time compute scaling.** Improve answers without touching the weights, by spending more computation when the model is used: prompt it to think step by step (Chapter 3), sample many solutions and vote (Chapter 4), or search over reasoning steps with a verifier (Chapter 5). The model is fixed; you buy accuracy with tokens.
+2. **Reinforcement learning.** Change the weights by rewarding correct final answers, letting the model *discover* effective thinking strategies by trial and error (Chapters 7–8). This is what separates a true reasoning model like R1 from a cleverly prompted base model — and it relies on **verifiable rewards**: domains like math and code where correctness can be checked automatically.
+3. **Distillation.** Transfer reasoning from a strong model to a smaller or cheaper one by fine-tuning on the strong model's worked solutions (Chapter 9). This is how reasoning went from frontier-lab exclusive to running on a laptop within months.
+
+The levers compose. DeepSeek-R1's actual pipeline (Chapter 10) interleaves all three: distilled "cold start" data, then RL, then fine-tuning on its own filtered outputs, then more RL. Keep the three levers in mind and every reasoning paper you read becomes easier to place.
+
+#### A short history of thinking machines
+
+It is easy to forget how fast this happened. Chain-of-thought prompting was discovered in 2022; by 2025 "how many seconds should the model think" was a product setting. The interactive timeline below walks through the milestones; click around and notice the arc — each stage turns the previous stage's *trick* into *infrastructure*.
+
+<ReasoningTimelineDemo />
+
+#### Reasoning is not free
+
+Before we romanticize the pause, three sober facts that shape everything downstream.
+
+**Reasoning costs tokens, and tokens cost money and time.** Each generated token is a full forward pass. A response that thinks for 5,000 tokens before a 100-token answer costs ~50× the compute of the direct answer, and the user waits for it. Multi-sample strategies (Chapter 4) multiply cost again.
+
+**Reasoning models can overthink.** On easy questions, long deliberation wastes money and can even *reduce* accuracy — the model talks itself out of a correct first instinct. Knowing when *not* to think is a genuine design problem (Chapters 11–12), and it's why hybrid models with thinking toggles exist.
+
+**The steps shown are not always the reason.** A model's chain of thought can be unfaithful: the stated steps may rationalize an answer reached by other means. We'll confront this honestly in Chapter 11 — it matters both for trusting models and for the safety hope of monitoring their thoughts.
+
+#### The road ahead
+
+The book follows the same staged path a lab would: **engine → measurement → inference-time methods → training methods → practice.**
+
+- **Chapter 2** builds intuition for the text-generation engine underneath: the autoregressive loop, sampling controls, and why long thinking is computationally expensive.
+- **Chapters 3–5** scale inference-time compute: chain-of-thought prompting, then sampling-and-voting, then verifiers and search over reasoning trees.
+- **Chapter 6** builds honest evaluation: answer extraction, symbolic verification, pass@k, and benchmark pitfalls — the measuring stick for everything else.
+- **Chapters 7–8** are the heart: reinforcement learning from first principles, then RLVR and GRPO — the exact algorithm behind DeepSeek-R1, worked by hand.
+- **Chapter 9** covers distillation: STaR, rejection sampling, R1-Distill, and the s1 budget-forcing result.
+- **Chapter 10** assembles the full modern recipe and the hybrid-thinking models it produces.
+- **Chapters 11–12** finish with failure modes — overthinking, unfaithfulness, reward hacking — and a practitioner's guide to reasoning models in agents and production.
+
+One promise throughout: nothing beyond high-school algebra, and an interactive demo wherever a picture you can poke at beats a paragraph.

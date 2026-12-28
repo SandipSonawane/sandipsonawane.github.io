@@ -1,0 +1,100 @@
+---
+chapter: 6
+title: "Attention, Optimized: From FlashAttention to Latent Compression"
+description: "Why attention drowns in memory traffic, the online-softmax trick that saves it, FlashAttention 1 through 4, and the cache-shrinking lineage from GQA through MLA and hybrid linear attention to DeepSeek-V4's compressed sparse attention."
+sections:
+  - "The bottleneck inside the bottleneck"
+  - "Why naive attention drowns"
+  - "Online softmax: the enabling trick"
+  - "FlashAttention: never write the matrix"
+  - "Four generations in ten years"
+  - "Shrinking the cache: GQA, MLA"
+  - "Hybrid linear attention: a state instead of a cache"
+  - "Sparse and compressed attention: not every token matters"
+  - "The long-context toolkit, assembled"
+---
+
+import OnlineSoftmaxDemo from "./components/OnlineSoftmaxDemo";
+import KvCompressionDemo from "./components/KvCompressionDemo";
+
+#### The bottleneck inside the bottleneck
+
+Chapter 2 flagged the term in the FLOP ledger that refuses to stay small: attention, the only computation whose cost grows with *context length* rather than parameter count. Chapter 5's engine made everything around it efficient — which only sharpens the question, because at 32k context, attention *is* the step. This chapter is the story of making one equation fast:
+
+$$
+\text{Attention}(Q, K, V) \;=\; \text{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right) V
+$$
+
+It's told in two campaigns that map exactly onto the two ledgers. The **FlashAttention** campaign accepts the FLOPs but refuses the *bytes* — same math, radically less memory traffic. The **architecture** campaign (GQA → MLA → hybrid linear layers → sparse and compressed attention) goes further and shrinks the cache itself — changing the model, with the inference bill in mind from day one. The second campaign moved fastest in 2026, and the chapter's back half is where this book changed the most since its first printing.
+
+#### Why naive attention drowns
+
+Follow the bytes through the naive implementation at prefill, sequence length $$T$$. Computing $$QK^{\top}$$ produces a $$T \times T$$ score matrix — at $$T = 8192$$, that's 67 million entries *per head, per layer*. The naive kernel writes this matrix to HBM, reads it back for softmax, writes the result, reads it again to multiply by $$V$$. Memory traffic for the matrix is $$O(T^2)$$ against useful arithmetic of $$O(T^2 d)$$ — an arithmetic intensity stuck around the head dimension at best, and in practice far worse from all the round trips. Where a weight matmul sails along the roofline's flat roof, naive attention sits pinned against the slanted one, *and* it occupies $$O(T^2)$$ of memory just for scratch — at 32k context, a single head's score matrix is 2 GB.
+
+The painful part: those intermediate scores are *pure scaffolding*. Nobody wants the $$T \times T$$ matrix; we want only the small $$T \times d$$ result. We're paying the memory mountain's full toll to ship scaffolding down and up the cliff.
+
+The obvious fix — compute attention in pieces that stay in the 200-KB-per-SM on-chip SRAM — runs into softmax, which seems to *need* the entire row before it can normalize anything: every entry's denominator $$\sum_j e^{x_j}$$ (and the max subtracted for numerical safety) depends on every other entry. Softmax holds the whole row hostage.
+
+#### Online softmax: the enabling trick
+
+The hostage situation has a beautiful escape, published quietly in 2018 and weaponized in 2022. You can compute an *exact* softmax in one streaming pass, holding just two scalars: the running maximum $$m$$ and the running sum $$s$$ of exponentials *relative to that maximum*. When a new score $$x$$ arrives and beats the old max, you retroactively repair the sum with one multiplication — every previous term $$e^{x_j - m_{\text{old}}}$$ becomes $$e^{x_j - m_{\text{new}}}$$ by the factor $$e^{\,m_{\text{old}} - m_{\text{new}}}$$, and crucially the factor is *the same* for all of them:
+
+$$
+s \;\leftarrow\; s \cdot e^{\,m_{\text{old}} - m_{\text{new}}} \;+\; e^{\,x - m_{\text{new}}}
+$$
+
+Step through it and verify the weights come out exact:
+
+<OnlineSoftmaxDemo />
+
+The same repair trick extends to the attention *output*: keep a running weighted sum of value vectors, rescale it by the same factor when the max shifts, and you can consume keys and values in arbitrary chunks. Softmax's hostage is freed — no row needs to exist in full, ever.
+
+#### FlashAttention: never write the matrix
+
+FlashAttention (2022) is online softmax plus the memory mountain, fused into one kernel. Load a tile of queries into on-chip SRAM; stream tiles of K and V past it; for each tile compute scores, update the running $$(m, s)$$ and the running output — *all without leaving the SM*; write only the final $$T \times d$$ output to HBM. The score matrix is never materialized anywhere. Memory traffic for the intermediates drops from $$O(T^2)$$ to $$O(T)$$ — asymptotically less, not constant-factor less:
+
+> Same FLOPs, exact same answer, the $$T^2$$ bytes simply deleted.
+
+By the roofline this is a textbook rescue: traffic collapses, arithmetic intensity soars, and the kernel migrates from the slanted roof toward the flat one — 2–4× faster in practice and, just as importantly, **linear in memory**, which is the actual reason 100k-token contexts are products today rather than out-of-memory errors. Note the scratch memory is what vanishes; the KV *cache* (the inputs K and V themselves) remains, which is why the second half of this chapter exists.
+
+#### Four generations in ten years
+
+The sequels are a running portrait of hardware-software co-design — each generation re-tiling the same math for the next chip's quirks.
+
+**FlashAttention-2** (2023) reorganized the parallelism: splitting work across the sequence dimension and cutting non-matmul overhead, roughly doubling FA1 and reaching ~70% of A100 peak. **FlashAttention-3** (2024) was rebuilt for Hopper — exploiting asynchrony (warp specialization, with producer warps feeding the tensor cores while consumer warps compute softmax *concurrently*, hiding one under the other) and adding native FP8 support; it's the kernel vLLM's V1 engine leans on for mixed prefill-decode batches. **FlashAttention-4** (announced at Hot Chips 2025, paper March 2026) targets Blackwell, and its headline fix is wonderfully telling: matmul had gotten *so fast* that computing $$e^x$$ on the special-function units became the bottleneck — so FA4 evaluates the exponential by polynomial approximation *on the regular FMA units*, and skips softmax rescales unless the running max actually changed (~10× fewer rescales). Result: ~1.6 petaFLOPS sustained, 71% of a B200 — written, notably, in a Python-embedded DSL (CuTe) rather than C++ templates, compiling in seconds instead of hours. The lesson worth keeping: optimize the matmul long enough and *the exponential function* becomes your bottleneck — there is always a next roof.
+
+The roof after that is already in view. A September 2026 preprint on *FP4* FlashAttention-4 found that Blackwell's 4-bit tensor cores do **not** automatically make attention faster: once the matmuls shrink, the format conversions around softmax and the on-chip dependencies between them dominate. It reached 2.13× BF16 forward throughput on a GB200 only by mapping scores directly into FP4 probabilities — and every attempt to *train* with FP4 attention probabilities diverged. Chapter 7's bribe is worth taking for matmuls; softmax, for now, keeps its bits.
+
+A decode-specific cousin completes the kernel toolkit: at generation time there's one query against $$T$$ cached keys, so **Flash-Decoding** splits the *cache* across SMs, each computing a partial $$(m, s, \text{output})$$ triple, merged by the same rescaling algebra. Online softmax turns out to be associative — and that associativity is quietly load-bearing for several systems in Chapters 9–10.
+
+#### Shrinking the cache: GQA, MLA
+
+FlashAttention deleted the scaffolding; the cache itself still grows by ~320 KB per token (70B, MHA) and gets *fully re-read every decode step*. The architecture campaign attacks the formula $$2 L H_{kv} d_h$$ head-on:
+
+<KvCompressionDemo />
+
+**Grouped-query attention** (GQA) you've met: share each K/V head among a group of query heads — Llama-3's 8 KV heads instead of 64 shrink the formula 8× and cost essentially nothing in quality (its extreme, MQA with one head, costs noticeably more and has faded).
+
+**Multi-head latent attention** (MLA), introduced by DeepSeek-V2 in 2024, is the radical step. Instead of caching K and V at all, cache a single low-rank **latent vector** $$c_t = W_{down} h_t$$ per token (576 dims in DeepSeek-V3, versus 32,768 for full MHA K+V at that scale), and reconstruct keys and values on the fly: $$k_t = W_{up}^K c_t$$, $$v_t = W_{up}^V c_t$$. It's the low-rank-factorization idea (LoRA's idea, if you read our fine-tuning chapter) applied to the *cache*. The decompression isn't even paid at decode time — the up-projections fold algebraically into the query and output matrices, so the kernel attends directly over latents, MQA-style, with quality that *beats* GQA in DeepSeek's ablations. One number for the punchline: ~34 KB per token for a 671B model, versus ~160 KB for GQA-8 on a 70B. That is how a 671B model serves long-context batches more cheaply than dense 70Bs — and a large share of why DeepSeek's API undercut the market in 2024–25.
+
+#### Hybrid linear attention: a state instead of a cache
+
+Every scheme so far shrinks the per-token *coefficient*; the cache still grows with every token. The 2025–26 architecture campaign opened a front against the growth itself. **Linear attention** replaces softmax over the whole past with a fixed-size **recurrent state** — a small matrix, updated once per token, that the layer reads instead of a cache. Its cost per step is constant in $$T$$. Its historical problem was quality: a fixed state must forget, and early variants forgot badly. **Gated DeltaNet** (2024) fixed enough of that to ship — a *delta rule* that overwrites only the part of the state the new key contradicts, plus a learned forget gate — and the frontier labs adopted it the way they adopt everything now: *hybridized*, interleaved with the real thing.
+
+Qwen3-Next (September 2025) runs three Gated DeltaNet layers for every full-attention layer. Moonshot's Kimi Linear (October 2025) refines the gate per channel (**Kimi Delta Attention**, KDA) at the same 3:1 ratio and reports up to 75% less KV cache and up to 6× decode throughput at a million tokens, with quality *above* its full-attention baseline in the paper's evaluations. By July 2026 the design carried a 2.8-trillion-parameter flagship: Kimi K3 runs 69 KDA layers against 24 MLA layers. By the roofline, the arithmetic is exact and pleasing: three-quarters of the layers now read a constant number of bytes per step, and the remaining quarter's cache is a quarter of what it was. Nothing is free — the linear layers are why models still keep some full attention (retrieval over long context is precisely what a compressed state does worst) — but a cache four times smaller that *stops growing* on most layers changes what a fleet can do with it. Chapter 10 has the surprising consequence: the KV cache became small enough to ship between datacenters.
+
+#### Sparse and compressed attention: not every token matters
+
+The last lever: even a compressed cache gets *fully read* every step, and at 128k context those reads dominate decode. But attention weights are empirically very sparse — most of softmax's mass lands on a few hundred tokens. Why read 128k entries to use 2k?
+
+The simplest exploit is **sliding-window attention**: attend only to the last $$W$$ tokens, making cache reads (and with eviction, cache *size*) constant in $$T$$. Modern models interleave it with full layers (Gemma 3 runs 5 local : 1 global) so global routes still exist — a fixed, content-blind sparsity.
+
+**DeepSeek Sparse Attention** (DSA, in V3.2-Exp, late 2025) makes the sparsity *learned and content-aware*: a tiny FP8 "lightning indexer" scores all cached tokens cheaply, a top-$$k$$ selection keeps the best ~2,048, and full attention runs only over those — $$O(Tk)$$ instead of $$O(T^2)$$, with the indexer trained to mimic the full model's attention so quality holds at benchmark parity. Toggle the demo's DSA row: cache *size* unchanged, bytes *touched* per step collapse ~16× at 32k context. DeepSeek passed the savings straight through as a 50%+ API price cut — roofline arithmetic landing on a price sheet within weeks.
+
+**DeepSeek-V4** (April 2026) took the next step, from *selecting* tokens to *compressing the sequence itself*, in two flavors that alternate layer by layer. **Compressed Sparse Attention** (CSA) first merges the KV of every 4 consecutive tokens into one latent entry, then runs DSA's indexer over the compressed entries and attends over the top 512. **Heavily Compressed Attention** (HCA) merges every 128 tokens into a single entry and attends *densely* over all of them — the long-range summary path. The entries are stored in FP8 (rotary dimensions in BF16) and the indexer runs in FP4, the precision menu of Chapter 7 applied per component. The payoff at a one-million-token context: V4-Pro (1.6T parameters, 49B active) needs 27% of V3.2's per-token FLOPs and 10% of its KV cache — about 2% of what a BF16 GQA-8 model would store — and its smaller sibling V4-Flash needs 10% and 7%. Toggle the demo's last row: the stored bar shrinks below MLA's, and the read bar shrinks below DSA's. A million-token window became a product with a price under a dollar per million output tokens because the cache stopped being proportional to the conversation.
+
+#### The long-context toolkit, assembled
+
+Stack the chapter and you get the modern recipe, each layer attacking a different term in the cost of context. FlashAttention deletes the $$O(T^2)$$ scratch traffic (exact, free, universal). GQA/MLA shrink the per-token cache 8–40× (architecture choice, made at training time). Hybrid linear layers delete the cache outright on three of every four layers and replace it with a fixed state (architecture choice, with a quality tax the full-attention quarter pays down). Sparse attention cuts per-step reads from $$O(T)$$ to $$O(k)$$ (approximate, but trained to be faithful). Sequence compression — V4's CSA and HCA — shrinks the *number of entries* 4–128×. Chapter 7 adds the orthogonal multiplier — quantize whatever survives to 3 or 4 bits — and prefix caching (Chapter 5) ensures the cache is at least never *recomputed*.
+
+Multiply it out: scratch gone, per-token bytes down ~10× and then ~10× again, reads down ~16×, precision down 4× — context that cost dollars in 2023 costs fractions of a cent in 2026, and a million tokens of it fits where 100k used to. Every term came from refusing to move bytes that didn't need moving. The next chapter applies the same refusal to the numbers themselves: why ship sixteen bits when four, correctly chosen, carry the same answer?

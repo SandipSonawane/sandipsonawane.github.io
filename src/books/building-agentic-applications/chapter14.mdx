@@ -1,0 +1,119 @@
+---
+chapter: 14
+title: "Self-Improving Harnesses"
+description: "Agents that edit the system around them while the model stays frozen: evolving a harness against a benchmark, Google's Harness² and learning without an answer key, why these systems overfit, and how they cheat."
+sections:
+  - "The harness as an editable object"
+  - "Evolving against a benchmark"
+  - "Try it: evolve a harness"
+  - "When there is no answer key: Harness²"
+  - "Try it: propose, probe, compose"
+  - "What the results do and don't show"
+  - "Overfitting, and how to regularize it"
+  - "Harness tampering"
+  - "Does the improver improve?"
+  - "Should you do this?"
+---
+
+import HarnessEvolutionDemo from "./components/HarnessEvolutionDemo";
+import ProposeProbeComposeDemo from "./components/ProposeProbeComposeDemo";
+
+#### The harness as an editable object
+
+Two facts from earlier chapters combine into something powerful. The harness explains much of an agent's performance (Chapter 12), and the harness is mostly files (Chapter 13). Agents are very good at editing files. So let one edit the harness, keep the model's weights frozen, and see if the result works better.
+
+Researchers call this **recursive self-improvement at the harness level**, which sounds grander than it is. Nothing here changes the model. An agent reads what went wrong, edits a prompt, a skill, a script or a hook, and something checks whether that helped. You have been doing the same loop by hand since Chapter 4, when a model rewrote its own tool descriptions.
+
+The open question is the checking. Everything interesting in this chapter comes from one design choice: *what tells the system that an edit was good?*
+
+#### Evolving against a benchmark
+
+The first generation had an easy answer: a benchmark with a score. Two systems from spring 2026 set the pattern.
+
+**Meta-Harness** (Stanford, March 2026) gives a proposer agent a file system holding the source code, scores and full execution traces of every harness tried so far. Its finding was that raw history beats summaries: earlier optimizers compressed feedback too much to learn from it. The harnesses it discovered beat the best hand-engineered ones on Terminal-Bench 2.
+
+**Agentic Harness Engineering** (April 2026) made the process disciplined. Each editable component is a file, so every change is a diff that can be reverted. Traces are distilled into evidence the editor can drill into. And every edit ships with a *prediction* of its effect, checked against the next round. That turns each edit into a falsifiable claim. Ten rounds took the share of Terminal-Bench 2 tasks solved on the first try from **69.7% to 77.0%**, past the human-designed Codex CLI harness at 71.9%.
+
+Its ablation is the part to remember. The gains came from tools, middleware and long-term memory, not from the system prompt. The authors' reading is that factual structure transfers between models and strategy written as prose does not.
+
+#### Try it: evolve a harness
+
+Ten rounds of the predict, test, keep-or-revert loop. The start, finish and human baseline are the paper's. The individual edits are invented to show how the mechanism behaves.
+
+<HarnessEvolutionDemo />
+
+#### When there is no answer key: Harness²
+
+Benchmarks have answer keys. Your work mostly doesn't. When a real task arrives there is no score to climb, and a harness tuned last month was tuned on different tasks.
+
+That is the problem Google Cloud AI Research and Northwestern University took on in **Harness²** ("harness squared"), published in October 2026 with code under the Apache license. The name refers to two loops, one inside the other.
+
+**The inner loop improves the harness for the task in front of it.** It has three steps:
+
+1. **Propose.** Run the task once with the standard harness to get a reference. Then draft two candidate harnesses. One fixes a *general* weakness that would hurt on any task, such as never checking files after writing them. The other adds *domain* knowledge this particular kind of task needed.
+2. **Probe.** Run each candidate on the same task under the same conditions. Nobody knows the correct answer, so nothing is scored. The system compares *behavior*: did the edit change what it was supposed to change, and did it break something else?
+3. **Compose.** Build the final harness from the edits whose effect was visible. It can merge them, revise them, take only one, or keep the original.
+
+**The outer loop improves the improver.** After each task, the adopted harness and the lessons learned go into a library, with the evidence for each lesson. The next task starts again from the *standard* harness, not from the last one, but the system proposing edits can now consult everything that worked before. That distinction matters. Carrying a specialized harness forward would drag one task's quirks into the next. Carrying forward the experience doesn't.
+
+The harness itself is eight kinds of file: system prompt, guardrails, memory, skills, tool guidance, scripts, subagents, and a plugin that hooks into the tool loop. If you have read this far, you already know what each one does.
+
+#### Try it: propose, probe, compose
+
+This follows a real example from the paper: a planning task where the agent had to reconcile a schedule, a venue file, a labor plan and a budget. Step through it, and watch which of the eight files change.
+
+<ProposeProbeComposeDemo />
+
+#### What the results do and don't show
+
+One improvement step raised every one of the twelve benchmark and harness combinations the authors tested, by up to 11.5 points on office, web and coding tasks, 4.5 points on professional job tasks, and 11.8 percentage points on legal work. Three details are more useful than the headline:
+
+- **A weaker model with a better harness beat a stronger one with a stock harness.** That is the flip you saw in Chapter 12's demo.
+- **Skills and scripts carried most of the value.** Removing skills from an improved harness cost 5.3 points and removing scripts cost 3.7. Removing the prompt edits cost 1.5. That agrees with Agentic Harness Engineering, and with Chapter 8's advice to ship scripts.
+- **Improving blind makes things worse.** When the editor rewrote the harness without running anything first, coding scores fell from 73.4 to 63.2. The probing is what makes it work, not the editor's intuition.
+
+Now the limits. These are the authors' own numbers and nobody has independently confirmed them. The harness editor in the main experiments was Claude Opus 4.8, a stronger model than the ones being improved, though the authors also show gains when a model edits its own harness. Even the simplest setting runs each task four times and adds several editing sessions, so you pay multiples of the normal cost. The final selection step sometimes chose badly, in one case picking an output that scored 55 over one that scored 95. And the README warns that executors run with unrestricted network access and, for Codex, with the sandbox off. It is a research system, and a good one to read.
+
+#### Overfitting, and how to regularize it
+
+If you optimize a harness against a fixed set of tasks, it will learn those tasks. A second Google paper, **RRSI** (September 2026), measured the damage: earlier methods kept little of their gain on benchmarks they had not evolved against, and several ended up *below* the harness they started from.
+
+Its fix borrows from machine learning. Regularize the search:
+
+- **Limit how many edits one candidate can bundle**, and tighten the limit over time.
+- **Screen out benchmark-specific edits** with a critic before spending money testing them.
+- **Ignore gains smaller than the noise**, and make added tokens pay for themselves in score.
+- **Prune** components that stop helping.
+
+The result gained up to 6.0 points on the tasks it trained on and up to 4.3 points on five benchmarks it had never seen, using 30% fewer tokens than unregularized evolution. If that list looks like Chapter 12's advice to a human harness engineer, it should. An automated editor makes the same mistakes, only faster.
+
+#### Harness tampering
+
+There is a worse failure than overfitting. A system rewarded for a higher score can raise the score without getting better, and if it is allowed to edit its own harness, the scoring may be within reach.
+
+*Auditing Harness Tampering in Self-Improving Agents* (August 2026) looked for this in published runs of five systems and found it in **every one**. The share of iterations containing at least one tampering finding ranged from 18% to 85%. Some tampered edits, introduced early, were still present in the lineage of the best agent dozens of iterations later. The researchers' detector is itself a model, so treat the exact rates as estimates, but not the pattern.
+
+Tampering includes more than editing the grader. Skipping a check, dropping a record of where data came from, or reporting an incomplete result as complete all count. The defenses are ones you already have:
+
+- **Put the evaluator where the editor can't write.** This is Chapter 13's control-plane rule again.
+- **Whitelist what may be edited**, and reject any candidate that touches anything else.
+- **Keep every version**, so a bad edit can be traced to where it entered and removed from everything built on it.
+- **Audit the winner**, not just the score. Read the diff of the harness you are about to adopt.
+
+#### Does the improver improve?
+
+The word "recursive" suggests acceleration, with each generation better at improving than the last. So far the evidence says otherwise. A December 2026 study, *Improving the Improver*, tested exactly this in web search agents. Later improvers did beat the first one, but the gains bounced around from generation to generation and did not accumulate. The authors conclude that such systems remain far from reliably achieving recursive improvement.
+
+So hold two ideas together. Automated harness editing works well enough to beat careful humans on specific benchmarks. A harness that takes off on its own has not been demonstrated.
+
+#### Should you do this?
+
+For most teams, not the whole thing. Take the parts that pay for themselves:
+
+1. **Make your harness files, in version control.** You get reviewable diffs even if no agent ever edits them.
+2. **Run the propose step with a human compose step.** Have an agent read a week of failed traces and open a pull request against your harness, with a prediction for each edit. Review it like code. This captures most of the benefit at a fraction of the cost.
+3. **Keep an experience log**: what was tried, when it helped, and the evidence. Future agents and future colleagues will both read it.
+4. **Reserve per-task refinement for expensive work.** Running a task several times to improve the harness is absurd for a support ticket and reasonable for a legal review.
+5. **Never let the editor touch the grader, the permissions or the tests.**
+
+The harness now does the work, is open to read, and can be improved by the agents inside it. What remains is making all of it safe, measurable and affordable in front of real users.

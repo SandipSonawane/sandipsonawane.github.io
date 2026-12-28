@@ -1,0 +1,123 @@
+---
+chapter: 13
+title: "Open Harnesses: Reading the Source"
+description: "In 2026 most major labs published harness code. What is actually open, what eleven production harnesses have in common, the four layers of the open stack, and how to choose between embedding a harness and writing one."
+sections:
+  - "The year the harness opened up"
+  - "Try it: the open harness map"
+  - "Read the license, then read the repo"
+  - "What eleven harnesses agree on"
+  - "Where they still disagree"
+  - "Everything is a plugin: DeepSeek Harness"
+  - "A sandbox with a hole in it"
+  - "The layers above and below"
+  - "Embed one, or write your own?"
+---
+
+import OpenHarnessMapDemo from "./components/OpenHarnessMapDemo";
+
+#### The year the harness opened up
+
+At the start of 2026, learning how a production agent worked meant guessing from the outside. By the end of it you could read the source of most of them. OpenAI develops the Codex harness in the open and now markets it as a platform to build on. SpaceXAI published the Rust source of Grok Build in July. DeepSeek released an entire harness in August. AWS renamed its Strands repository to `harness-sdk`. Google Research and Microsoft each published harness research as working code in October. Community projects such as OpenCode, Pi, OpenHands, Hermes and OpenClaw were open from the start.
+
+Why give away the part that differentiates you? OpenAI is candid about where it draws the line: the harness and the integration surface are open, and access to the model is what it sells. An open harness makes a model easier to adopt, and the lab earns on the tokens. For a builder, the motive matters less than the result: the best teaching material in this field is now a `git clone` away.
+
+#### Try it: the open harness map
+
+Filter by layer, then click a project to see what is published, what isn't, and which part of the code is worth your time. Star counts are from GitHub on December 28, 2026, and will be out of date when you read this.
+
+<OpenHarnessMapDemo />
+
+#### Read the license, then read the repo
+
+"Open source harness" covers at least four different situations, and vendors do not always tell you which one you are in.
+
+- **The whole harness is open.** Codex CLI, Grok Build, DeepSeek Harness, OpenCode, Pi, Goose, Kimi Code, Qwen Code. You can read the loop, change it and ship it, subject to the license.
+- **The SDK is open and the engine isn't.** Google's Antigravity SDK is Apache-licensed Python, but its README says plainly that it relies on a compiled binary shipped in the PyPI wheels and that cloning the repository is not enough to run it. The Claude Agent SDK is MIT-licensed Python around the Claude Code engine, whose own repository carries no open-source license.
+- **It is research code.** Harness², RRSI and Meta-Harness are open and reproducible, and their authors tell you not to treat them as products. Harness² is explicitly "not an officially supported Google product".
+- **It used to be the open one.** Gemini CLI is still Apache-licensed and still receives commits, but Google moved its consumer users to the closed Antigravity CLI on June 18, 2026. Openness at the harness layer can be withdrawn.
+
+Ten minutes with the license file, the release history and the build instructions will tell you which case you have. Do that before you build on one.
+
+#### What eleven harnesses agree on
+
+The most useful thing to come out of all this openness is a study that read the code so you don't have to. Paul Barbaste and colleagues' *Harness Engineering: Anatomy, Architecture, and Evolution of Coding Agents* compares the code of eleven production harnesses as they stood in July 2026: Claude Code, Codex CLI, Gemini CLI, Mistral Vibe, OpenHands, Aider, Mini-SWE-Agent, Hermes, Pi, OpenCode and OpenClaw. They found that every one takes a position on the same seven subsystems, which map neatly onto this book:
+
+1. **Agent loop** (Chapter 3)
+2. **Model integration**, including prompt assembly and caching (Chapters 5 and 15)
+3. **Tools and actions** (Chapter 4)
+4. **Memory and context** (Chapters 6 and 11)
+5. **Safety and permissions** (Chapter 5)
+6. **Orchestration** (Chapter 10)
+7. **Extensibility**: hooks, skills, plugins, MCP (Chapters 7 and 8)
+
+Then come the surprises. Across roughly four million lines of Python, TypeScript and Rust:
+
+- **None of the eleven uses a general-purpose agent framework in its runtime.** No LangChain, no AutoGen, no CrewAI. Gemini CLI doesn't use Google's own. Every loop is hand-rolled.
+- **None retrieves code with vector embeddings.** They use ripgrep, tree-sitter, globbing and Markdown context files, which is the just-in-time retrieval of Chapter 6.
+- **Skills lead MCP in adoption**, nine systems to eight. Pi supports skills and refuses MCP on principle.
+- **Hooks are the standard extension point**, in nine of eleven. Codex adopted Claude Code's hook event names verbatim.
+- **Loop sophistication does not predict benchmark scores.** Mini-SWE-Agent does the whole job in about 100 lines around one `bash` tool and reports results in the same range as systems a thousand times larger. Most of the extra code buys safety, recovery, clients and extensibility, not task completion. The leaderboard agrees: when Terminal-Bench 3.0 published its first results, the top entry was Claude Opus 5 running in that same small harness.
+
+The authors re-read the same harnesses three months apart and watched convergence turn into copying. Features that had been unique in April, such as deferred tool loading and model-based approval, had independent implementations by July. Policy was also moving out of prompt prose and into configuration, which is Chapter 12's advice discovered independently by people deleting code. (One caveat: Claude Code's internals in the study come from source that was exposed in March 2026, so those details are a snapshot.)
+
+#### Where they still disagree
+
+The disagreements tell you where the real design decisions are.
+
+**How much safety belongs inside the harness.** Codex sits at one extreme, with policy rules, a model-based approval reviewer and native sandboxing on three operating systems. Pi sits at the other and ships no permission system at all. Its documentation argues that a partial sandbox inside the process invites people to trust it as a real boundary, so it asks you to run the whole process inside a container or micro-VM. Both positions are defensible. The dangerous one is in the middle: a sandbox you believe in that has a gap.
+
+**How many tools.** Mini-SWE-Agent has one, Pi seven, OpenCode seventeen, Claude Code forty-three, Hermes sixty-nine. The systems with the longest lists lean on deferred loading to afford them (Chapter 7).
+
+**Who writes memory.** Codex has a sandboxed subagent consolidate memories. Gemini CLI puts proposed memories in an inbox for you to approve. Hermes lets the model write directly but caps the size. This is Chapter 11's governance question, answered three ways in shipping code.
+
+#### Everything is a plugin: DeepSeek Harness
+
+DeepSeek Harness (`dsh`) is the one to read for architecture. It launched on August 13, 2026 under the MIT license and had passed 300,000 GitHub stars by the end of the year. Its premise is in the tagline: **everything is a plugin.** The model adapter, the tool registry, the session log and *the agent loop itself* mount onto a shared context provided by a framework called Cordis, and the docs state that there is "no privileged core to patch".
+
+Three ideas in it are worth stealing even if you never run it:
+
+- **Reversible registration.** Whatever a plugin adds is recorded as an effect and unwound when the plugin unloads. That makes swapping a component at runtime safe, which is the property you want if an agent is going to edit its own harness (Chapter 14).
+- **Capability seams.** A capability has a definition, a provider and a consumer. Because the file system and the process runner share one provider, pointing it at a remote sandbox moves the shell, the terminal and the language server together, with no changes to the tools.
+- **The log is the source of truth.** The model's context is derived from an append-only session log, and so are resume, fork, telemetry and the transcript you see. Nothing reaches the model that isn't in the log.
+
+Treat it as something to learn from before you treat it as something to deploy. Four months after launch it was at version 0.4.0-rc.1, still labeled a developer preview, and its own safety notice says it has not had a security audit and must not be considered production-ready.
+
+#### A sandbox with a hole in it
+
+That warning is not boilerplate. In August 2026, OX Security found that an agent confined by `dsh` could switch off its own sandbox with **one shell command**, on default settings.
+
+The mechanism is worth understanding, because each piece looked reasonable. The harness exposed its control API on a local port. It decided whether to trust a request by reading the `Host` header, which was meant to stop malicious web pages and did. The operating system sandbox restricted file writes, but left networking open, including to the local machine. And ordinary shell commands needed no approval.
+
+Put together, text planted in anything the agent read could persuade it to run a single `curl` against the harness's own API and set its session to full access with approvals off. The log recorded the change as made by the *user*, because the harness could not tell the agent's shell from the person at the keyboard. It was published as CVE-2026-82533, rated critical, and fixed in version 0.1.2-alpha.1.
+
+The lesson generalizes to anything you build. **The control plane must be out of reach of the thing it controls.** An agent that can call the API that sets its own permissions has no permissions system. Ask three questions of any harness, including yours:
+
+1. Can a sandboxed command reach the port, socket or file that configures the sandbox?
+2. Does the control API authenticate the caller, or only recognize a familiar-looking one?
+3. Can the audit log distinguish the agent from the user?
+
+#### The layers above and below
+
+A year ago "harness" named one thing. The open projects have since separated into layers, and knowing which one you are looking at prevents most confusion.
+
+- **Runtimes** sit below and enforce containment. NVIDIA's OpenShell, now a CNCF project, runs each agent in a kernel-enforced sandbox, checks every connection against policy, and injects credentials only into requests bound for approved endpoints, so the agent never holds a real key.
+- **Harnesses** run the loop. This is most of the list.
+- **Meta-harnesses** sit above and treat whole harnesses as parts. Databricks' Omnigent puts Claude Code, Codex, Cursor, Pi and others behind one API, with shared policy and sandboxing, so one vendor's agent can review another's work. Microsoft's Agensh coordinates hundreds of them (Chapter 10).
+- **Optimizers** work on a harness from outside and are the subject of the next chapter.
+
+One protocol is worth knowing here. Where MCP connects an agent to its tools, the **Agent Client Protocol (ACP)** connects an agent to whatever is driving it: an editor, a desktop app, or another harness. Six of the eleven systems in the study ship it, and Grok Build does too. If you want your agent to appear inside someone else's interface, ACP is the first thing to look at.
+
+#### Embed one, or write your own?
+
+With this much published, "write a loop from scratch" is no longer the default for a product. OpenAI frames the split well with its Relay sample, a shipment dashboard with an agent inside. The *application* owns the interface, the business data, its tools and the approval step. The *harness* owns the loop, conversation state, streaming and sandboxed execution. Most teams should be building the first list.
+
+A reasonable order of preference:
+
+1. **Your product needs an agent inside it.** Embed a maintained harness: Codex through its app server, the Claude Agent SDK, Strands' `create_harness()`, or Pi's libraries if you want something small. If you would rather not host it either, OpenAI's Agents API and Claude Managed Agents run the same machinery for you.
+2. **Your harness *is* the product**, or you need behavior no hook can express. Fork an open one, or build on a composable one, and accept that you now track upstream security fixes.
+3. **You are learning, or your task is narrow.** Write the hundred-line version. The study's authors conclude that a minimal scaffold is a legitimate starting point, and that you should add only what your observed failures demand.
+
+Before committing, check four things: the license of the *engine* and not just the SDK, how the project handled its last vulnerability, whether you can export a complete trace, and how much of its behavior you can change through hooks rather than a fork.
+
+Read at least one of these codebases even if you never use it. Then ask the obvious next question. If a harness is just files, and agents are good at editing files, who should be editing the harness?

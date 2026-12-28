@@ -1,0 +1,55 @@
+<svg viewBox="0 0 700 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Audience map: what to lead with, by decision authority and technical fluency">
+  <defs>
+    <marker id="am-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- quadrant panels -->
+  <rect x="80" y="30" width="288" height="160" rx="4" fill="#eff6ff" stroke="#0f172a22"/>
+  <rect x="372" y="30" width="288" height="160" rx="4" fill="#eff6ff" stroke="#0f172a22"/>
+  <rect x="80" y="194" width="288" height="160" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+  <rect x="372" y="194" width="288" height="160" rx="4" fill="#f8fafc" stroke="#0f172a22"/>
+
+  <!-- axes -->
+  <line x1="70" y1="354" x2="70" y2="34" stroke="#64748b" stroke-width="1.5" marker-end="url(#am-ah)"/>
+  <line x1="80" y1="364" x2="664" y2="364" stroke="#64748b" stroke-width="1.5" marker-end="url(#am-ah)"/>
+  <text transform="rotate(-90 40 192)" x="40" y="192" text-anchor="middle" style="font:700 11px 'Inter',sans-serif; fill:#475569; letter-spacing:0.15em;">DECISION AUTHORITY</text>
+  <text x="370" y="396" text-anchor="middle" style="font:700 11px 'Inter',sans-serif; fill:#475569; letter-spacing:0.15em;">TECHNICAL FLUENCY</text>
+  <text x="62" y="44" text-anchor="end" style="font:700 9px 'Inter',sans-serif; fill:#94a3b8;">HIGH</text>
+  <text x="62" y="352" text-anchor="end" style="font:700 9px 'Inter',sans-serif; fill:#94a3b8;">LOW</text>
+  <text x="84" y="380" style="font:700 9px 'Inter',sans-serif; fill:#94a3b8;">LOW</text>
+  <text x="660" y="380" text-anchor="end" style="font:700 9px 'Inter',sans-serif; fill:#94a3b8;">HIGH</text>
+
+  <!-- top-left: executives -->
+  <text x="96" y="58" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">EXECUTIVES</text>
+  <text x="96" y="82" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">Lead with the answer</text>
+  <text x="96" y="100" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">and the ask</text>
+  <text x="96" y="124" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">One slide of context, the decision</text>
+  <text x="96" y="140" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">on the table, the cost of waiting.</text>
+  <text x="96" y="156" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">Depth lives in the appendix.</text>
+
+  <!-- top-right: technical leaders -->
+  <text x="388" y="58" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">TECHNICAL LEADERS</text>
+  <text x="388" y="82" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">Lead with the recommendation,</text>
+  <text x="388" y="100" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">defend it on demand</text>
+  <text x="388" y="124" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">State the answer first, keep</text>
+  <text x="388" y="140" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">methods one question away —</text>
+  <text x="388" y="156" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">ready, but not on the slide.</text>
+
+  <!-- bottom-left: cross-functional partners -->
+  <text x="96" y="222" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">CROSS-FUNCTIONAL PARTNERS</text>
+  <text x="96" y="246" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">Lead with what changes</text>
+  <text x="96" y="264" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">for their work</text>
+  <text x="96" y="288" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">Translate findings into their</text>
+  <text x="96" y="304" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">workflow and vocabulary.</text>
+  <text x="96" y="320" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">No unexplained jargon.</text>
+
+  <!-- bottom-right: peer experts -->
+  <text x="388" y="222" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">PEER EXPERTS</text>
+  <text x="388" y="246" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">Lead with method</text>
+  <text x="388" y="264" style="font:700 15px 'Fraunces',serif; fill:#0f172a;">and evidence</text>
+  <text x="388" y="288" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">Depth is the point: assumptions,</text>
+  <text x="388" y="304" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">alternatives you rejected,</text>
+  <text x="388" y="320" style="font:400 11.5px 'Inter',sans-serif; fill:#334155;">limits you're aware of.</text>
+</svg>

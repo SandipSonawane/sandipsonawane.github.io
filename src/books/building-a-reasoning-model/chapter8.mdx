@@ -1,0 +1,78 @@
+---
+chapter: 8
+title: "RLVR and GRPO: How DeepSeek-R1 Learned to Think"
+description: "Verifiable rewards meet group-relative advantages: the GRPO algorithm, the R1-Zero 'aha moment', and what reinforcement learning really adds."
+sections:
+  - "Verifiable rewards: the cheapest teacher"
+  - "GRPO: let siblings be the baseline"
+  - "Try it: compute GRPO advantages by hand"
+  - "The R1-Zero experiment"
+  - "Try it: scrub through a training run"
+  - "Designing the reward, carefully"
+  - "After GRPO: DAPO, Dr. GRPO, and friends"
+  - "Sharpening or discovering? The honest debate"
+---
+
+import GrpoAdvantageDemo from "./components/GrpoAdvantageDemo";
+import RlTrainingRunDemo from "./components/RlTrainingRunDemo";
+
+#### Verifiable rewards: the cheapest teacher
+
+Chapter 7 ended with PPO groaning under its own weight; this chapter removes the two heaviest pieces. The first removal is conceptual. RLHF — the alignment recipe — trains a *learned reward model* on human preference data, an expensive, drifting, gameable proxy for "good." But for math and code, Chapter 6 already built something better: a *program* that checks correctness. **Reinforcement Learning with Verifiable Rewards (RLVR)** is RL where the reward comes from such a checker. The reward is objective, free at scale, and can't be flattered. A typical reasoning reward has just two terms:
+
+$$
+R = R_{\text{correct}} + \lambda \, R_{\text{format}}
+$$
+
+— did the verifier accept the final answer, and did the response respect the expected structure (e.g. thinking inside `<think>…</think>`, answer in `\boxed{}`)? The format term exists mostly to keep outputs parseable so the correctness term can be computed at all. No humans rate anything; the training data is just *problems with known answers*.
+
+#### GRPO: let siblings be the baseline
+
+The second removal is the value model. Recall why it existed: REINFORCE needs a baseline $$b$$ to form advantages $$A = R - b$$, and PPO's critic estimates "what reward should we expect from here?" per token. DeepSeek's **Group Relative Policy Optimization** (GRPO, introduced in the DeepSeekMath work) replaces the learned critic with a statistical one. For each question, sample not one but a **group** of $$G$$ responses (say 8 or 16) from the same policy. Grade them all. Then each response's advantage is its reward standardized *within its own group*:
+
+$$
+A_i = \frac{r_i - \text{mean}(r_1, \ldots, r_G)}{\text{std}(r_1, \ldots, r_G)}
+$$
+
+Every token of response $$i$$ then gets weight $$A_i$$ in a PPO-style clipped update (same ratio, same trust band as Chapter 7, plus a KL term to the reference model). That's the whole algorithm. The group mean answers "what reward is typical *for this question, for this model, right now*" — exactly what the critic was supposed to learn, measured directly instead. The memory bill drops from policy + reference + critic to policy + reference; the rollout bill rises ($$G$$ generations per question), but rollouts were already the job, and groups parallelize.
+
+One subtlety rewards attention: GRPO's credit assignment is *coarse on purpose*. Every token in a correct chain gets praised, including its dead ends; every token in a failed chain gets blamed, including its valid opening. The bet — vindicated by results — is that averaged over enough groups, tokens that genuinely help appear more often in winners, and the wash comes out right. The per-step judgment that PRMs tried to engineer (Chapter 5) is left implicit in the statistics.
+
+#### Try it: compute GRPO advantages by hand
+
+Flip the outcomes below and watch the advantages move. Do visit the two degenerate corners — all correct and all wrong — where the spread vanishes and *the gradient with it*. This is why RLVR data pipelines curate problems near the model's edge: questions it solves *sometimes* are the only ones that teach.
+
+<GrpoAdvantageDemo />
+
+#### The R1-Zero experiment
+
+In January 2025, DeepSeek published the experiment that defines the field's modern era. Take a *base* model (DeepSeek-V3-Base — no instruction tuning toward reasoning), give it only the RLVR reward above, run GRPO at scale, and — crucially — *never show it a single example of how to think*. The result, **R1-Zero**, answered the question nobody had publicly tested: what does pure trial-and-error discover?
+
+It discovered reasoning. Over thousands of steps, AIME pass@1 climbed from 15.6% to 71% — and, unprompted, response length climbed with it, from hundreds of tokens to ~10,000. The model *learned that thinking longer pays*, because longer attempts won more groups. Mid-training, the team observed what they called the **aha moment**: transcripts where the model interrupts itself — *"Wait, wait. Wait. That's an aha moment I can flag here…"* — and re-derives a step. Reflection, verification, backtracking, trying alternative methods: all emerged from a reward that only ever said *right* or *wrong* at the end. The emergence of self-correction from outcome-only rewards is the single most important empirical fact in this book.
+
+R1-Zero also showed the price of purity: its thinking was unruly — languages mixed mid-chain, formatting erratic, prose barely readable. Pure RL optimizes the reward you wrote, not the product you wanted. The fix (the full R1 pipeline: a "cold start" of curated examples *before* RL, then more rounds of SFT and RL after) is a Chapter 10 story.
+
+#### Try it: scrub through a training run
+
+The demo below compresses an R1-Zero-style run into a slider. Scrub through the four behavioral phases and watch the two curves — accuracy and length — rise together. Phase 3 is the aha moment; note in the sample what kind of token sequence "reflection" actually is.
+
+<RlTrainingRunDemo />
+
+#### Designing the reward, carefully
+
+RLVR's mantra — *the verifier is the teacher* — cuts both ways, because models exploit their teachers with superhuman patience. The classic failure documented across reasoning RL projects:
+
+- **Boxing the question.** If the grader extracts any `\boxed{}`, models learn to emit boxes around restated givens. Fix: extract only the *last* box, require structure.
+- **Verifier leniency as a target.** Any fallback ("accept if the last number matches") becomes the model's favorite path. The reward optimizes against *your code*, bugs included — Chapter 6's pedantry was load-bearing.
+- **Length drift.** Subtle interactions between loss normalization and group statistics can reward longer responses *independent of correctness* — a bias important enough to get its own algorithms (next section).
+- **All-or-nothing groups.** As the demo showed, saturated questions teach nothing: data curation (keeping problems near the frontier) is as much a part of the algorithm as the loss.
+
+Reward design in RLVR is adversarial software engineering: assume your trainee is the smartest, laziest test-taker you've ever met.
+
+#### After GRPO: DAPO, Dr. GRPO, and friends
+
+GRPO's simplicity invited scrutiny, and 2025's open replications (DAPO, Dr. GRPO, GSPO, Open-Reasoner-Zero, and others) refined it without dethroning it. The fixes worth knowing, because they reveal the failure modes: **Dr. GRPO** showed that GRPO's per-response length normalization and std division subtly bias updates (inflating long wrong answers' tolerance) and removed both; **DAPO** decoupled the clip band asymmetrically (more room upward for rare exploratory tokens), filtered degenerate all-right/all-wrong groups explicitly, and dropped the KL term for long-CoT training; **GSPO** moved the importance ratio from token level to sequence level for stability at scale. Different patches, one shared lesson: in RL, *every normalization constant is a behavioral decision*. (For balance: well-tuned baselines like JustRL later showed simple GRPO recipes remain competitive — the field's churn is partly hyperparameter archaeology.)
+
+#### Sharpening or discovering? The honest debate
+
+Does RLVR teach models *new* reasoning, or does it *sharpen* what pre-training already latently knew? The skeptical evidence: several studies found RLVR models beat their base models at pass@1 but can *lose* at pass@256 — the base model, given enough samples, covers solutions the RL model has narrowed away from. On that reading, RLVR is a distribution sharpener: it concentrates probability on the base model's best modes (recall Chapter 4 — it moves pass@N into pass@1, which is exactly what users experience as "smarter"). The counter-evidence: with long enough training and strong recipes (ProRL and successors), RL models solve problems where the base model's pass@k stays at zero — genuine expansion, at least at the margin. The synthesis most practitioners hold: *mostly sharpening, sometimes more, and commercially it hardly matters* — pass@1 is what ships. But the debate disciplines our claims about "emergence": much of what RL "discovers" was a latent capability waiting for amplification — which is also why the *next* chapter works at all: if strong reasoning is mostly a behavior pattern, a small model can learn the pattern from a big model's transcripts, no RL required.

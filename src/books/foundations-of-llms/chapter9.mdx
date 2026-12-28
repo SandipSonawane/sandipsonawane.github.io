@@ -1,0 +1,150 @@
+---
+chapter: 9
+title: "Fine-Tuning: Making the Model Yours"
+description: "Full fine-tuning, classification heads, adapters, LoRA and QLoRA, the 2024–2026 refinements, and a decision guide — every way to specialize a trained model."
+sections:
+  - "One checkpoint, a thousand jobs"
+  - "Full fine-tuning: move everything"
+  - "The freeze line: classification heads on a frozen tower"
+  - "The adapter family: PEFT before LoRA"
+  - "LoRA, under the microscope"
+  - "QLoRA: fine-tuning through 4-bit glass"
+  - "The 2024–2026 refinements"
+  - "Preference fine-tuning: the DPO family grows"
+  - "Choosing your method"
+---
+
+import MemoryBudgetDemo from "./components/MemoryBudgetDemo";
+import ForgettingDemo from "./components/ForgettingDemo";
+import ClassificationHeadDemo from "./components/ClassificationHeadDemo";
+import LoraRankDemo from "./components/LoraRankDemo";
+import MethodPickerDemo from "./components/MethodPickerDemo";
+
+#### One checkpoint, a thousand jobs
+
+Chapter 8 ended with a model that can chat. But "can chat" is rarely the job description. The job is *your* job: classify *your* support tickets, write in *your* house style, extract *your* clinical codes, score outputs by *your* rubric. Pretraining gave the model competence; **fine-tuning** is the family of techniques for pointing that competence at a specific task — and it has grown from one blunt instrument into a whole toolbox, with a genuine renaissance of methods between 2021 and today.
+
+This chapter is the toolbox tour, organized by a single question that turns out to govern everything: **which parameters are allowed to move?** All of them (full fine-tuning)? None of them, with a new layer bolted on top (classification heads)? A tiny, surgically chosen subset (the adapter family and LoRA)? The answer determines your memory bill, your training speed, how much the model forgets, and how many copies of it you can afford to keep. We'll walk the spectrum from "move everything" to "move almost nothing," then survey the current state of the art and end with a decision guide you can actually use.
+
+One reframe before we start: every method here is still Chapter 8's loop — forward pass, cross-entropy (or preference) loss, backprop, optimizer step. Nothing new happens mathematically. What changes is only *where the gradients are allowed to land*.
+
+#### Full fine-tuning: move everything
+
+The original recipe, inherited from the BERT era: load the pretrained weights, swap in your dataset, and run the full training loop — every one of the billions of parameters receives gradient updates. When it's feasible, it sets the quality ceiling: the entire network can reorganize around your task.
+
+The first problem is the bill, and it's worth internalizing *why* it's so much worse than inference. Serving an 8B model in BF16 needs ~16 GB. *Training* it needs the weights **plus a gradient for every trainable parameter (2 bytes) plus AdamW's two moment buffers (8 bytes, in fp32)** — about 12 bytes per parameter before activations, or **~96 GB for the same 8B model**. Memory scales with *trainable* parameters, which is the lever every method in this chapter pulls:
+
+<MemoryBudgetDemo />
+
+The second problem is subtler and more dangerous: **catastrophic forgetting**. Your fine-tuning data is narrow — ten thousand support tickets exercise a sliver of what the model knows. Gradient descent doesn't know the difference between "adjusting toward the task" and "overwriting French, arithmetic, and tact, because nothing in this batch needed them." Push hard enough and you get a specialist that aced your evals and quietly lost its general competence:
+
+<ForgettingDemo />
+
+So when *is* full fine-tuning the right call? Three honest cases: when you have **massive task data** (millions of examples can exceed what low-rank methods absorb); when you're doing **continued pretraining** — feeding billions of raw domain tokens (clinical notes, legal filings, a new language) with the original next-token objective, which is really "more pretraining" wearing a fine-tuning hat; and when you're a lab doing post-training with the budget to manage forgetting properly (mixing in general data, low learning rates, constant evals). For everyone else, the rest of this chapter exists. One more cost worth naming: full fine-tuning produces a **complete copy** of the model per task — a thousand tasks means a thousand 16 GB checkpoints, which is exactly the disease LoRA will cure.
+
+#### The freeze line: classification heads on a frozen tower
+
+Now swing to the opposite extreme: move *nothing* in the model, and add a tiny new piece on top. Recall from Chapter 7 that the LM head is just a matrix mapping the final hidden vector to vocabulary logits. Nothing forces that matrix to map to *words*. Rip it off and bolt on a **classification head** — a single linear layer mapping to your labels:
+
+$$
+p(\text{label}) = \text{softmax}(h \, W_{head}), \qquad W_{head} \in \mathbb{R}^{d \times C}
+$$
+
+where $$h$$ is a **pooled** hidden vector summarizing the input. Pooling is architecture-specific, and the logic is worth knowing: for a *causal* model, only the **last token's** vector has attended to the whole input (Chapter 5's mask!), so that's the summary; for an *encoder*, the `[CLS]` token plays this role by construction (next chapter); mean-pooling over all positions is the robust third option. The frozen 8-billion-parameter tower becomes a fixed **feature extractor**, and you train a head of a few thousand parameters — a "linear probe" — often in minutes, on a laptop-class GPU:
+
+<ClassificationHeadDemo />
+
+Why choose a head over just *prompting* the model to answer "positive or negative"? Four production reasons:
+
+- **Calibrated scores.** A head gives you $$p(\text{spam}) = 0.93$$ — a real probability you can threshold, monitor, and tune for precision/recall. Generated text gives you the word "spam" and no honest confidence.
+- **Determinism and speed.** One forward pass, no sampling loop, no parsing the model's prose. Milliseconds, every time, same answer.
+- **No forgetting, by construction.** The backbone is untouched; there is nothing to forget. The probe is also fully reversible and cheap to retrain as labels drift.
+- **It's how reward models are built.** Chapter 8's RLHF reward model is *exactly* this pattern with $$C = 1$$: a scalar-output head on a pretrained model, trained on preference comparisons. The pattern you just learned powers the alignment pipeline.
+
+The freeze line can also sit *partway up*: freeze the bottom 20 blocks, fine-tune the top 8 plus the head — a classic compromise when the probe alone underfits (lower layers hold general features; upper layers hold task-adjacent abstractions). And that idea — *most of the model is fine as-is; adapt a little, where it counts* — is the exact thought that launches the next section.
+
+#### The adapter family: PEFT before LoRA
+
+Between "move everything" and "move nothing" lies **parameter-efficient fine-tuning (PEFT)**: inject a small number of new trainable parameters *inside* the network, freeze the rest. The 2019–2021 generation mapped out the territory:
+
+- **Bottleneck adapters** (Houlsby et al., 2019): insert a tiny two-layer MLP (down-project → nonlinearity → up-project, plus residual) after each sub-layer. The original PEFT — matched full fine-tuning on BERT tasks with ~3% of parameters. Its flaw: the adapters sit *in series* with the network, adding real inference latency to every request, forever.
+- **Prompt tuning / prefix tuning**: don't touch the network at all — learn a handful of *virtual token embeddings* prepended to the input (or to each layer's keys and values). Steering the frozen model through its own input space is elegant (and a direct ancestor of treating "the prompt as the program," Chapter 8), but it underperforms at small model scales and burns context length.
+- **BitFit**: fine-tune *only the bias terms* — a few hundredths of a percent of parameters. Surprisingly decent on simple tasks; a useful baseline that says "even tiny nudges, everywhere, go a long way."
+- **IA³**: learn per-channel rescaling vectors for keys, values, and FFN activations — multiplicative nudges instead of additive modules, with even fewer parameters than LoRA.
+
+Each had the right instinct and a deal-breaking flaw — latency, capacity, or awkward serving. The method that fixed all three at once took over the field.
+
+#### LoRA, under the microscope
+
+Chapter 8 introduced **LoRA** in two sentences; here's the machinery. The hypothesis: the *change* a fine-tune needs to make to a weight matrix has low **intrinsic rank** — the update moves the matrix in only a few meaningful directions, even though the matrix itself is huge. So freeze $$W$$ and learn the update as a product of two skinny matrices:
+
+$$
+W' = W + \frac{\alpha}{r}\,B A, \qquad B \in \mathbb{R}^{d \times r},\; A \in \mathbb{R}^{r \times d},\; r \ll d
+$$
+
+Three details make it work in practice. **Initialization:** $$B$$ starts at zero, so at step one $$BA = 0$$ and the model is *exactly* the pretrained model — training begins from a known-good point rather than a perturbed one. **The scaling** $$\alpha/r$$ decouples the update's magnitude from your choice of rank, so you can tune $$r$$ without retuning the learning rate. **Placement:** apply it to the attention and MLP projection matrices of every block.
+
+<LoraRankDemo />
+
+And the killer features that beat the older adapters:
+
+- **Zero inference cost.** After training, compute $$W' = W + \frac{\alpha}{r}BA$$ *once* and you have an ordinary dense matrix — no extra layers, no latency. Or don't merge, and keep the adapter separate…
+- **…because adapters are hot-swappable.** A rank-16 adapter for an 8B model is tens of megabytes. Serving systems (S-LoRA, LoRAX, and friends) hold one frozen base model in GPU memory and apply a *different adapter per request* — a thousand customer-specific fine-tunes on one GPU, which is how fine-tuning-as-a-service actually works.
+- **Less forgetting.** The frozen base bounds the damage; empirically LoRA "learns less and forgets less" than full fine-tuning — often the right trade, as the forgetting demo above shows.
+
+For years the open question was whether LoRA *sacrifices quality*. The most useful recent answer is the systematic study [LoRA Without Regret](https://thinkingmachines.ai/blog/lora/) (Schulman et al., Thinking Machines, 2025): across SFT *and* reinforcement learning on Llama 3 and Qwen3, LoRA **matched full fine-tuning** whenever (1) adapters were applied to *all* layers — especially the MLPs, not just attention as in the original paper — and (2) the adapter had enough capacity for the dataset. Two practical rules of thumb fell out: LoRA's optimal learning rate runs **~10× higher** than full fine-tuning's, and the match holds at roughly **two-thirds of the compute**. The regime where LoRA genuinely falls behind — datasets so large they exceed adapter capacity — is rare in post-training. Hence the title: for typical fine-tuning, you can take LoRA without regret.
+
+#### QLoRA: fine-tuning through 4-bit glass
+
+LoRA shrank the *trainable* memory, but the frozen base still sits in GPU memory at 2 bytes per parameter — 140 GB for a 70B model before you've trained anything. **QLoRA** (2023) attacked that last big term: store the frozen weights **quantized to 4 bits**, and backpropagate *through* the compressed weights into ordinary BF16 LoRA adapters. Gradients flow through a dequantize step; the adapters absorb, in full precision, whatever the task needs — including small corrections for quantization's own rounding errors.
+
+Three inventions made it respectable rather than lossy: **NF4** (NormalFloat-4), a 4-bit format whose quantization levels are spaced for the bell-curve distribution that trained weights actually follow, instead of uniformly; **double quantization** (quantize the quantization scales themselves — another ~0.4 bits/param saved); and **paged optimizers** that spill optimizer states to CPU RAM during memory spikes. The headline result: a 65B model fine-tuned on a single 48 GB GPU at quality matching 16-bit fine-tuning. Flip the memory demo above to QLoRA and watch 70B drop under the 80 GB line — that's the entire reason a hobbyist ecosystem of fine-tuned open models exists.
+
+#### The 2024–2026 refinements
+
+The field hasn't sat still; the current generation refines every piece of the recipe. A field guide to the names you'll meet in modern fine-tuning configs:
+
+| Method | The idea in one line | When it earns its keep |
+| ------ | -------------------- | ---------------------- |
+| **DoRA** (2024) | decompose each update into *magnitude* and *direction*; LoRA learns the direction, a small vector learns the scale | closes LoRA's quality gap at low ranks; now a one-flag option in most libraries |
+| **rsLoRA** | scale by $$\alpha/\sqrt{r}$$ instead of $$\alpha/r$$ | keeps high-rank adapters ($$r \geq 64$$) training stably |
+| **LoRA+** | give $$B$$ a higher learning rate than $$A$$ | small free win; fixes a provable inefficiency in equal-LR LoRA |
+| **PiSSA** | initialize $$A, B$$ from $$W$$'s own principal components instead of noise/zero | faster convergence — start editing the directions that matter most |
+| **VeRA** | share one pair of *frozen random* matrices across all layers; train only tiny per-layer scaling vectors | adapters 10–100× smaller than LoRA when storage is the constraint |
+| **GaLore** (2024) | project the *gradients* (not weights) into a low-rank space inside the optimizer | **full-parameter** fine-tuning at near-LoRA memory — no adapter at all |
+| **Spectrum** (2024) | measure each layer's signal-to-noise ratio; unfreeze only the most informative ~30% of layers | full-FT-quality results at a fraction of memory; popular for continued pretraining |
+| **ReFT** (2024) | don't edit weights at all — train tiny interventions on the *hidden representations* at selected layers/positions | 10–60× fewer parameters than LoRA with competitive quality; representations may be a better dial than weights |
+| **NEFTune** (2023) | add random noise to embeddings during SFT | a regularizer, not an architecture — one line of config, frequently several points of win on instruction-following |
+
+The taxonomy worth remembering: LoRA-lineage methods shrink *what you train*; GaLore and Spectrum shrink *the cost of training everything*; ReFT moves the dial from weights to representations; NEFTune just makes whatever you chose generalize better. They compose — QLoRA + DoRA + NEFTune is a perfectly ordinary 2026 config file.
+
+#### Preference fine-tuning: the DPO family grows
+
+One more branch of the toolbox, because in practice "fine-tuning" increasingly means *preference* tuning (Chapter 8's alignment, applied to your own rubric). DPO trained directly on preference pairs but still needed a frozen *reference model* in memory to anchor the loss. The refinements you'll actually meet in 2026 configs trim that machinery further: **ORPO** folds preference optimization *into* the SFT pass itself — one stage, no reference model — by penalizing the odds of the rejected response directly; **SimPO** drops the reference model too and normalizes by response length, attacking the "longer = better" bias preference tuning tends to learn; and **KTO** drops the *pairs* — it learns from simple thumbs-up/thumbs-down labels on single responses (framed via prospect theory), which matters enormously in production where real feedback arrives unpaired. All of them run happily through LoRA adapters, which is how preference tuning typically ships: SFT pass, then a light DPO/ORPO/KTO pass, both as adapters on a frozen base.
+
+#### Choosing your method
+
+Everything above compresses into a decision procedure — answer three questions and you're 90% of the way to a defensible setup:
+
+<MethodPickerDemo />
+
+Two cross-cutting warnings the picker can't shout loudly enough. First: **fine-tuning is a poor way to add knowledge** — facts live diffusely in the FFNs (Chapter 6), and a few thousand gradient steps mostly teach phrasing, not truth; if the goal is "answer from our documents," you want retrieval (Chapter 8), with fine-tuning at most teaching the model to *use* retrieved context well. Second: **evaluate for forgetting, not just for the task** — every fine-tune should ship with a small battery of general-capability checks, or your wins are being silently financed by losses you haven't measured.
+
+And with that, the freeze line becomes a design tool rather than jargon. Next chapter, we meet the architecture that made "bolt a head on a pretrained tower" famous in the first place — BERT and the encoder family — where you'll recognize this chapter's recipes a year before the decoder world adopted them.
+
+##### Further reading:
+
+- [LoRA Without Regret](https://thinkingmachines.ai/blog/lora/) — Thinking Machines (2025): when LoRA matches full fine-tuning, with the all-layers and 10×-LR rules.
+- [QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314) — NF4, double quantization, paged optimizers.
+- [Spectrum: Targeted Training on Signal to Noise Ratio](https://arxiv.org/abs/2406.06623) and [NEFTune](https://arxiv.org/abs/2310.05914) — two cheap, composable wins.
+- [A Survey on Parameter-Efficient Fine-Tuning](https://arxiv.org/pdf/2504.21099) — the full landscape, including DoRA, GaLore, VeRA, and ReFT.
+
+##### Key Takeaways:
+
+- **One question organizes everything:** which parameters may move? Full FT (all), heads (none — new layer on top), PEFT/LoRA (a chosen sliver) — and memory scales with *trainable* parameters at ~12 bytes each under AdamW.
+- **Full fine-tuning buys ceiling at the price of copies and forgetting:** right for continued pretraining and million-example datasets; otherwise the forgetting demo is your cautionary tale.
+- **Heads on frozen towers are underrated:** $$\text{softmax}(h\,W_{head})$$ on the last token (or `[CLS]`) gives calibrated, deterministic, millisecond classification — and a scalar head *is* the RLHF reward model.
+- **LoRA is the default for a reason:** $$W + \frac{\alpha}{r}BA$$ with $$B=0$$ init merges to zero latency, hot-swaps per request, forgets less — and per LoRA-Without-Regret, matches full FT when applied to all layers (MLPs included) with ~10× the learning rate.
+- **QLoRA democratized scale:** NF4-quantized frozen base + BF16 adapters puts 70B fine-tuning on one GPU.
+- **The 2024–2026 wave refines every piece:** DoRA/rsLoRA/LoRA+/PiSSA polish the adapter; GaLore and Spectrum make near-full FT cheap; ReFT edits representations; NEFTune is a free regularizer; ORPO/SimPO/KTO streamline preference tuning down to single-stage, unpaired feedback.
+- **Knowledge wants retrieval, not gradients** — and every fine-tune should be evaluated for what it *forgot*, not just what it learned.

@@ -1,0 +1,133 @@
+---
+chapter: 10
+title: "Beyond Decoders: BERT and the Encoder Family"
+description: "Bidirectional attention, masked language modeling, and the architectures that power search, retrieval, and classification — the other half of the transformer story."
+sections:
+  - "Reading vs. writing"
+  - "Bidirectional attention: take off the mask"
+  - "The masked language modeling game"
+  - "BERT, concretely"
+  - "Fine-tuning: one model, many tasks"
+  - "The descendants: RoBERTa, ELECTRA, and friends"
+  - "The third family: encoder-decoders"
+  - "Why decoders won the spotlight — and where encoders still rule"
+  - "Where this leaves us"
+---
+
+import MaskExplorerDemo from "./components/MaskExplorerDemo";
+import MlmDemo from "./components/MlmDemo";
+import RetrievalDemo from "./components/RetrievalDemo";
+
+#### Reading vs. writing
+
+Everything in Chapters 1–8 served one task: *writing* — generate the next token, then the next. But step back and notice how much of what we do with language isn't generation at all. Is this email spam? Does this review sound angry? Which of these ten thousand documents answers my question? Are these two sentences saying the same thing? These are *reading* tasks: the output isn't a paragraph, it's a judgment — a label, a score, a ranking.
+
+For reading, the decoder's defining constraint — the causal mask, each token seeing only its past — is not a feature. It's a handicap. When the meaning of a word depends on what comes *after* it (*"the **bank** approved the loan"* — you need *loan* to disambiguate *bank*), a leftward-only model reading left to right has to commit before the evidence arrives. In 2018, a year after the transformer appeared, Google asked the obvious question: what if we just... removed the mask? The answer was **BERT** (Bidirectional Encoder Representations from Transformers), and for several years it was the most important model in NLP. This chapter is the decoder book's mirror image — same parts, opposite trade — and it ends where encoders live today: quietly powering the search and retrieval systems that feed your LLMs.
+
+#### Bidirectional attention: take off the mask
+
+Architecturally, an encoder is almost embarrassingly familiar. Take the transformer block from Chapter 6 — attention, FFN, residuals, norms — and make exactly one change: **delete the causal mask** from Chapter 5's attention. Every token now attends to every other token, both directions. The attention score matrix fills in completely instead of stopping at the diagonal — compare the regimes side by side:
+
+<MaskExplorerDemo initialMode="bidirectional" />
+
+That single deletion transforms what the model computes. In a decoder, the vector at position $$t$$ summarizes *the past, for predicting what's next*. In an encoder, the vector at position $$t$$ summarizes *the entire text, from position $$t$$'s point of view* — *bank* gets disambiguated by *loan* no matter which side of it *loan* sits on. Every token's contextual embedding (Chapter 3's idea) is informed by full, two-sided context. For understanding tasks, these are simply better representations.
+
+But the deletion breaks something too, and it's worth seeing exactly what: **next-token prediction becomes unusable as a training game.** Ask a bidirectional model to predict token $$t$$ when its attention can already *see* token $$t$$ sitting in the input, and it learns nothing but copying. The whole self-supervised engine of Chapter 1 — text labeling itself, left to right — doesn't work here. Encoders needed a different game.
+
+#### The masked language modeling game
+
+BERT's game is one you already know from grade school: **fill in the blanks**. Take a sentence, hide a random sample of its tokens, and train the model to reconstruct exactly what was hidden — using the full two-sided context that bidirectional attention provides:
+
+$$
+\text{The early [MASK] catches the [MASK].} \quad \Rightarrow \quad \text{bird}, \; \text{worm}
+$$
+
+Formally, this is **masked language modeling (MLM)**: for each masked position $$i$$, the model maximizes $$\Pr(x_i \mid \tilde{x})$$, where $$\tilde{x}$$ is the corrupted sentence — and the loss is the same cross-entropy surprise-meter from Chapter 8, summed over the masked positions only. Like next-token prediction, it's gloriously self-supervised: every sentence ever written is free training data, no labels required.
+
+The recipe has famously specific numbers, each with a reason:
+
+- **15% of tokens are selected** for prediction. Mask much more, and there's too little context left to reason from; much less, and each expensive pass over the data teaches almost nothing (only the selected positions produce a learning signal — one reason MLM models see fewer signals per sentence than decoders, which learn at *every* position).
+- Of the selected tokens, **80% become `[MASK]`, 10% become a random word, 10% stay unchanged.** Why not 100% `[MASK]`? Because `[MASK]` never appears in real text at fine-tuning time — a model trained only on it would meet a distribution it's never seen. The random-replacement slice ("the early *pizza* catches the worm") forces the model to *doubt every token* and keep rich representations even for unmasked words, since any position might be lying.
+
+Play both pretraining games — the second tab previews ELECTRA, coming up shortly:
+
+<MlmDemo />
+
+The intuition for why this builds understanding mirrors Chapter 1's argument exactly: you cannot reliably fill in *"She parked her ___ in the garage"* without knowing about vehicles, garages, and grammar. MLM is the reading-comprehension version of the next-word exam.
+
+#### BERT, concretely
+
+The original BERT is small by today's standards — BERT-base is a 12-block encoder with $$d = 768$$ and 110M parameters (the same skeleton as GPT-2 small; the kinship is no accident), BERT-large 24 blocks and 340M — trained on about 3.3 billion words of books and Wikipedia. Its input format has two pieces of furniture you'll still see everywhere:
+
+- **`[CLS]`** — a special token prepended to every input. It carries no meaning of its own; it's an *empty seat* whose final-layer vector, having attended to the whole text, serves as a built-in summary representation of the entire sequence. Want to classify the text? Put a tiny classifier on top of the `[CLS]` vector.
+- **`[SEP]`** — a separator allowing *pairs* of texts in one input: `[CLS] sentence A [SEP] sentence B [SEP]`. Pairs matter because so many reading tasks are relational — does A entail B? are A and B paraphrases? does passage B answer question A?
+
+(BERT also trained on a second objective, **next sentence prediction** — guess whether sentence B actually followed A in the corpus or was randomly swapped in — intended to teach inter-sentence reasoning. It didn't survive scrutiny: RoBERTa showed dropping it *helped*. Science self-corrects.)
+
+#### Fine-tuning: one model, many tasks
+
+BERT's cultural impact came from what happens *after* pretraining, and it's the move that defined the modern era a year before GPT made prompting famous: **pretrain once, fine-tune cheaply, everywhere**.
+
+Take pretrained BERT, bolt a small task head on top (Chapter 9's freeze-line recipe, two years before it had a name) — a single linear layer on `[CLS]` for sentiment classification; a pair of linear layers for extractive question answering (one predicts where the answer span *starts* in the passage, one where it *ends*); a per-token classifier for named-entity recognition — then fine-tune the whole thing (Chapter 8's machinery, tiny learning rate) on a few thousand labeled examples for an hour or two. When BERT landed in 2018 it didn't just edge out the state of the art on the GLUE benchmark suite — it demolished it across eleven tasks simultaneously, with one architecture. The lesson the field absorbed: *language understanding itself is transferable*. The understanding lives in the pretrained weights; tasks are cheap veneers on top.
+
+If that sounds like Chapter 8's SFT story — it is. Encoders got there first; decoder fine-tuning generalized the recipe; prompting later removed even the fine-tuning step. The whole modern paradigm of "foundation model + light adaptation" is BERT's blueprint.
+
+#### The descendants: RoBERTa, ELECTRA, and friends
+
+BERT's family tree is large; four members teach the most:
+
+- **RoBERTa** (2019) is BERT with the training done *properly*: ten times the data, bigger batches, longer training, dynamic masking (re-mask each epoch rather than once), and NSP deleted. No architecture change at all — and it beat BERT soundly. A recurring lesson of this book from the other direction: *training recipe matters as much as architecture*.
+- **ELECTRA** (2020) attacked MLM's efficiency problem — learning only from 15% of positions. Its game: a small generator network fills the masked slots with plausible fakes, and the main model is trained as a *detective*, classifying **every** token as original or replaced ("The boy spent **decades** working on toys" — which word is fake?). Now all positions teach, and ELECTRA matched RoBERTa-class quality at a fraction of the compute. (If the generator/detective setup reminds you of GANs, you have the right instinct — though here the detective is the prize.)
+- **ALBERT** and **DistilBERT** are the efficiency branch: parameter sharing across layers, and knowledge distillation (train a small model to imitate a big one's outputs) respectively — the tricks that put encoders on phones and into latency-critical serving paths.
+- **ModernBERT** (2024) is the family's renovation with everything from this book: RoPE (Ch. 4), GQA-era attention efficiency with alternating local/global layers (Ch. 5), GeGLU activations (Ch. 6), trained on 2 trillion tokens with an 8k context. Its existence is the clearest evidence that encoders aren't a museum piece — the architecture is still being actively rebuilt with current parts, because demand for it never went away.
+
+#### The third family: encoder-decoders
+
+The taxonomy has one more branch, and it's the oldest: the original 2017 transformer was *both* halves glued together — a bidirectional encoder reading the full input, an autoregressive decoder writing the output, joined by a mechanism called **cross-attention**, the one transformer component this book hasn't yet dissected. It's the natural shape when input and output are *different texts* — translation, summarization, speech transcription — and it's quietly behind some of the most-used AI systems in the world (every Whisper transcription is one). It deserves more than a paragraph, and it gets one: Chapter 11 takes the encoder-decoder apart properly, cross-attention math, training objective, applications and all.
+
+#### Why decoders won the spotlight — and where encoders still rule
+
+So why did the next decade belong to GPT's lineage rather than BERT's? Three compounding reasons: **generation is the universal interface** (a generator can answer, classify, translate, *and* explain itself in one output format — an encoder needs a purpose-built head per task); **next-token prediction scales better** (learning signal at every position, no train/fine-tune distribution gap, and emergent prompting meant tasks no longer required *any* labeled data); and **chat made generation the product**. Scaling laws poured compute onto the architecture that could become everything at once.
+
+But "lost the spotlight" is not "lost the war." Count the encoder inference calls in a modern AI stack and they may outnumber the LLM's:
+
+- **Embedding models for retrieval.** The semantic-search machinery from Chapter 3 — embed query, embed documents, nearest-neighbor by cosine — is overwhelmingly built on encoder architectures (the E5/BGE/GTE families and kin), because producing one faithful vector for a text is precisely what bidirectional reading is for. Every RAG system (Chapter 8) runs on this.
+- **Rerankers.** The accuracy-critical second stage of retrieval feeds query and candidate *together* through an encoder — `[CLS] query [SEP] document [SEP]`, exactly BERT's pair format — for a precise relevance score on each of the top hits.
+- **Classification at scale.** Content moderation, spam filtering, intent routing, PII detection, the guardrail check reading every chatbot input and output: when you need one label, a fine-tuned 100M-parameter encoder delivers it in ~10 milliseconds for a thousandth of an LLM call's cost — at higher accuracy than prompting, if you have the training data.
+
+Here's the first of those jobs in miniature — semantic search over a tiny help center:
+
+<RetrievalDemo />
+
+Beyond those three headline jobs, a field guide to where encoder-only models earn their keep in production:
+
+| Application | What the encoder does | Why an encoder and not a prompted LLM? |
+| ----------- | --------------------- | --------------------------------------- |
+| **Semantic search / RAG retrieval** | one vector per document, compared by cosine | documents embed *offline, once*; queries in ~10 ms |
+| **Reranking** | scores each (query, document) pair jointly | BERT's `[SEP]` pair format, purpose-built |
+| **Content moderation / guardrails** | classifies every input and output of a chat system | runs on *every* message — must be fast and cheap |
+| **Intent routing** | "billing question or bug report?" → route the ticket | a label, not an essay; milliseconds matter |
+| **NER & PII redaction** | tags every token (name? account number? diagnosis?) | per-token outputs are the encoder's native shape |
+| **Extractive QA** | finds the answer *span* inside a document | span heads point into text — no hallucination possible |
+| **Deduplication & clustering** | embeds millions of records, groups near-duplicates | embedding arithmetic at data-warehouse scale |
+| **Sentiment & analytics** | scores reviews, surveys, support transcripts in bulk | a fine-tuned 100M model beats prompting on cost 1000× |
+
+The pattern across every row: **fixed task, massive volume, structured output**. When you need one label or one vector a million times an hour, a small bidirectional reader wins on cost, latency, *and* — given training data — accuracy. (In healthcare analytics this is daily reality: clinical NER, PHI redaction, and document triage are overwhelmingly encoder workloads.)
+
+The truthful architecture of a modern "LLM application" is usually a *team*: encoders fetch, rank, and guard; the decoder reasons and writes. You now know both halves.
+
+#### Where this leaves us
+
+At the start of this book, an LLM was magic. Now it's machinery you can name part by part: BPE tokens, embedding geometry, rotary positions, grouped-query attention with its KV cache, SwiGLU blocks and routed experts, a temperature-shaped softmax, AdamW (or Muon) rolling cross-entropy downhill across sixteen thousand GPUs, a veneer of preference tuning — and, on the reading side of the house, bidirectional cousins filling in blanks so they can fetch and judge text for the writers. None of it beyond algebra; all of it composition.
+
+Two stops remain. Chapter 11 dissects the wiring diagram this chapter only previewed — encoder-decoders and cross-attention, the architecture behind translation, Whisper, and a surprising share of production AI. Then the capstone pushes a real prompt through a real, current architecture — Qwen3 — stage by interactive stage, from token IDs to the softmax that picks the next word. After that, the best next step is to *build* one — Raschka's book (Chapter 8's reading list) will walk you through it in PyTorch, and everything in it will now feel like an old friend. After that, read the field's new papers as they land: you'll find that nearly every one is a renovation of a room in a house whose floor plan you now know by heart.
+
+##### Key Takeaways:
+
+- **Encoders are decoders minus the mask:** full bidirectional attention gives every token's vector two-sided context — better representations for *reading*, at the cost of breaking the next-token training game.
+- **MLM is fill-in-the-blanks at scale:** select 15% of tokens (80% `[MASK]` / 10% random / 10% unchanged, to close the train-time/use-time gap and keep the model suspicious of every token), predict them from full context with cross-entropy.
+- **BERT's blueprint became the paradigm:** pretrain once, attach a tiny head (`[CLS]` for classification, span heads for QA), fine-tune cheaply — foundation models with light adaptation started here.
+- **The descendants each teach a lesson:** RoBERTa (recipe > architecture), ELECTRA (learn from every position by detecting fakes), DistilBERT/ALBERT (efficiency), ModernBERT (the family rebuilt with RoPE-era parts in 2024).
+- **Encoder applications share one shape:** fixed task, massive volume, structured output — retrieval, reranking, moderation, NER/PII, extractive QA, clustering — where a small bidirectional model beats a prompted LLM on cost, latency, and accuracy.
+- **Encoder-decoders complete the taxonomy:** bidirectional reader + autoregressive writer joined by cross-attention — the right shape when input and output are different texts, dissected fully in Chapter 11.
+- **Decoders won the spotlight; encoders run the plumbing:** embedding retrieval, reranking, and guardrail classification in every serious LLM stack are encoder work — the modern application is a team of both.

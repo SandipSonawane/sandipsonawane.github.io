@@ -1,0 +1,71 @@
+---
+chapter: 2
+title: "Data Engineering I: Lakes, Streams, and Formats"
+description: "S3 as the center of gravity, storage classes, the file formats that matter, and the four-member Kinesis family — Domain 1's ingestion half."
+sections:
+  - "The center of gravity: S3"
+  - "Storage classes and lifecycle"
+  - "File formats the exam cares about"
+  - "Try it: pick a format"
+  - "The Kinesis family"
+  - "Try it: pick a streaming service"
+  - "MSK and when Kafka appears"
+  - "Exam traps in this domain"
+---
+
+import FileFormatDemo from "./components/FileFormatDemo";
+import StreamingPickerDemo from "./components/StreamingPickerDemo";
+
+#### The center of gravity: S3
+
+Every ML architecture on this exam begins and ends at **Amazon S3**. Training data lives in S3; SageMaker reads training channels from S3; model artifacts write back to S3; batch predictions land in S3. When in doubt about "where should the data go," the answer is S3 — an object store with effectively unlimited capacity, eleven nines of durability, and a maximum single-object size of 5 TB.
+
+The pattern the exam calls a **data lake** is just S3 plus discipline: raw data lands in one prefix, cleaned data in another, and a catalog (AWS Glue Data Catalog, Chapter 3) records the schemas so query engines can treat prefixes as tables. The discipline that earns exam points is **partitioning**: organizing keys as, say, `s3://lake/events/year=2026/month=07/day=15/...` so that queries filtered by date scan only the matching prefixes. Partition by the columns you filter on most — dates for time-centric queries, device or region if that's your access pattern. A well-partitioned lake makes Athena queries cheaper (you pay per byte scanned) and Glue jobs faster; an unpartitioned one is the "why is this slow and expensive" wrong answer.
+
+#### Storage classes and lifecycle
+
+S3 charges by how ready the data is. The classes to know, warmest to coldest: **S3 Standard** (frequent access), **S3 Intelligent-Tiering** (unknown or shifting access patterns — it moves objects automatically), **Standard-IA / One Zone-IA** (infrequent access, retrieval fees; One Zone loses the multi-AZ redundancy), and the **Glacier** tiers — Instant Retrieval (milliseconds), Flexible Retrieval (minutes–hours), and Deep Archive (up to 12 hours, cheapest). **Lifecycle policies** automate the demotion: transition raw clickstream to IA after 30 days, Glacier after 90, delete after a year.
+
+Two reflexes: *"access pattern unknown"* → Intelligent-Tiering; *"training runs against it"* → keep it in Standard, because Glacier-class data cannot be read by a training job until restored. Retrieval latency is the trap: an answer that trains directly from Glacier is wrong by definition.
+
+#### File formats the exam cares about
+
+The format question shows up constantly, usually disguised as a performance or cost question:
+
+- **CSV / JSON** — human-readable, row-oriented, universally supported, and inefficient: no compression by default, no schema, and a query that needs 2 columns still reads all 50.
+- **Parquet / ORC** — **columnar**, compressed, splittable. Analytics engines (Athena, Redshift Spectrum, EMR/Spark) read only the columns a query touches, often cutting scanned bytes — and Athena bills — by 10× or more. The default right answer for anything analytical sitting in a lake.
+- **Avro** — row-oriented but binary and schema-carrying; good for record-at-a-time pipelines and Kafka payloads, not for analytics scans.
+- **RecordIO-protobuf** — SageMaker's own optimized training format; many built-in algorithms train fastest on it, especially in Pipe mode (Chapter 9 and 11).
+
+The reflex: *analytics or ad-hoc SQL* → Parquet (or ORC); *SageMaker built-in training at scale* → RecordIO-protobuf; *interchange with humans or legacy systems* → CSV, accepted but never "optimal."
+
+#### Try it: pick a format
+
+<FileFormatDemo />
+
+#### The Kinesis family
+
+Streaming ingestion is the exam's favorite Domain 1 topic, and it hinges on telling four siblings apart:
+
+- **Kinesis Data Streams** — the low-level, **real-time** stream (sub-second availability to consumers). Capacity comes in **shards**: each shard ingests 1 MB/s or 1,000 records/s and serves 2 MB/s out. Retention is 24 hours by default, configurable up to 365 days; consumers *replay* the stream. You manage the shards (or use on-demand mode); producers use the KPL or SDK, consumers use KCL or Lambda. Choose it when the scenario says *real-time*, *replay*, *multiple consumers*, or *custom processing*.
+- **Kinesis Data Firehose** — the **near-real-time delivery** service (it buffers, historically ~60 s or by size, before flushing). Fully managed, zero shards, no storage/replay of its own: it loads data into **S3, Redshift, OpenSearch, or Splunk**, optionally transforming records with a Lambda and **converting JSON to Parquet/ORC on the fly**. Choose it when the scenario says *"land the stream in S3 with the least management."* The Streams-vs-Firehose line — *real-time custom consumers* vs *near-real-time managed delivery* — decides several questions per exam.
+- **Kinesis Data Analytics** — SQL (or Apache Flink) **on the stream itself**: windowed aggregations, streaming joins, and — an exam favorite — the built-in `RANDOM_CUT_FOREST` SQL function for **anomaly detection on streaming data** with no model training at all.
+- **Kinesis Video Streams** — ingests video (and audio, radar, etc.) from devices; feeds Rekognition Video or your own SageMaker model for inference on frames.
+
+#### Try it: pick a streaming service
+
+<StreamingPickerDemo />
+
+#### MSK and when Kafka appears
+
+**Amazon MSK** (Managed Streaming for Apache Kafka) exists for one exam purpose: the scenario says the team *already runs Kafka* or needs Kafka-protocol compatibility. Migrating an existing Kafka pipeline → MSK; greenfield AWS-native streaming → Kinesis. Don't overthink it beyond that.
+
+For **batch** rather than streaming arrival, the cast is different — DMS for databases, DataSync for file systems, Snowball for truckloads — and it belongs to the next chapter's "moving data" section.
+
+#### Exam traps in this domain
+
+- **Firehose is not real-time.** If the scenario needs sub-second processing, Firehose's buffering disqualifies it — that's the single most-tested distinction in Domain 1.
+- **Firehose doesn't store; Streams doesn't deliver.** Firehose has no retention or replay; Data Streams won't write to S3 by itself (you'd attach Firehose or a consumer). Questions love to swap these capabilities.
+- **Shard math.** Given 10,000 records/s of 0.5 KB each, can one shard cope? (No — 1,000 records/s per shard caps it; you need 10.) Expect one arithmetic question; the limits that matter are 1 MB/s + 1,000 rec/s in, 2 MB/s out, per shard.
+- **Glacier in the training path.** Any option that reads training data straight from a Glacier tier is wrong.
+- **Columnar beats row for scans.** "Reduce Athena cost" → convert to Parquet and partition; not "add more compute."

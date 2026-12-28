@@ -1,0 +1,92 @@
+---
+chapter: 1
+title: "The Exam, the Stack, and How to Study"
+description: "What the MLS-C01 actually tests, the four-domain blueprint, the three-layer AWS ML stack, and a study plan that matches the weights."
+sections:
+  - "Two exams wearing one badge"
+  - "The blueprint: four domains"
+  - "Try it: the blueprint in question counts"
+  - "The AWS ML stack, in three layers"
+  - "Try it: walk the stack"
+  - "How exam questions are built"
+  - "A study plan that matches the weights"
+  - "The road ahead"
+---
+
+import ExamBlueprintDemo from "./components/ExamBlueprintDemo";
+import MlStackExplorerDemo from "./components/MlStackExplorerDemo";
+
+#### Two exams wearing one badge
+
+The AWS Certified Machine Learning – Specialty (MLS-C01) has a reputation for being the hardest of AWS's specialty certifications, and the reason is structural: it is really **two exams graded as one**. Half of it is a genuine machine-learning qualifier — it will ask you why a model with 99% accuracy is useless on a fraud dataset, what L1 regularization does that L2 doesn't, and how to read a loss curve that goes up. The other half is an AWS services exam — it will ask whether a scenario calls for Kinesis Data Streams or Kinesis Data Firehose, whether the model should deploy to a real-time endpoint or a batch transform job, and which of four IAM-and-VPC configurations keeps training traffic off the public internet.
+
+People fail this exam in two symmetrical ways. Data scientists fail the AWS half: they can derive backpropagation but have never partitioned an S3 data lake. Cloud engineers fail the ML half: they know every Kinesis quota but freeze when asked to pick between ROC-AUC and PR-AUC. This book's premise is that you should study both halves *in the exam's own proportions* — which is why we start with the blueprint itself.
+
+The logistics, so you can plan: **65 questions** (multiple choice and multiple response), **180 minutes**, scaled score of 100–1,000 with **750 to pass**, $300 USD, offered at test centers and online. Of the 65 questions, 15 are unscored pilot questions you can't identify — so treat all 65 as real. There is no penalty for wrong answers: **never leave a blank**.
+
+#### The blueprint: four domains
+
+AWS publishes an exam guide that carves the content into four domains with explicit weights. This table is the single most useful piece of study information in existence, because it tells you where the points are:
+
+| Domain | Weight | What it covers |
+| --- | --- | --- |
+| 1. Data Engineering | 20% | Data lakes and repositories, ingestion (batch and streaming), transformation pipelines |
+| 2. Exploratory Data Analysis | 24% | Sanitizing and preparing data, feature engineering, analysis and visualization |
+| 3. Modeling | 36% | Framing problems, choosing and training models, tuning hyperparameters, evaluation |
+| 4. ML Implementation & Operations | 20% | Deployment, monitoring, security, cost, choosing between AI services and SageMaker |
+
+Two readings of this table matter. First, **Modeling alone is worth more than a third of the exam** — and with EDA it's 60%. The classic mistake is spending all your prep time memorizing Kinesis limits (Domain 1) while under-investing in the metrics, algorithms, and tuning material that actually decides the outcome. Second, the domains are *cumulative in real life*: an exam scenario about a fraud model will casually assume you know the data arrived through Firehose (Domain 1), was rebalanced with SMOTE (Domain 2), trained with XGBoost (Domain 3), and deploys behind an autoscaling endpoint (Domain 4). The domains are a syllabus, not a wall.
+
+#### Try it: the blueprint in question counts
+
+Weights are abstract; questions are concrete. The demo below converts the blueprint into expected question counts on your actual exam, and lets you self-rate each domain to see where your risk is concentrated.
+
+<ExamBlueprintDemo />
+
+#### The AWS ML stack, in three layers
+
+Every services question on the exam secretly tests one meta-skill: knowing **which layer of the AWS ML stack** a problem belongs to. AWS organizes its ML offerings into three layers, top to bottom:
+
+- **AI Services** (top): fully trained, task-specific APIs — Rekognition for images, Comprehend for text, Transcribe for speech, Forecast for time series, Personalize for recommendations. No model training, no ML expertise required; you send data, you get predictions. When a question says *"least operational overhead"* or *"no ML experience on the team,"* the answer almost always lives here (Chapter 10).
+- **SageMaker** (middle): the managed ML platform — build, train, tune, and deploy *your own* models without managing servers. This layer contains the built-in algorithms (Chapter 9), automatic model tuning (Chapter 8), Ground Truth labeling (Chapter 5), and the deployment machinery (Chapter 11). It is the exam's center of gravity.
+- **Frameworks & Infrastructure** (bottom): EC2 GPU instances (P and G families), Deep Learning AMIs and containers, and raw TensorFlow/PyTorch/MXNet. When a question emphasizes *"full control"* or an exotic custom setup, it points here — but the exam's default answer to "should we self-manage?" is *no*.
+
+The reflex to build: read the scenario, ask *"does an off-the-shelf API already do this?"* If yes → AI Services. If no, *"is this a standard training/deployment workflow?"* If yes → SageMaker. Only genuine edge cases fall to the bottom layer.
+
+#### Try it: walk the stack
+
+<MlStackExplorerDemo />
+
+#### How exam questions are built
+
+MLS-C01 questions are scenario-shaped and formulaic once you see the pattern. A typical stem: *"A company ingests clickstream data and needs to detect anomalous sessions in near-real-time with minimal infrastructure to manage. Which solution should the ML specialist recommend?"* Then four options that are all *plausible* — the wrong ones are usually real services misapplied, not nonsense.
+
+The stems carry **keyword signals** that map to answers with surprising reliability:
+
+- *"real-time"* / *"lowest latency"* → streaming (Kinesis Data Streams) or a real-time endpoint — not batch anything.
+- *"near-real-time"* → Kinesis Data Firehose (it buffers ~60 seconds; that distinction is a repeat offender).
+- *"least operational overhead"* / *"serverless"* → the most managed option present: AI Services, Glue, Athena, Lambda.
+- *"cost-effective"* → spot training, S3 lifecycle tiers, batch transform over always-on endpoints.
+- *"imbalanced"* / *"rare events"* → precision/recall/F1 and PR curves, never plain accuracy.
+- *"no code"* / *"analysts"* → Canvas, DataBrew, QuickSight.
+
+We'll build a full keyword→reflex table in Chapter 12, but start noticing the pattern now: most questions are decided by one qualifier phrase, not by the technical meat of the scenario.
+
+#### A study plan that matches the weights
+
+A plan that has worked for many candidates, and that this book's structure mirrors:
+
+1. **Weeks 1–2 — Data (Domains 1–2, 44%):** Chapters 2–5. Data lakes, streaming, ETL, then EDA and feature engineering. These chapters are heavy on service-vs-service discrimination, which is pure memorization plus a few reflexes — front-load it.
+2. **Weeks 3–4 — Modeling (Domain 3, 36%):** Chapters 6–9. Fundamentals, deep learning, evaluation and tuning, then the SageMaker algorithm menagerie. This is where understanding beats memorization; do the interactive demos until the metrics move in your head without the slider.
+3. **Week 5 — Operations (Domain 4, 20%):** Chapters 10–12. AI services, deployment, monitoring, security, cost.
+4. **Week 6 — Practice:** full-length practice exams under time pressure (about 2.7 minutes per question). Review *every* question you got right for the wrong reason — those are the ones that flip on exam day.
+
+#### The road ahead
+
+- **Chapters 2–3** cover Domain 1: storage, streaming ingestion, and the ETL/orchestration toolbox.
+- **Chapters 4–5** cover Domain 2: exploratory analysis, data repair, and feature engineering.
+- **Chapters 6–9** cover Domain 3: ML fundamentals, deep learning, evaluation and tuning, and SageMaker's built-in algorithms.
+- **Chapters 10–11** cover Domain 4's two big halves: the AI services layer, and SageMaker in production.
+- **Chapter 12** closes with security, cost, exam-day tactics, and a mini-exam that samples everything.
+
+House rules, as in every book in this series: plain English, nothing beyond high-school algebra, and an interactive demo wherever poking at an idea beats reading about it.

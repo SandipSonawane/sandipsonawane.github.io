@@ -1,0 +1,73 @@
+---
+chapter: 12
+title: "Reasoning in Practice: Agents, Tools, and Deployment"
+description: "Putting the thinking to work: choosing when to reason, pairing deliberation with tools, agentic loops, and the serving economics of long thoughts."
+sections:
+  - "From benchmarks to billable work"
+  - "Try it: which model, how much thinking?"
+  - "Reasoning plus tools: think, act, observe"
+  - "Try it: a reasoning agent earns its keep"
+  - "Agents: reasoning as the planner"
+  - "Serving long thoughts: the cost model"
+  - "A deployment checklist"
+  - "Where this is heading"
+---
+
+import ModelPickerDemo from "./components/ModelPickerDemo";
+import AgentLoopDemo from "./components/AgentLoopDemo";
+
+#### From benchmarks to billable work
+
+AIME scores don't pay invoices. The economic case for reasoning models rests on work that shares the benchmarks' *shape* — decomposable, multi-step, ideally checkable — and the first deployment skill is recognizing that shape in the wild. It's there in code generation and debugging (verifiable by execution — the single largest commercial application of everything in this book), data analysis, financial modeling, contract review, scientific literature work, and the planning core of any agent. It's absent in summarization, routine extraction, casual chat, and most high-volume classification — tasks where a reasoning model is a slower, costlier way to get the same answer, with a side risk of overthinking (Chapter 11).
+
+#### Try it: which model, how much thinking?
+
+Three questions — task shape, latency profile, error cost — drive most real decisions. The picker below encodes the heuristics this book has been building; disagree with it and you'll at least know which chapter to argue with.
+
+<ModelPickerDemo />
+
+#### Reasoning plus tools: think, act, observe
+
+A reasoning model alone is a brain in a jar: no fresh facts, shaky token-space arithmetic (Chapter 11's execution envelope), no side effects. Tools — function calls for search, code execution, calculators, databases — supply what the jar lacks, and the pairing is stronger than either half. The loop interleaves the model's thinking with the world's answers: **think** (decide what's needed), **act** (emit a structured tool call), **observe** (the result lands in context as ordinary tokens, readable by every subsequent thinking step — Chapter 2's append-only working memory absorbing external reality).
+
+The division of labor is the point. Thinking tokens go where deliberation has value — *which* tool, *whether* to trust a result, *how* to verify — while computation goes to a CPU that never fat-fingers a division. Modern reasoning models are explicitly RL-trained with tools in the loop (the reward still checks the final answer; the rollout now includes real tool calls), so delegation itself is a *learned* skill: knowing when you don't know is rewarded behavior. Frontier agentic models like o3 and successors call tools dozens of times inside a single chain of thought.
+
+#### Try it: a reasoning agent earns its keep
+
+Step through the loop on a concrete task. Watch what the thinking is *about* — note the model declining to trust its own memory for prices, and routing arithmetic to the calculator.
+
+<AgentLoopDemo />
+
+#### Agents: reasoning as the planner
+
+Scale that loop up — multi-file codebases, long-horizon goals, dozens of steps — and you have an **agent**: an LLM driving a sense-think-act cycle toward a goal. Every honest agent post-mortem reaches the same conclusion: the binding constraint is the quality of the *planner*, and the planner is reasoning under exactly the conditions this book trained for — decompose the goal, track state, notice when an approach is failing, recover. The agent reliability problem is compounding again (Chapter 3's $$q^k$$, now over actions): a 95%-per-step agent survives twenty steps 36% of the time. Reasoning models attack the exponent the same way they attacked it in math — by *noticing and repairing* mid-trajectory rather than compounding silently. R1-style self-correction, transplanted from proofs to pull requests.
+
+Two practical notes from the field's scar tissue. First, **interleaved thinking** (a thinking pass before each action, conditioned on all observations so far) outperforms plan-everything-upfront — plans go stale the moment a tool returns something surprising. Second, agent frameworks re-introduce every Chapter 11 failure at system level: reward hacking becomes test-gaming, overthinking becomes ten redundant searches before a trivial edit, and an unfaithful chain narrates a different strategy than the actions execute. Verification and sandboxing aren't optional garnish; they're the harness.
+
+#### Serving long thoughts: the cost model
+
+Production reasoning has a distinctive resource signature, and three line items dominate (the deep dive is the companion book *Foundations of Inference Engineering*):
+
+- **Output-heavy token economics.** Ordinary LLM traffic is input-heavy; reasoning inverts it — thousands of *generated* tokens per request, and output tokens are the expensive kind (sequential decode, no parallelism). Thinking tokens are billed output in most APIs, so the effort dial is literally a pricing control.
+- **KV-cache pressure.** A 30k-token deliberation holds its entire attention cache in GPU memory for the duration (Chapter 2). Long-thinking requests reduce a server's concurrency; this — not raw FLOPs — typically caps reasoning throughput.
+- **Latency UX.** Users won't watch a spinner for ninety seconds. The standard mitigations: stream a running summary of the thinking (also a partial answer to unfaithfulness concerns — summaries are monitorable), set effort by route, and push true heavy thinking to async workflows where results arrive like a colleague's report, not a chat reply.
+
+A planning rule of thumb that survives contact with reality: estimate reasoning traffic at **10–50× the per-request cost** of standard traffic, then let measured thinking-length percentiles on *your* workload tighten the range.
+
+#### A deployment checklist
+
+The book, operationalized:
+
+1. **Classify the task shape** (decomposable? checkable?) before choosing a model — Chapters 1, 3.
+2. **Right-size effort per route**; measure where accuracy peaks on your distribution, not the benchmark's — Chapters 10, 11.
+3. **Verify everything verifiable**: schemas, unit tests, symbolic checks, reference answers — Chapter 6.
+4. **Sample-and-vote on the few queries that justify it**; the cost multiplier is linear and the gains saturate — Chapter 4.
+5. **Give the model tools** for facts and computation; keep deliberation for decisions — this chapter.
+6. **Log the chains, monitor them, but never audit by them** — Chapter 11.
+7. **Distill your winners**: once a workflow stabilizes, a small model fine-tuned on your verified traces often replaces the frontier model at a fraction of the cost — Chapter 9.
+
+#### Where this is heading
+
+Close the loop on the book's arc. We started with a pattern-matcher that answered instantly and failed at depth. We rented reasoning with prompts, harvested it with sampling and verifiers, measured it honestly, then *trained* it in with GRPO on verifiable rewards — and watched reflection emerge from nothing but right/wrong signals. We compressed it into small models with a thousand good examples, assembled the industrial recipe, and priced its failure modes.
+
+The through-line deserves stating once, plainly: **every major gain came from spending compute where the problem actually lives — at inference, on the specific question — and then folding what worked back into the weights.** Sampling beat single answers; verification beat hope; RL folded search into the model; distillation folded the model into smaller ones. The open frontiers — knowing when to stop thinking, keeping chains faithful under optimization pressure, extending verifiable rewards beyond math and code, agents that compound for hours without compounding errors — are all instances of the same question the field started with: *how should a machine decide what to think about next?* Whoever answers that one writes the sequel.

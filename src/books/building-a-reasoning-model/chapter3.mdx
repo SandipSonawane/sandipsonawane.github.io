@@ -1,0 +1,76 @@
+---
+chapter: 3
+title: "Chain-of-Thought: Reasoning Without Training"
+description: "The prompt that unlocked reasoning: few-shot and zero-shot CoT, why writing out steps buys real computational power, and where prompting alone runs out."
+sections:
+  - "The prompt that started it all"
+  - "Why writing steps helps: compute per problem, not per token"
+  - "Try it: a chain is only as strong as its steps"
+  - "Prompt patterns that work"
+  - "Try it: the prompting lab"
+  - "When CoT doesn't help"
+  - "From prompting trick to native behavior"
+---
+
+import SerialComputeDemo from "./components/SerialComputeDemo";
+import CotPromptLabDemo from "./components/CotPromptLabDemo";
+
+#### The prompt that started it all
+
+In January 2022, researchers at Google noticed something odd. If, instead of showing a model question-answer examples, you showed it question-*worked solution*-answer examples — the same problems, but with the intermediate steps written out — large models suddenly got dramatically better at math word problems. They called it **chain-of-thought prompting**, and the strangest part was the scaling behavior: small models gained nothing (sometimes got worse), while big models gained enormously. The capability was apparently *already in* the large models, waiting for a prompt format that let it out.
+
+Four months later came an even stranger discovery: you don't need the examples. Appending one sentence — *"Let's think step by step."* — to a question pushed GPT-3's accuracy on the GSM8K math benchmark from roughly 11% to 41%. One sentence, no training, 4× the accuracy. **Zero-shot CoT** remains the highest return-on-effort intervention in the history of the field, and it tells us something deep: a base LLM is a *latent* reasoner whose default behavior — answer immediately — is simply the wrong calling convention.
+
+#### Why writing steps helps: compute per problem, not per token
+
+It's tempting to treat "show your work" as psychology. The real explanation is computational, and it rests on two facts about transformers.
+
+**Fact 1: fixed compute per token.** A transformer performs the same amount of computation for every token it generates — one pass through its layers, whether the token completes a nursery rhyme or a proof. A problem that requires ten dependent operations cannot be solved *within* one token's forward pass once it exceeds what those layers can do in one shot. Generating intermediate tokens is the only way an LLM can spend *more total compute on a harder problem*. Chain of thought converts inference-time tokens into sequential computation — it widens the compute budget per problem, not per token.
+
+**Fact 2: the context is the scratchpad.** A transformer has no hidden persistent memory between tokens; everything it "knows" about the problem so far must either be re-derived or be *in the visible token stream*. Writing "3:40 pm" into the stream means every later token can attend to it directly instead of recomputing it. CoT is working memory, externalized. This also explains self-checking: once steps are written down, a later step can compare them — *"wait, that contradicts step 2"* is only computable if step 2 exists as tokens.
+
+There's a clean way to think about the reliability consequences. Suppose solving a problem outright is one giant leap with low success probability, while decomposing it into $$k$$ steps makes each step individually easier — but the chain succeeds only if *every* step does:
+
+$$
+\Pr(\text{chain succeeds}) = q_1 \cdot q_2 \cdots q_k \approx q^k
+$$
+
+Decomposition raises the per-step $$q$$; compounding punishes you with the exponent $$k$$. The fight between those two forces decides when CoT helps.
+
+#### Try it: a chain is only as strong as its steps
+
+Play with the trade-off. For a capable model, splitting a hard problem into more steps raises per-step success faster than compounding hurts — the curve climbs. Now drag the model's capability down and watch the same decomposition strategy die: even "easy" steps stay error-prone, and multiplying ten 80%s gives 11%. This is exactly the emergence-with-scale pattern from the original CoT paper.
+
+<SerialComputeDemo />
+
+#### Prompt patterns that work
+
+The CoT family tree has grown, but four patterns cover practice:
+
+| Pattern | Recipe | When it shines |
+| ------- | ------ | -------------- |
+| **Zero-shot CoT** | Append "Let's think step by step." | Quick wins on any multi-step task; no prompt engineering |
+| **Few-shot CoT** | 2–8 worked examples before the question | When format consistency matters (eval pipelines!); domain-specific step styles |
+| **Plan-then-solve** | "First devise a plan, then execute it, then verify." | Deep problems where models otherwise wander |
+| **Self-ask / decomposition** | Model poses and answers its own sub-questions | Multi-hop factual questions; tool-use settings |
+
+Two practical notes that the table hides. First, few-shot exemplars do double duty: they improve reasoning *and* they teach the output format — models mimic the exemplars' "The answer is X" or `\boxed{X}` convention, which makes automated answer extraction (Chapter 6) far more reliable. Second, instruction-tuned models since 2023 have CoT habits baked in by their fine-tuning data, so the *measured* gain from explicitly requesting steps has shrunk on modern models — the technique didn't stop working; it got absorbed into post-training defaults.
+
+#### Try it: the prompting lab
+
+Pit the four strategies against three task types. The pattern to internalize: on recall tasks everything ties (and CoT just burns tokens); on multi-step tasks the cliff is between *direct* and *any CoT*, not among CoT variants.
+
+<CotPromptLabDemo />
+
+#### When CoT doesn't help
+
+Honest accounting, because the failure cases define the rest of the book:
+
+- **Easy tasks.** If the answer is one association away, thinking adds latency, cost, and a small chance of talking itself out of the right answer (the overthinking preview — Chapter 11 quantifies it).
+- **Small models.** As the demo shows, compounding eats weak models alive. CoT is an amplifier of existing capability, not a source of it. (Distillation, Chapter 9, is how small models *acquire* the capability.)
+- **One chain is still one sample.** CoT raises the probability that a single sampled path is right; it does nothing about the variance of sampling. The same prompt at temperature 0.8 yields different chains with different answers. That's not a bug to eliminate but a resource to harvest — sample many chains and vote (Chapter 4).
+- **The chain can be a story, not a trace.** A model can write beautiful steps and an answer that didn't come from them. Faithfulness gets its full treatment in Chapter 11.
+
+#### From prompting trick to native behavior
+
+Chain-of-thought prompting is reasoning *rented* at inference time: the weights never change, and every conversation has to re-ask for the behavior. The rest of the book is about *owning* it. The path runs through three upgrades: harvesting many chains instead of one (Chapter 4), scoring and searching chains with verifiers (Chapter 5), and finally — once we can measure reasoning properly (Chapter 6) — training the weights so that long, careful, self-correcting deliberation is what the model does by default (Chapters 7–8). The destination is a model for which "Let's think step by step" isn't a magic phrase but a description of its ordinary behavior.

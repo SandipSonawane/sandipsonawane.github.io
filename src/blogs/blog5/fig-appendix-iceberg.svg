@@ -1,0 +1,31 @@
+<svg viewBox="0 0 700 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The appendix iceberg: a small presented deck above the waterline, deep backup material below">
+  <rect x="20" y="8" width="150" height="24" rx="12" fill="#f1f5f9" stroke="#e2e8f0"/>
+  <text x="95" y="24" text-anchor="middle" style="font:800 10px 'Inter',sans-serif; fill:#475569; letter-spacing:0.1em;">THE 10 / 90 RULE</text>
+
+  <!-- water -->
+  <rect x="20" y="140" width="660" height="200" rx="4" fill="#e0f2fe"/>
+  <line x1="20" y1="140" x2="680" y2="140" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="672" y="132" text-anchor="end" style="font:italic 400 10px 'Inter',sans-serif; fill:#64748b;">what the room sees</text>
+  <text x="672" y="158" text-anchor="end" style="font:italic 400 10px 'Inter',sans-serif; fill:#1d4ed8;">what you're ready for</text>
+
+  <!-- iceberg -->
+  <polygon points="350,52 298,140 402,140" fill="#f8fafc" stroke="#94a3b8"/>
+  <polygon points="298,140 402,140 462,232 398,318 302,318 238,232" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="350" y="124" text-anchor="middle" style="font:700 16px 'Fraunces',serif; fill:#1d4ed8;">10%</text>
+  <text x="350" y="240" text-anchor="middle" style="font:700 26px 'Fraunces',serif; fill:#60a5fa;">90%</text>
+
+  <!-- the deck -->
+  <line x1="318" y1="96" x2="252" y2="96" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="244" y="78" text-anchor="end" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">THE DECK</text>
+  <text x="244" y="98" text-anchor="end" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Ten slides that carry the story</text>
+  <text x="244" y="116" text-anchor="end" style="font:400 11px 'Inter',sans-serif; fill:#334155;">Exec summary, evidence, the ask.</text>
+
+  <!-- the appendix -->
+  <line x1="466" y1="232" x2="486" y2="232" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="494" y="206" style="font:700 11px 'Inter',sans-serif; fill:#1d4ed8; letter-spacing:0.15em;">THE APPENDIX</text>
+  <text x="494" y="228" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">Everything you</text>
+  <text x="494" y="246" style="font:700 14px 'Fraunces',serif; fill:#0f172a;">might be asked</text>
+  <text x="494" y="268" style="font:400 11px 'Inter',sans-serif; fill:#334155;">Methods, assumptions, alternatives</text>
+  <text x="494" y="284" style="font:400 11px 'Inter',sans-serif; fill:#334155;">Segment cuts, sensitivity checks</text>
+  <text x="494" y="300" style="font:400 11px 'Inter',sans-serif; fill:#334155;">Raw tables and edge cases</text>
+</svg>

@@ -1,0 +1,63 @@
+---
+chapter: 2
+title: "Anatomy of a Knowledge Graph"
+description: "Nodes, edges, and properties; property graphs versus RDF triple stores; schemas versus schemaless extraction; and where the field's forty-year head start actually helps."
+sections:
+  - "Nodes, edges, and properties"
+  - "Try it: a sentence becomes a graph"
+  - "Property graphs vs. RDF triple stores"
+  - "Try it: same facts, two representations"
+  - "Ontologies, schemas, and schemaless graphs"
+  - "Where the graph lives"
+  - "From the Semantic Web to the LLM era"
+---
+
+import TripleBuilderDemo from "./components/TripleBuilderDemo";
+import PropertyGraphVsRDFDemo from "./components/PropertyGraphVsRDFDemo";
+
+#### Nodes, edges, and properties
+
+Chapter 1 introduced the triple — `(subject, predicate, object)` — as the atomic unit of a knowledge graph. Scale that up and the vocabulary becomes graph vocabulary: subjects and objects become **nodes** (also called entities or vertices), predicates become **edges** (or relationships), and both nodes and edges are usually labeled with a **type** — a node might be typed `Person` or `Database`; an edge might be typed `LEADS` or `HOSTED_IN`.
+
+The one addition that matters in practice is **properties**: key-value attributes attached to a node or an edge. A `Person` node isn't just a label — it carries `{name: "Elena Vasquez", title: "Sr. Eng. Manager"}`. A `LEADS` edge isn't just a connection — it can carry `{since: 2023}`. Properties are what let a graph hold real data instead of just topology, and — as the next two sections cover — *where* properties are allowed to live is the single biggest design fork in graph databases.
+
+#### Try it: a sentence becomes a graph
+
+<TripleBuilderDemo />
+
+Every triple in that demo came from one sentence. Real pipelines run this same decomposition — subject, predicate, object, plus whatever qualifies the relationship — across every chunk in a corpus, which is exactly what Chapter 3 covers: how an LLM does this extraction automatically, at scale, instead of a human doing it by hand one sentence at a time.
+
+#### Property graphs vs. RDF triple stores
+
+There are two competing ways to formalize "a graph with data on it," and almost every tool you'll touch in this book commits to one or the other:
+
+- **Property graphs** attach arbitrary key-value properties directly to both nodes and edges. This is the model behind Neo4j (and its query language, Cypher), Kùzu, NebulaGraph, and FalkorDB — and it's the model GraphRAG, LightRAG, and every other framework in this book builds on, because it maps naturally onto "entity with attributes, connected by a relationship with attributes."
+- **RDF (Resource Description Framework)** triple stores keep the model purer: everything is a `(subject, predicate, object)` statement, full stop. There's no native place to attach metadata to a relationship — you either accept that limitation or add it back through **reification** (making a statement about a statement) or the newer RDF-star extension. In exchange, RDF gets a rigorous formal foundation: **SPARQL** as a standardized query language and **OWL** for machine-checkable ontologies, which is why RDF still dominates domains that need provable consistency — biomedical ontologies, government linked data, some enterprise metadata catalogs.
+
+#### Try it: same facts, two representations
+
+<PropertyGraphVsRDFDemo />
+
+Neither model is "wrong" — they're optimized for different things. Property graphs optimize for *ease of modeling and traversal speed*; RDF optimizes for *formal rigor and interoperability*. This book stays almost entirely in property-graph land, because that's what GraphRAG-style pipelines use, but recognizing an RDF triple store when you see one — and knowing why someone chose it — will save you real confusion the first time you meet a `SELECT ?s ?p ?o WHERE { ... }` query in the wild.
+
+#### Ontologies, schemas, and schemaless graphs
+
+A second, orthogonal design choice: does the graph enforce a schema? An **ontology** is a formal specification of what node types, edge types, and constraints are allowed — "a `Person` can `LEADS` a `Team`, but a `Team` cannot `LEADS` a `Person`." Schema-driven graphs (RDF with OWL is the classic example, and KAG's OpenSPG engine in Chapter 8 is a modern one) catch nonsense at write time and support real logical inference — if you know every `Manager` `IS_A` `Person`, you can *derive* new facts, not just retrieve stored ones.
+
+The alternative, and the one most LLM-extraction pipelines default to, is **schemaless**: let the extractor invent whatever entity and relationship types the text seems to need, with no upfront ontology to satisfy. This is faster to stand up and doesn't require a human to design a schema before ingesting a single document — HippoRAG (Chapter 8) is explicit about this trade, building what its authors call a "schemaless" KG specifically to avoid ontology-design overhead. The cost shows up later: without a schema, the same real-world entity can get extracted under slightly different types or names across documents (`"Sr. Eng. Manager"` vs. `"Senior Engineering Manager"`), which is precisely the entity-resolution problem Chapter 3 spends a full section on.
+
+#### Where the graph lives
+
+Once you've picked a model, something has to store and query it. The property-graph landscape you'll actually deploy against in 2026:
+
+- **Neo4j** — the incumbent, Cypher as its query language, the graph database most tutorials and most of this book's examples assume by default.
+- **Kùzu** — an embedded, columnar graph database built for analytical workloads; increasingly popular as the storage layer *inside* RAG frameworks (LightRAG supports it as a backend) because it needs no separate server process.
+- **NebulaGraph** and **FalkorDB** — distributed and Redis-backed alternatives respectively, chosen when graph size or existing infrastructure make Neo4j's operational footprint unattractive.
+
+The choice rarely changes the *ideas* in this book — Local search, community detection, and agentic tool-routing all work the same way conceptually regardless of which engine executes the query — but it does change cost, operational complexity, and how naturally the graph combines with the vector index most of these frameworks also need. LightRAG and RAG-Anything, both covered later, ship adapters for several of these on purpose.
+
+#### From the Semantic Web to the LLM era
+
+It's worth a moment of history, because "knowledge graph" is not a new term dressed up for the LLM era — it's an old term whose economics changed completely. The Semantic Web movement of the 2000s (DBpedia, Freebase, Google's original Knowledge Graph) built exactly this kind of structure, but construction was the bottleneck: human curators, hand-built ontologies, narrow domain coverage that took teams years to assemble. Freebase, one of the largest efforts, was eventually folded into Wikidata after Google discontinued it — a reminder that curated graphs are expensive to maintain, not just to build.
+
+What changed is the extraction step. An LLM can read an arbitrary chunk of unstructured text and emit plausible triples in one API call, with no ontology, no curator, and no domain-specific training. That's the entire reason GraphRAG, LightRAG, HippoRAG, and every other framework in this book could exist: knowledge graph construction went from a multi-year curated-dataset project to a per-document pipeline step you run automatically. Chapter 3 is that pipeline, in detail.

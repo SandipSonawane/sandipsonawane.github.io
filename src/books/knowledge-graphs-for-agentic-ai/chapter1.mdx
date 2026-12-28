@@ -1,0 +1,83 @@
+---
+chapter: 1
+title: "Why Retrieval Needs a Graph"
+description: "Two specific ways vector search fails — thematic questions and multi-hop questions — the one idea that fixes both, and an honest note on why it's a bet rather than the consensus answer."
+sections:
+  - "The question vector search can't answer"
+  - "Try it: same corpus, two question shapes"
+  - "The multi-hop gap"
+  - "Try it: the hop vector search misses"
+  - "A first knowledge graph"
+  - "Two failure modes, one root cause"
+  - "One bet among several"
+  - "The road ahead"
+---
+
+import VectorVsGraphDemo from "./components/VectorVsGraphDemo";
+import MultiHopGapDemo from "./components/MultiHopGapDemo";
+
+#### The question vector search can't answer
+
+Retrieval-augmented generation earned its place in every serious LLM application for a good reason: it works, and it works simply. Chunk your documents, embed the chunks, and at query time fetch the $$k$$ chunks whose embeddings are closest to the question's embedding. Feed those to the model. For a huge class of questions — "what does our refund policy say about digital goods?", "which function handles the login redirect?" — this is fast, cheap, and accurate.
+
+It also fails in a specific, structural way that no amount of better chunking or a bigger embedding model fixes. Ask a vector-search system, *"what are the main themes across this dataset?"* and there is no chunk to retrieve, because no single chunk *is* the answer — the answer is a property of the whole corpus. Microsoft Research's GraphRAG paper (Edge et al., April 2024) gave this problem a name: **query-focused summarization**, and pointed out that it's a fundamentally different task from the explicit-retrieval problem RAG was built to solve. You can't nearest-neighbor your way to a summary of everything.
+
+This chapter is about that failure and its close cousin, the multi-hop question. Both come from the same root cause, and that root cause is also the whole reason this book exists: **a chunked, embedded corpus throws away the connections between facts**, keeping only what each fact says, not what it's linked to. A knowledge graph is, at bottom, just a data structure that keeps those connections around. Everything from here to the last chapter is an engineering story about how to build that structure cheaply, query it well, and eventually let an agent decide when it's worth consulting at all.
+
+#### Try it: same corpus, two question shapes
+
+The demo below runs the same 50-document corpus through both a vector index and a graph, against two questions: one specific enough that either approach works, and one thematic enough that only the graph does.
+
+<VectorVsGraphDemo />
+
+Notice what actually changed between the two runs. The vector index didn't get worse at its job — cosine similarity over "root cause" still returns documents that mention "root cause." The *question* changed shape, from "find me a specific fact" to "characterize a whole population of facts," and only one of the two indexes was built to answer that shape at all. The graph's community summary was assembled once, offline, by a process that read every document — the thematic question is answered from that precomputed map, not from a fresh search. Chapter 4 covers exactly how that map gets built.
+
+#### The multi-hop gap
+
+The second failure mode is subtler and, in practice, more common in real deployments: **multi-hop questions**, where the answer entity is real, findable, and correct — but shares almost no vocabulary with the question that's actually being asked. "Which cloud region hosts the database behind Tuesday's outage?" is answerable from your documents, but the fact "us-east-2" and the phrase "Tuesday's outage" may never appear within a hundred words of each other, because they live in two different documents written by two different teams for two different purposes.
+
+A vector retriever has no way to know it needs a second search. It scores chunks by similarity to the *query*, and after the first hop, the query it was given has already been "answered" as far as similarity is concerned — the top chunk mentions the outage. Nothing routes it onward to a chunk about database provisioning, because that chunk doesn't look like the question. This is the exact failure mode HippoRAG's authors (OSU NLP Group, NeurIPS 2024) built their entire retriever around — Chapter 8 covers their solution — and it's the reason "multi-hop QA" benchmarks like HotpotQA and 2WikiMultiHopQA show up constantly in every paper this book cites.
+
+#### Try it: the hop vector search misses
+
+<MultiHopGapDemo />
+
+The graph path in that demo isn't smarter about language than the vector path — it never has to be. It just has an edge, `DEPENDS_ON`, sitting between two entities that were extracted once when the documents were indexed. Walking that edge is a lookup, not a search. That's the whole trick, and it generalizes: any time the fact you need is *reachable* from the fact you have, but not *similar to the question*, a graph gets there and an embedding index doesn't.
+
+#### A first knowledge graph
+
+Strip away the machine-learning framing and a knowledge graph is an old, simple idea: a set of **triples**, each one a `(subject, predicate, object)` statement — `orders-db` `HOSTED_IN` `us-east-2`; `payments-service` `DEPENDS_ON` `orders-db`. Chain enough triples together and you have a graph: entities as nodes, relationships as directed, labeled edges. Every multi-hop answer in this chapter's demo was just a two-edge walk across a handful of these triples.
+
+What's new — and what makes this book worth writing in 2026 rather than 2016 — is *how the triples get made*. The Semantic Web era tried to build knowledge graphs by hand: human curators and rigid ontologies, projects like DBpedia and Freebase, enormous effort for narrow coverage. LLMs changed the economics completely: an LLM can read a chunk of unstructured text and emit plausible `(subject, predicate, object)` triples directly, at a cost of one API call per chunk. That single capability — cheap, automatic extraction — is what turned knowledge graphs from a curated-dataset niche into a retrieval technique you can point at *your own* messy documents. Chapter 2 covers what these graphs actually look like structurally; Chapter 3 covers how the extraction step works.
+
+#### Two failure modes, one root cause
+
+It's worth naming the pattern explicitly, because it recurs at every scale in this book:
+
+- **Thematic / global questions** need a view *above* individual documents — a synthesis of many facts. Fixed by precomputing structure over the whole corpus (Chapter 4's community summaries) so the question can be answered from a map instead of a search.
+- **Multi-hop questions** need a view *between* documents — a path from a known entity to an unknown one through intermediate facts. Fixed by traversing edges instead of re-searching by similarity (Chapters 4 and 8).
+
+Both are instances of the same idea: **retrieval that follows structure survives changes in vocabulary that retrieval-by-similarity does not.** Keep that sentence in mind; it's the thesis of the entire book, restated with more engineering detail in every chapter that follows.
+
+#### One bet among several
+
+One honest caveat before the climb starts, because it shapes how the rest of this book should be read: **a knowledge graph is one bet on this problem, not the consensus answer.**
+
+Keeping connections around is not the only way to reach a fact that doesn't look like the question. You could instead train the model to search better, so it issues the follow-up query itself rather than needing an edge to walk. You could run many agents in parallel, each with a small slice of the corpus, and combine what they find. You could keep memory in ordinary versioned files and spend your engineering effort on managing what enters the context window. Every one of those is a real strategy, and — as Chapter 12 documents in detail — they are, collectively, what the major AI labs actually shipped in 2026. Anthropic's agent memory is a filesystem with version history. Alibaba's deep-research agent puts the retrieval skill in the model's weights. Moonshot's Kimi runs swarms of context-isolated subagents. Between them: essentially no knowledge graphs.
+
+That's not a reason to close the book — the benchmark evidence is genuinely split, and splits by *question shape*. On general question answering, graphs buy almost nothing over a good vector-plus-agent setup. On multi-hop questions like this chapter's second demo, they buy a large, stubborn margin that better agents have narrowed but not erased. So the useful skill isn't "build knowledge graphs"; it's knowing which of your questions are which, and what each structure costs. This book teaches the graph bet thoroughly — deeply enough to build one — and Chapter 12 is where it argues honestly about when you shouldn't.
+
+#### The road ahead
+
+The book is organized as a climb from mechanism to production system:
+
+- **Chapters 2–3** cover what a knowledge graph is structurally and how modern pipelines build one out of unstructured text using an LLM as the extractor.
+- **Chapters 4–5** are Microsoft's original GraphRAG in full: the indexing pipeline, Leiden community detection, and the Local/Global/DRIFT search modes that answer the questions this chapter introduced.
+- **Chapters 6–8** cover the frameworks that answered GraphRAG's cost and rigidity — LazyGraphRAG, LightRAG, and three further bets on structure: RAPTOR, HippoRAG, and KAG.
+- **Chapter 9** turns the graph from a static index into something new: **agent memory** that changes over time, via Zep and its open-source engine Graphiti.
+- **Chapter 10** is where "agentic" stops being a subtitle and becomes the subject — graph search as a tool an agent chooses to call, not a pipeline it's forced through.
+- **Chapter 11** covers the multimodal frontier, including HKU's RAG-Anything, and a practical guide to choosing among everything covered by that point.
+- **Chapter 12** is the honest accounting promised above: what Anthropic, OpenAI, Moonshot, and Alibaba actually built instead of graphs, and what the 2026 benchmarks say about who was right.
+- **Chapter 13** is the capstone: you build a small, real, agent-driven GraphRAG system that reuses every idea in the book.
+
+As with every book in this series: plain English, nothing beyond high-school algebra, and an interactive demo wherever poking at the idea beats reading about it.

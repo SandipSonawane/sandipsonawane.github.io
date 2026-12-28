@@ -1,0 +1,13 @@
+export default {
+  id: "aws-ml-specialty",
+  title: "Cracking the AWS Machine Learning Specialty",
+  subtitle:
+    "Every concept the MLS-C01 exam actually tests — data engineering on S3 and Kinesis, exploratory analysis, feature engineering, the ML and deep-learning fundamentals, the full SageMaker built-in algorithm menagerie, the AI services layer, production deployment, and security — organized by the exam's own blueprint and drilled with interactive scenario pickers.",
+  author: "Sandip Sonawane",
+  publishDate: "July 2026",
+  tags: "Cloud / ML",
+  description:
+    "The AWS Certified Machine Learning – Specialty exam has a reputation problem: it is really two exams wearing one badge. Half of it is a classic machine-learning qualifier — bias and variance, precision and recall, when to reach for SMOTE, why your loss curve looks like that — and the other half is an AWS services exam, where the difference between Kinesis Data Streams and Kinesis Data Firehose, or between a real-time endpoint and a batch transform job, is worth exactly as many points as knowing what an LSTM is. Study only one half and the other half fails you. This book covers both halves, in the exam's own proportions. It opens with the blueprint itself — four domains, their weights, and how AWS writes scenario questions — then walks each domain in order: building data lakes and streaming pipelines (S3, the four Kinesis services, Glue, Athena, EMR); exploring and repairing real datasets (distributions, imputation, outliers, transforms); engineering features (encodings, TF-IDF, PCA, imbalanced data, Ground Truth); the modeling core that carries 36% of the score — classical ML fundamentals, deep learning essentials, evaluation metrics, hyperparameter tuning, and the seventeen SageMaker built-in algorithms the exam loves to test by scenario; the buy-don't-build AI services layer (Rekognition, Comprehend, Forecast, Personalize, and friends); and finally production — training at scale on spot instances, the four deployment options, monitoring, MLOps, security, and cost. Interactive demos run throughout: size a TF-IDF matrix, drag a classification threshold and watch every metric move, diagnose a pathological loss curve, match twelve scenarios to the right built-in algorithm, and finish with a timed mini-exam plus a 50-question, domain-scored practice bank.",
+  audience:
+    "For engineers and data scientists preparing for the AWS ML Specialty (MLS-C01) exam — or anyone who wants a structured tour of doing machine learning on AWS. Basic familiarity with Python-flavored ML helps; every concept is built up from scratch anyway.",
+};

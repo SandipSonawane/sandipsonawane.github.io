@@ -1,0 +1,56 @@
+---
+chapter: 11
+title: "Multimodal Frontiers: RAG-Anything and What's Next"
+description: "Real documents aren't just text. HKU's RAG-Anything treats tables, images, and equations as graph entities in their own right, and a practical guide to choosing among everything covered in this book so far."
+sections:
+  - "Real documents aren't just text"
+  - "RAG-Anything: content as interconnected knowledge entities"
+  - "Try it: a table and an equation join the graph"
+  - "MMGraphRAG and the multimodal entity problem"
+  - "Try it: which framework fits your constraints?"
+  - "Is GraphRAG even needed?"
+  - "Where the field is heading"
+---
+
+import MultimodalEntityDemo from "./components/MultimodalEntityDemo";
+import FrameworkCompareDemo from "./components/FrameworkCompareDemo";
+
+#### Real documents aren't just text
+
+Every framework this book has covered so far shares a second quiet assumption, alongside the "mostly static corpus" one Chapter 9 broke: that the corpus is text. Financial reports have tables. Technical manuals have diagrams. Scientific papers have equations. A pipeline that chunks, extracts entities, and builds a graph purely from prose either drops this content on the floor or, at best, reduces it to a caption — throwing away exactly the kind of structured, information-dense content that a table or an equation actually is. This chapter covers the framework that treats that gap as the problem, and closes with a practical synthesis of everything this book has covered.
+
+#### RAG-Anything: content as interconnected knowledge entities
+
+**RAG-Anything** — *"RAG-Anything: All-in-One RAG Framework"* (HKUDS, 2025, the same lab behind LightRAG) — reconceives multimodal content as **interconnected knowledge entities**, rather than isolated data types that each need their own bolted-on handling. A table isn't text with formatting stripped; an image isn't alt-text; an equation isn't a rendering artifact. Each becomes its own entity in the same graph the surrounding text populates, connected to whatever text entities describe or reference it. As of a July 2025 update, RAG-Anything supports genuinely multimodal *queries* too — asking a question that requires combining a number from a table with a relationship stated in a paragraph and a formula from an equation, answered from one coherent retrieval pass rather than three separate, disconnected lookups. One update since: **in May 2026, HKUDS merged RAG-Anything into LightRAG itself** (Chapter 7). Everything in this section still describes how the multimodal pipeline works; what changed is that it now ships as a built-in mode of LightRAG rather than a separate framework installed alongside it.
+
+#### Try it: a table and an equation join the graph
+
+<MultimodalEntityDemo />
+
+The practical value of this design isn't just "now images work" — it's that the graph's whole value proposition from Chapter 1, keeping connections a flat index throws away, extends past text for the first time. A table's number and an equation's formula living on opposite ends of a document, with no shared vocabulary between them, is exactly the multi-hop gap Chapter 1 demonstrated — just with two different modalities standing in for the two hops instead of two paragraphs.
+
+#### MMGraphRAG and the multimodal entity problem
+
+RAG-Anything isn't alone in this direction. **MMGraphRAG**, also from 2025, tackles the same problem with a related but distinct technique: constructing a unified knowledge graph spanning both textual and visual content, using spectral clustering specifically for multimodal entity analysis, then retrieving along reasoning paths through that combined graph to guide generation. The convergence of two independent research efforts on "multimodal content needs to become graph entities, not just embeddings" is a reasonably strong signal that this is where the field's actual center of gravity is moving, not a one-off idea from a single lab.
+
+#### Try it: which framework fits your constraints?
+
+Nine chapters have now covered six frameworks — five distinct codebases, now that RAG-Anything has folded into LightRAG — each optimized for a different point on the same trade-off surface. The demo below recaps them as a single decision tool — toggle the priorities that matter for your corpus and watch which frameworks actually fit.
+
+<FrameworkCompareDemo />
+
+No framework dominates on every axis, which is the honest takeaway of this entire book rather than a limitation of the demo: GraphRAG's community hierarchy is unmatched for genuinely global questions over a stable corpus, at real cost; LazyGraphRAG keeps that capability while slashing the cost, at the price of doing the work fresh on every query; LightRAG trades some of GraphRAG's deliberate structure for cheap incremental updates; HippoRAG and KAG bet on structural extremes — schemaless-plus-PageRank versus schema-plus-logic — for different failure modes; LightRAG, having absorbed RAG-Anything, is the only one with content that isn't text as a first-class capability. Choosing among them is choosing which of these costs you can actually afford — and, as of 2026, which of them is still being maintained.
+
+#### Is GraphRAG even needed?
+
+It's worth ending this survey with the question a good engineer should have been asking the whole time, and a mid-2026 benchmark asks it directly. *"Is GraphRAG Needed? From Basic RAG to Graph-/Agentic Solutions with Context Optimization"* (June 2026) implements nine standardized RAG scenarios — plain RAG, GraphRAG, modular RAG, and agentic RAG among them — over the same semi-structured knowledge bases, and reports a **retrieval-generation gap**: expanding what gets retrieved doesn't proportionally improve the quality of what gets generated, which means retrieval-only benchmarks — the kind most of the papers in this book report — can overstate how much a fancier retrieval method helps once it reaches a real answer. A companion benchmark, *"Do We Still Need GraphRAG?"* (April 2026), asks the same question specifically for agentic search systems and finds the same pattern.
+
+Neither paper says graphs are worthless — this book's own demos have shown concretely where they win. What they establish is a discipline this book has implied but never stated outright: **measure against a plain vector-search baseline before building the graph.** Everything from Chapter 4 onward is justified only by that baseline's specific, demonstrated failures on *your* questions — not by a framework's reported numbers on someone else's corpus. The same paper's other finding is useful regardless of which side you land on: a context-optimization technique that does nothing but manage what accumulates in context more carefully trims 19–53% of token usage from GraphRAG and agentic RAG pipelines — a reminder that a meaningful share of "framework cost" is really context-engineering cost, fixable without switching frameworks at all.
+
+Worth noticing that this benchmark converges with a result from a completely different direction. The retrieval-generation gap says *retrieving more doesn't proportionally generate better*. Anthropic's July 2026 context-engineering post (Chapter 10) reports that removing over 80% of Claude Code's system prompt cost nothing measurable on their coding evals — *instructing more doesn't proportionally perform better either*. Two independent teams, one studying retrieval and one studying prompts, arriving at the same underlying finding: **past some threshold, additional context stops buying quality and starts competing for attention.** That's the strongest available argument for the discipline this chapter is asking for — and, read the other way, the strongest argument for hierarchical structure, which is precisely a mechanism for loading less while covering more.
+
+#### Where the field is heading
+
+Two threads worth naming as this book heads into its capstone. First, **retrieval is becoming a decision a trained policy makes, not a path an engineer fixes in advance** — Chapter 10 covered this directly: A-RAG's hierarchical tool interfaces and GraphRAG-Router's and RouteRAG's reinforcement-learned routing all push past this book's own heuristic router toward something trained on logged outcomes rather than prompted into reasoning about them. Second, **the plumbing is standardizing**: the Model Context Protocol and Google's Agent2Agent protocol, both now under the Linux Foundation's Agentic AI Foundation, mean the tools this book builds by hand in Chapter 13 increasingly arrive pre-built elsewhere — Neo4j's own MCP server is one concrete example — which shifts the real engineering work from "write a Local search function" toward "choose and configure the right pre-built one, and know enough to tell if it's wrong."
+
+Both threads point at the same destination this book has been building toward the whole time: retrieval that stops being a pipeline a human configured in advance, and becomes a capability an agent wields deliberately, over infrastructure it increasingly doesn't have to build itself. Chapter 13 builds a small version of that capability anyway, by hand, from every idea covered so far — because understanding what MCP and a learned router are standardizing is a lot more useful once you've built the thing being standardized.

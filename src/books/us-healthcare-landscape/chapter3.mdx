@@ -1,0 +1,79 @@
+---
+chapter: 3
+title: "Providers: Hospitals, Physicians, and the Revenue Cycle"
+description: "How care delivery is organized, how a chargemaster price becomes an allowed amount, how DRGs pay for hospital stays, value-based care — and provider-side ML."
+sections:
+  - "The delivery landscape"
+  - "Charges are fiction, allowed amounts are real"
+  - "How hospitals get paid: DRGs"
+  - "Try it: price a hospital stay"
+  - "How physicians get paid: RVUs and the fee schedule"
+  - "Value-based care: paying for outcomes instead of volume"
+  - "ML on the provider side"
+  - "Try it: score a discharge for readmission risk"
+---
+
+import DrgPaymentDemo from "./components/DrgPaymentDemo";
+import LaceScoreDemo from "./components/LaceScoreDemo";
+
+#### The delivery landscape
+
+"Providers" spans everything that delivers care: ~6,100 hospitals (American Hospital Association count), roughly a million licensed physicians, plus urgent-care clinics, ambulatory surgery centers (ASCs), labs, imaging centers, home health, skilled nursing facilities, and hospices. Three structural trends define the modern landscape:
+
+- **Consolidation.** Independent hospitals merged into systems; systems merged into regional giants. The evidence, summarized in years of Medicare Payment Advisory Commission (MedPAC) reports and research by economists like Zack Cooper (Yale), is consistent: hospital consolidation raises commercial prices without measurably improving quality. Market power, not efficiency, is the operative mechanism.
+- **Physician employment.** The self-employed doctor is disappearing: the AMA's Physician Practice Benchmark surveys show that by 2022, under half of physicians owned their practice, and studies by Avalere/PAI found ~77% now work for hospitals or corporate entities — including, notably, insurers (UnitedHealth's Optum is among the largest employers of physicians in America).
+- **Site-of-care shift.** Procedures migrate from hospitals to cheaper settings — outpatient departments, ASCs, home — because payers push them there. The same knee replacement can differ in allowed cost by thousands of dollars depending on where it happens, which is why "site of service" (Chapter 7's place-of-service codes) is a workhorse analytic dimension.
+
+#### Charges are fiction, allowed amounts are real
+
+Every hospital keeps a **chargemaster** — a list price for every item and service. Chargemaster prices are famously untethered from cost or payment (Steven Brill's 2013 *TIME* exposé "Bitter Pill" made them briefly famous). What matters is the **allowed amount**: the contractually negotiated price between that provider and that payer. On a claim you'll see the ritual: *billed* $28,000 → *allowed* $9,400 → plan pays $8,200, member pays $1,200, and the $18,600 difference is a "contractual adjustment" that never existed as real money.
+
+Three payment tiers to remember, roughly ordered: **Medicaid pays least** (often below cost), **Medicare pays cost-ish** (set administratively by CMS), and **commercial pays most** — RAND's hospital price transparency studies put commercial rates around 2.5x Medicare for the same services. Hospitals describe this as commercial cross-subsidizing government business. Since 2021, federal price-transparency rules require hospitals (and since 2022, payers, via Transparency in Coverage machine-readable files) to publish negotiated rates — creating gigantic public datasets that analytics teams now mine for network benchmarking.
+
+#### How hospitals get paid: DRGs
+
+Until 1983, Medicare paid hospitals their reported costs — an obvious inflation machine. The replacement, the **Inpatient Prospective Payment System (IPPS)**, introduced the **Diagnosis-Related Group (DRG)**: every inpatient stay is assigned to one of ~770 MS-DRGs based on its principal diagnosis, procedures, and complications, and the hospital receives one flat payment for the whole stay:
+
+$$\text{payment} = \text{hospital base rate} \times \text{DRG relative weight}$$
+
+The base rate is hospital-specific (adjusted for local wages, teaching status, and disproportionate-share of low-income patients); the relative weight reflects average resource use for that DRG (1.0 = average case). Stay two days or nine — same payment. That single design choice created modern hospital economics: the incentive to standardize care, discharge efficiently, and *document thoroughly*, because MS-DRGs come in severity flavors — "with MCC" (major complication/comorbidity), "with CC," and "without" — and the documented severity level can swing payment by 50–80%. An entire profession, **Clinical Documentation Improvement (CDI)**, exists to make sure the chart supports the highest justifiable severity. Hold that thought: it's the same dynamic that drives risk-adjustment coding in Chapter 10, and the same ICD-10 codes drive both.
+
+#### Try it: price a hospital stay
+
+<DrgPaymentDemo />
+
+#### How physicians get paid: RVUs and the fee schedule
+
+Physician payment runs on a different engine. Every CPT-coded service carries **Relative Value Units (RVUs)** in three parts — physician work, practice expense, malpractice — set through a process dominated by the AMA's RUC committee. Medicare's fee is:
+
+$$\text{fee} = \text{total RVUs} \times \text{geographic adjustment} \times \text{conversion factor}$$
+
+The conversion factor (~$32–33 in recent years) turns abstract RVUs into dollars, and commercial contracts are commonly written as "X% of Medicare." Two consequences ripple through all healthcare data. First, **RVUs are the currency of physician productivity** — compensation plans pay per wRVU, so coding intensity is a live incentive on the professional side too (Chapter 7's E/M levels). Second, the RVU system structurally pays procedures better than time spent thinking, which is a root cause of the US specialty mix skewing away from primary care — a fact documented in decades of MedPAC commentary.
+
+#### Value-based care: paying for outcomes instead of volume
+
+Fee-for-service pays for *doing things*, so the reform agenda for two decades has been shifting risk onto providers:
+
+- **Pay-for-performance / penalties**: Medicare's Hospital Readmissions Reduction Program (HRRP, from 2012) cuts payments to hospitals with excess 30-day readmissions for conditions like heart failure and pneumonia — the single policy most responsible for hospitals buying readmission models.
+- **Accountable Care Organizations (ACOs)**: provider groups accountable for total cost and quality of an attributed population, sharing savings against a benchmark (Medicare Shared Savings Program; CMS's stated goal is all Traditional Medicare beneficiaries in accountable relationships by 2030).
+- **Bundled payments**: one price for an episode (e.g., joint replacement + 90 days after).
+- **Full capitation**: fixed per-member-per-month payment; the provider *is* the insurer for that population. Kaiser Permanente is the archetype; MA-focused primary-care groups (ChenMed, Oak Street) are the recent wave.
+
+The honest scorecard, per CBO and MedPAC evaluations: savings so far are real but modest (low single-digit percentages), concentrated in physician-led ACOs. For data purposes, though, VBC changed everything: a provider group bearing risk suddenly needs payer-style analytics — attribution, risk scores, utilization dashboards, care-gap lists — which created the population-health analytics market (Epic's Healthy Planet, Innovaccer, Arcadia) and a hiring wave of data scientists inside health systems.
+
+#### ML on the provider side
+
+Provider ML runs on EHR data (deep, fast, single-system) rather than claims (wide, slow, cross-system), and it clusters into four families:
+
+- **Deterioration and early warning.** Sepsis prediction is the canonical case — and the canonical cautionary tale: the widely deployed Epic Sepsis Model was found by Wong et al. (*JAMA Internal Medicine*, 2021) to have an AUC of just 0.63 in external validation at Michigan Medicine, far below its advertised performance, missing most sepsis cases while generating heavy alert volume. External validation of vendor models is now a standing lesson of the field.
+- **Readmission risk.** Every discharge gets scored, thanks to HRRP. The classic index is **LACE** (van Walraven et al., *CMAJ* 2010): Length of stay, Acuity, Charlson comorbidity index, ED visits — try it below. Modern XGBoost-on-EHR models beat it by several AUC points, but the deployment question is identical: which discharges get the transition-of-care nurse?
+- **Operations.** No-show prediction (overbook intelligently), OR scheduling, ED census forecasting, length-of-stay prediction for bed management. Unglamorous, high ROI, and where many provider data-science teams earn their keep.
+- **Revenue cycle.** Models that predict claim denials before submission, suggest missing charges, and flag documentation gaps — provider-side mirror images of the payer models in Chapter 2. The same ICD-10/CPT vocabularies power both sides of the arms race.
+
+#### Try it: score a discharge for readmission risk
+
+<LaceScoreDemo />
+
+A pattern worth noticing before we leave the chapter: on both the hospital side (DRG severity levels) and the physician side (E/M levels), *payment follows documentation, and documentation is coding*. The vocabularies we'll spend Chapters 6–8 on are not clerical trivia — they are the interface where medicine becomes money, and therefore where healthcare's most consequential (and most audited) analytics live.
+
+Next: the industry that discovers the drugs — and sets their list prices.

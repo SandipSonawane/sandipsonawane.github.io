@@ -1,0 +1,70 @@
+---
+chapter: 4
+title: "Sampling, Voting, and Verification"
+description: "Scaling compute at inference: self-consistency and majority voting, pass@k versus consensus, and best-of-N selection with imperfect verifiers."
+sections:
+  - "One sample is a coin flip"
+  - "Self-consistency: ask many times, count the votes"
+  - "Try it: the majority-vote simulator"
+  - "Coverage versus selection: pass@N and its fine print"
+  - "Try it: best-of-N with an imperfect verifier"
+  - "The compute bill"
+  - "Where voting runs out"
+---
+
+import MajorityVoteDemo from "./components/MajorityVoteDemo";
+import BestOfNDemo from "./components/BestOfNDemo";
+
+#### One sample is a coin flip
+
+Chapter 3 ended on an uncomfortable note: a chain of thought sampled at temperature 0.8 is a *random variable*. Run the same prompt five times and a mid-tier model might solve a competition problem twice out of five — same weights, same prompt, different luck through the sampling tree. The standard reflex is to see that randomness as noise to be suppressed (turn temperature to zero, take the one deterministic answer). The reasoning-model insight is the opposite: **that variance is a resource.** If the model can solve the problem 40% of the time, the capability exists; the problem is that a single draw fails to *collect* it. Everything in this chapter is a collection strategy.
+
+#### Self-consistency: ask many times, count the votes
+
+The simplest collector is **self-consistency**, proposed by Wang et al. in 2022: sample $$N$$ independent chains of thought, extract each one's final answer, and output the most common answer — a majority vote (more precisely, a plurality vote).
+
+Why should the most common answer be the right one? Because of an asymmetry in how reasoning fails. There is usually one way to be right and many ways to be wrong: different arithmetic slips, different misreadings, different wrong turns produce *different* wrong answers. Correct chains, however diverse their routes, converge on the *same* final value. So in the tally, the correct answer accumulates votes while errors split theirs across many distractors. Formally, if each sample is correct with probability $$p$$ and errors scatter over $$m$$ distinct wrong answers with roughly $$\tfrac{1-p}{m}$$ each, the vote winner is the correct answer with probability approaching 1 as $$N$$ grows — *even when* $$p < 0.5$$ — provided $$p > \tfrac{1-p}{m}$$, i.e. the correct answer merely needs a plurality edge, not a majority.
+
+That proviso is the method's honest boundary. When errors *don't* scatter — when there's one seductive wrong answer that 50% of chains fall into — voting amplifies the trap instead of escaping it. Voting concentrates whatever the sampler's modal behavior is; it cannot create signal that isn't there.
+
+#### Try it: the majority-vote simulator
+
+The simulator below makes the asymmetry tangible. Set per-sample accuracy to 40% and watch the vote climb past 70% as $$N$$ grows. Then drag the number of distinct wrong answers down to 1 or 2 — modeling a problem with a single common misconception — and watch the magic drain away.
+
+<MajorityVoteDemo />
+
+Three practical notes. **Temperature matters**: at $$T=0$$ all samples are identical and $$N$$ buys nothing; self-consistency papers typically sample at $$T \approx 0.7$$ with top-p. **Odd N avoids ties** but matters less as $$N$$ grows. **The gains saturate**: most of the benefit arrives by $$N \approx 10$$–20; the curve is logarithmic-ish, the bill is linear.
+
+#### Coverage versus selection: pass@N and its fine print
+
+Majority voting needs answers that can be *tallied* — short, canonical, comparable strings like numbers. For code, proofs, or essays, "the most common output" barely makes sense. The general framing distinguishes two quantities:
+
+- **Coverage** — the probability that *at least one* of $$N$$ samples is correct: $$\text{pass@}N = 1 - (1-p)^N$$. This soars with $$N$$: a 20% solver has 89% pass@10. But pass@N is only an *achievable accuracy* if something can point at the correct sample.
+- **Selection** — your actual ability to pick the winner out of the pool. Majority voting is one selector (for tally-able answers). The general-purpose selector is a **verifier**: anything that scores candidates — unit tests for code, a symbolic checker for math (Chapter 6 builds one), or a learned **reward model** that scores solutions it was trained to recognize as good (Chapter 5).
+
+**Best-of-N** is the canonical pipeline: sample $$N$$ candidates, score each with the verifier, return the top scorer. With a *perfect* verifier, best-of-N achieves pass@N exactly — coverage becomes accuracy. With an imperfect one, wrong-but-convincing candidates sometimes outscore right ones, and the harvest falls.
+
+#### Try it: best-of-N with an imperfect verifier
+
+The demo separates the two quantities. The amber dashed curve is coverage (pass@N) — what an oracle selector would achieve. The blue curve is what a noisy verifier actually harvests. Drag the verifier's separation toward zero and watch selection collapse back to the one-sample baseline *while coverage stays sky-high* — all those correct candidates, generated and then lost in the pool.
+
+<BestOfNDemo />
+
+This picture explains a benchmark-reading skill from Chapter 6 early: when a paper reports pass@100, it is reporting *coverage*, not deliverable accuracy. The interesting engineering question is always the verifier.
+
+#### The compute bill
+
+Every method in this chapter is a multiplier on inference cost. If one chain of thought costs $$L$$ tokens, self-consistency with $$N=20$$ costs $$20L$$ — and unlike a longer single chain, the samples share no KV cache; they are independent generations (though they do share the prompt's prefix cache; Chapter 12). The economics that make this worthwhile:
+
+| Strategy | Cost | Accuracy shape | Needs |
+| -------- | ---- | -------------- | ----- |
+| 1 chain, greedy | $$L$$ | baseline | nothing |
+| 1 chain, longer thinking | $$cL$$ | rises then flattens (Ch. 9, 11) | trained long-CoT model |
+| Vote of $$N$$ | $$NL$$ | rises, saturates ~$$N\!\approx\!20$$ | tally-able answers |
+| Best-of-$$N$$ + verifier | $$NL + N v$$ | tracks pass@N × verifier quality | a verifier |
+
+A 2024 result worth knowing (Snell et al., "compute-optimal scaling"): for many problem difficulties, spending a *fixed* compute budget on inference-time strategies beats spending it on a bigger model — a small model sampling 16 times can outscore a 14× larger model answering once. Inference-time scaling isn't a hack; it's a second axis of the scaling laws.
+
+#### Where voting runs out
+
+Two walls, and they're the doors to the next two chapters. First, voting and best-of-N treat each chain as an indivisible blob: a chain that goes wrong at step 2 still burns its full token budget before being outvoted. Catching errors *mid-chain* — scoring steps, abandoning bad branches, exploring alternatives — requires looking inside the chain: process reward models and tree search, Chapter 5. Second, everything so far rented capability at inference time, paying the multiplier on *every single query, forever*. The deeper move is to use these same samplers and verifiers *once, during training*, to push the capability into the weights — so that one sample at $$N=1$$ behaves like the vote of twenty. That is the reinforcement learning program of Chapters 7–8, and it is exactly how o1 and R1 were built.

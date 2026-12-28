@@ -1,0 +1,68 @@
+---
+chapter: 7
+title: "Deep Learning for the Exam"
+description: "Networks, activations, CNNs and RNNs, the mechanics of training, the pathologies that break it, and transfer learning — Domain 3's neural half."
+sections:
+  - "From neuron to network"
+  - "Activation functions"
+  - "Try it: the activation zoo"
+  - "CNNs: models that see"
+  - "RNNs and LSTMs: models that remember"
+  - "How training actually works"
+  - "When training goes wrong"
+  - "Try it: diagnose the loss curve"
+  - "Transfer learning"
+---
+
+import ActivationExplorerDemo from "./components/ActivationExplorerDemo";
+import LossCurveClinicDemo from "./components/LossCurveClinicDemo";
+
+#### From neuron to network
+
+A **neuron** computes a weighted sum of its inputs plus a bias, then applies a nonlinear **activation function**. Stack neurons into **layers** — input, some number of **hidden** layers, output — and connect layer to layer, and you have a feed-forward network; "deep" just means several hidden layers. The nonlinearity is the whole point: without activation functions, any stack of layers collapses algebraically into one linear model. Depth buys hierarchical features — early layers learn simple patterns, later layers compose them — at the price of more data, more compute (this is what GPU instances are for), and more ways to overfit.
+
+The output layer is dictated by the task, and the exam tests this mapping directly: **regression** → one linear (no activation) output unit; **binary classification** → one **sigmoid** unit (a probability); **multiclass** → one unit per class under **softmax** (probabilities summing to 1); **multilabel** → one *sigmoid per class*, because labels aren't mutually exclusive. Softmax-vs-per-class-sigmoid is a repeat exam question.
+
+#### Activation functions
+
+The hidden-layer cast, in exam order of importance:
+
+- **ReLU** — $$\max(0, x)$$: cheap, doesn't saturate for positive inputs, the modern default for hidden layers. Weakness: neurons stuck outputting 0 can stop learning ("dying ReLU"), which **Leaky ReLU** fixes by giving negative inputs a small slope.
+- **Sigmoid** — squashes to $$(0, 1)$$: correct at *output* for probabilities, but poor in deep hidden stacks because its flat tails produce **vanishing gradients**.
+- **Tanh** — squashes to $$(-1, 1)$$, zero-centered, same saturation problem; historically the RNN favorite.
+- **Softmax** — output-layer only: exponentiates and normalizes a vector into a probability distribution over classes.
+
+#### Try it: the activation zoo
+
+<ActivationExplorerDemo />
+
+#### CNNs: models that see
+
+**Convolutional neural networks** are built for grid data — images above all. Instead of connecting every pixel to every neuron, a **convolutional layer** slides small learnable **filters** across the image, each detecting a local pattern (an edge, a texture) wherever it appears — weight sharing that slashes parameters and buys translation invariance. **Pooling layers** (max pooling) downsample, keeping the strongest signals. Stack conv-pool blocks, finish with dense layers, and you get the architecture behind image classification, object detection, and segmentation — the SageMaker vision algorithms of Chapter 9 are CNNs (ResNet by default) under the hood. Exam reflex: images or spatial grids → CNN.
+
+#### RNNs and LSTMs: models that remember
+
+**Recurrent neural networks** process sequences one step at a time, carrying a hidden state — a memory — from step to step: text, speech, time series. Plain RNNs forget quickly (their gradients vanish across long sequences), so the exam's answer for *long-range* dependencies is the **LSTM** (long short-term memory) — gated cells that decide what to keep, what to forget, what to output — or its lighter cousin the **GRU**. Reflex: sequence in, order matters → RNN/LSTM; and note SageMaker's DeepAR (forecasting) and seq2seq (translation) are RNN-based. Transformers have since eaten this field in practice, but MLS-C01 predates that takeover — its sequence answers are LSTM-shaped.
+
+#### How training actually works
+
+Training minimizes a **loss function** — mean squared error for regression, **cross-entropy** for classification — by **gradient descent**: compute the loss gradient with respect to every weight (via **backpropagation**, the chain rule applied backward through the layers), then step each weight downhill; the **learning rate** sets the step size. The batch-size spectrum matters: **batch** gradient descent uses the whole dataset per step (accurate, slow); **stochastic** uses one example (noisy, cheap); **mini-batch** — tens to hundreds of examples — is the practical default. One pass over the training data is an **epoch**.
+
+The exam's favorite knob effects: a **learning rate too high** overshoots and diverges (loss oscillates or explodes); **too low** converges slowly and can stall in poor local minima. A **very large batch size** trains smoothly but tends to get stuck in sharp minima and generalize worse; smaller batches inject useful noise. Fancier optimizers — momentum, RMSProp, **Adam** — adapt step sizes per weight; know Adam by name as the robust default.
+
+#### When training goes wrong
+
+Four named pathologies and their fixes:
+
+- **Vanishing gradients** — in deep or recurrent nets with saturating activations, gradients shrink to nothing by the early layers; loss plateaus. Fixes: **ReLU** activations, LSTM/GRU for sequences, residual connections, batch normalization.
+- **Exploding gradients** — the mirror image: loss spikes to NaN. Fix: **gradient clipping**, lower learning rate.
+- **Overfitting** — training loss falls, validation loss rises. Neural-specific fixes: **dropout** (randomly silence a fraction of neurons each step, forcing redundancy), **early stopping** (halt when validation loss turns), plus more data and smaller networks.
+- **Underfitting** — both losses high: bigger network, longer training, better features, less regularization.
+
+#### Try it: diagnose the loss curve
+
+<LossCurveClinicDemo />
+
+#### Transfer learning
+
+Nobody trains vision or language models from scratch on small data. **Transfer learning** starts from a network pre-trained on a huge dataset (ImageNet, for vision), then adapts it: **freeze** the early layers (they learned generic edges and textures), replace the final classification layer, and **fine-tune** on your small labeled set — either just the new head, or the later layers too as data allows. It's the exam's answer whenever a scenario has *a small dataset* and *a standard modality*: "classify 2,000 product photos" → fine-tune a pre-trained CNN (SageMaker's Image Classification algorithm exposes exactly this as a `use_pretrained_model` switch). The same idea powers the word-embedding layer of text models — start from pre-trained embeddings like Word2Vec (BlazingText, Chapter 9) instead of learning words from scratch.

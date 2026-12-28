@@ -1,0 +1,62 @@
+---
+chapter: 10
+title: "The AI Services Layer"
+description: "The pre-trained API tier — vision, speech, language, documents, search, recommendations, forecasting, fraud — and when the exam wants you to buy rather than build."
+sections:
+  - "The buy-vs-build layer"
+  - "Vision and video"
+  - "Speech and language"
+  - "Documents and search"
+  - "Recommendations, forecasting, and fraud"
+  - "Humans in the loop: A2I"
+  - "Try it: pick the service"
+  - "Exam traps in this domain"
+---
+
+import AiServicePickerDemo from "./components/AiServicePickerDemo";
+
+#### The buy-vs-build layer
+
+The top layer of the AWS ML stack is a shelf of pre-trained, task-specific APIs: no training data required, no models to host, pay per call. The meta-rule from Chapter 1 governs everything here: when a scenario's job matches a shelf service and the qualifiers say *"least operational overhead," "no ML expertise," "fastest to production,"* the shelf service beats building it on SageMaker — and an option that builds a custom CNN for a problem Rekognition solves out of the box is the trap. The skill this chapter builds is a one-line association per service, plus knowing each one's *customization escape hatch* for when the vanilla API isn't quite enough.
+
+#### Vision and video
+
+**Amazon Rekognition** — image and video analysis: object and scene detection, face detection and comparison, celebrity recognition, text-in-image (short snippets), content moderation (unsafe content), and PPE detection. Video works on stored files or **live streams via Kinesis Video Streams**. Its escape hatch is **Custom Labels**: train it to recognize *your* objects (your logo, your machine parts) from a small labeled set — still no infrastructure. Reflex: images/video + managed → Rekognition; "detect our custom part" → Rekognition Custom Labels before "build on SageMaker."
+
+#### Speech and language
+
+- **Amazon Transcribe** — speech → text. Exam-favorite features: **custom vocabulary** (domain jargon, product names), **speaker diarization** (who said what), automatic language identification, and **PII redaction** in transcripts. Call-center audio → Transcribe (Call Analytics).
+- **Amazon Polly** — text → speech. Customization: **lexicons** (pronounce "AWS" your way), **SSML** markup (pauses, emphasis, whispering), and neural voices. Reflex pair: Transcribe listens, Polly talks.
+- **Amazon Translate** — language → language, with custom terminology for brand terms. Real-time or batch.
+- **Amazon Comprehend** — NLP over text: **sentiment**, **entity extraction**, key phrases, language detection, syntax, topic modeling over document sets, and PII detection. Escape hatches: **custom classification** and **custom entities** (train on your labels, still serverless). **Comprehend Medical** extracts conditions, medications, dosages from clinical text. "Analyze support tickets' sentiment, no ML team" → Comprehend, full stop.
+- **Amazon Lex** — conversational bots: the **Alexa** technology as a service, with intents, slots, and fulfillment via Lambda. Chatbot/IVR scenario → Lex (often chained: Transcribe/Lex → Comprehend → Polly).
+
+#### Documents and search
+
+- **Amazon Textract** — OCR that understands structure: extracts text **plus forms (key-value pairs) and tables** from scanned documents and PDFs. The tell vs Rekognition's text feature: Rekognition reads a street sign; **Textract digests a tax form**.
+- **Amazon Kendra** — enterprise **semantic search** over your document repositories (SharePoint, S3, wikis): natural-language questions, ML-ranked answers. "Employees ask questions over internal docs" → Kendra, not OpenSearch (keyword search) and not a DIY model.
+
+#### Recommendations, forecasting, and fraud
+
+- **Amazon Personalize** — recommendation engine as a service, built on the same technology as Amazon.com's recommendations: user-personalization, similar-items, and personalized-ranking recipes; handles cold starts and real-time events. "Product recommendations without building a recommender" → Personalize (vs Factorization Machines/Object2Vec when the question insists on SageMaker algorithms).
+- **Amazon Forecast** — managed time-series forecasting wrapping several algorithms (DeepAR+, CNN-QR, Prophet, ARIMA, ETS, NPTS); imports related data (weather, promotions) and picks/ensembles models with AutoML. "Demand forecasting as a service" → Forecast; "the algorithm" → DeepAR (Chapter 9).
+- **Amazon Fraud Detector** — managed fraud scoring for online transactions, fake accounts, and payments, trained on your historical fraud labels plus Amazon's own fraud patterns.
+
+Two more names to recognize on sight: **Amazon CodeGuru** (ML code review and profiling) and **AWS Panorama** (computer vision at the edge on-premises cameras). And the roll-your-own-with-help tier inside SageMaker — **Autopilot** (AutoML: give it a CSV and a target, it builds candidate pipelines with full visibility into the generated notebooks) and **Canvas** (no-code model building for analysts) — sits between this shelf and hand-built models; "business analysts, no code, custom model" → Canvas.
+
+#### Humans in the loop: A2I
+
+**Amazon Augmented AI (A2I)** inserts **human review** into ML predictions: define a confidence threshold, and predictions below it route to human reviewers (the same workforce options as Ground Truth — Mechanical Turk, private, vendor) whose verdicts flow back. Built-in integrations with Textract and Rekognition, custom loops for anything else. The distinction the exam draws: **Ground Truth** labels data *before training*; **A2I** reviews predictions *in production*.
+
+#### Try it: pick the service
+
+<AiServicePickerDemo />
+
+#### Exam traps in this domain
+
+- **Don't build what AWS sells.** If Rekognition/Comprehend/Textract does the job and the scenario prizes speed or low ops, the SageMaker option is the distractor.
+- **Textract vs Rekognition text**: structured documents (forms, tables) → Textract; incidental text in photos → Rekognition.
+- **Kendra vs OpenSearch**: natural-language Q&A over enterprise docs → Kendra; log analytics/keyword search → OpenSearch.
+- **Personalize vs Forecast vs DeepAR**: recommendations → Personalize; managed forecasting service → Forecast; the underlying SageMaker algorithm → DeepAR.
+- **Custom-ish still counts.** Custom Labels, custom vocabulary, custom entities, lexicons — each service's escape hatch handles "our domain is special" before you concede to SageMaker.
+- **Ground Truth labels training data; A2I reviews production predictions.**

@@ -1,0 +1,89 @@
+---
+chapter: 10
+title: "Agentic Retrieval: Tools, Routing, and Text2Cypher"
+description: "Where 'agentic' stops being a subtitle and becomes the subject: graph search as a tool an agent chooses to call, Text2Cypher and MCP, the context-engineering rules that changed with Claude 5, and what happens when the agent decides how to explore."
+sections:
+  - "From pipeline to toolbox"
+  - "Text2Cypher: natural language to graph query"
+  - "Try it: from question to Cypher to answer"
+  - "The transport layer: MCP, not bespoke tools"
+  - "The routing decision"
+  - "Try it: route the question to the right tool"
+  - "The new rules: judgment, interfaces, progressive disclosure"
+  - "Try it: descend the hierarchy instead of filling the window"
+  - "Agents that explore the graph themselves"
+  - "What can go wrong when an agent drives"
+---
+
+import Text2CypherDemo from "./components/Text2CypherDemo";
+import ToolRouterDemo from "./components/ToolRouterDemo";
+import ProgressiveDisclosureDemo from "./components/ProgressiveDisclosureDemo";
+
+#### From pipeline to toolbox
+
+Every retrieval technique in this book so far has been described as something a *pipeline* runs: chunk, extract, detect communities, search Local or Global, query a temporal graph. That framing quietly assumes a human — or fixed application code — decided in advance which technique a given deployment needs. *Building Agentic Applications*' Chapter 1 drew the line this book has been implicitly walking toward: a **workflow** is LLM calls arranged along code paths you wrote in advance; an **agent** is a system where the model itself decides which action to take, given a goal and a set of tools.
+
+Applied here, the shift is small to describe and large in consequence: instead of an application hard-coding "always run Local search," expose vector search, Local search, Global search, Text2Cypher, and a temporal memory query (Chapter 9) as **tools**, and let the agent read the question and decide which one — or which combination — actually answers it. Nothing about any individual technique changes. What changes is who chooses.
+
+#### Text2Cypher: natural language to graph query
+
+Before covering the routing decision itself, one more tool belongs in the toolbox: **Text2Cypher**, which handles a shape of question none of the retrieval-and-summarize techniques in this book are built for — structured filters, sorts, and aggregations that are really database queries wearing a question mark. "Which team leads report to the VP of Engineering, ranked by team size?" doesn't need a community summary or an entity fan-out; it needs `MATCH`, `WHERE`, and `ORDER BY`. The pattern, as it's used in production Neo4j deployments: retrieve the relevant slice of the graph's *schema* (not its data) via similarity search, since a full schema rarely fits a prompt and most of it is irrelevant to any one question; supply a few similar (question → Cypher) examples; generate the query; execute it; and have a final LLM pass turn the raw result into a natural-language answer.
+
+#### Try it: from question to Cypher to answer
+
+<Text2CypherDemo />
+
+Text2Cypher's known weak point is exactly the step most tutorials skim past: schema retrieval. Hand the model the wrong slice of schema — or none at all — and it invents plausible-looking properties and relationship names that don't exist in your actual graph, producing a query that fails outright or, worse, runs and returns a confidently wrong empty result. This is a context-engineering problem wearing a database hat: the model needs *just enough* schema to write the query correctly, not the whole thing.
+
+#### The transport layer: MCP, not bespoke tools
+
+Everything above describes tools conceptually — vector search, Local search, Global search, Text2Cypher, each a function the agent can call. In a real 2026 agent stack, "a function the agent can call" has a standard wire format: the **Model Context Protocol (MCP)**, Anthropic's open standard for connecting agents to external tools and data. MCP is now co-stewarded with Google's **Agent2Agent (A2A)** protocol under the Linux Foundation's Agentic AI Foundation — MCP handles agent-to-tool connectivity, exactly the toolbox this chapter builds; A2A handles agent-to-agent communication, relevant once graph retrieval becomes a service other agents call rather than a tool one agent owns, a point Chapter 13 returns to.
+
+The practical upshot: Neo4j ships an official MCP server, so a real deployment doesn't hand-write a `local_search` function and wire it into a custom tool-calling loop — it points an MCP-aware agent at the server, and Local search, Text2Cypher, and schema introspection all arrive as pre-built, standardized tools. Nothing in this chapter's *ideas* changes because of this — what each tool does and when to call it is unchanged. What changes is that a production system consumes someone else's tested implementation over a documented protocol instead of maintaining a bespoke one, which is exactly the build-vs-adopt trade Chapter 13's capstone is honest about taking the "build" side of, on purpose, for teaching reasons.
+
+#### The routing decision
+
+With five tools on the table — vector search, Local search, Global search, Text2Cypher, and a temporal memory query — the decision of which one a question needs is exactly the kind of judgment call Chapter 5 flagged as unavoidable, now handed to the agent instead of a human. In ReAct-style agent loops (the same *reason → act → observe* pattern *Building Agentic Applications* covers as the general agent loop), this looks like any other tool-selection decision: the agent reads the question, reasons briefly about its shape — does it name an entity? does it ask about the whole corpus? does it need structured filtering? does it need a specific point in time? — and calls the matching tool.
+
+That's the heuristic version: cheap, interpretable, and a reasonable place to start because it needs no training data. It's not where the field has stopped. **GraphRAG-Router** (Xu et al., March 2026) trains the routing decision itself with reinforcement learning — a cost-aware reward trades answer quality against the price of the retrieval path and LLM size chosen, and the trained router cuts unnecessary large-LLM calls by close to 30% across six QA benchmarks compared to always routing to the biggest model. **RouteRAG** (December 2025) applies the same RL-routing idea specifically to the plain-text-vs-graph decision. The upgrade path this suggests is a natural one: start with the heuristic below, log every routing decision Chapter 13's capstone already logs, and once there's enough labeled data, train a router instead of prompting one.
+
+#### Try it: route the question to the right tool
+
+<ToolRouterDemo />
+
+The heuristics behind each answer in that quiz are exactly Chapter 5's judgment call, restated as routing logic: entity named plus nearby answer → Local; no entity, corpus-wide question → Global; structured filter or aggregation → Text2Cypher; anything needing "as of" reasoning → the temporal graph; everything else → plain vector search, which remains the right default far more often than graph enthusiasm tends to admit.
+
+#### The new rules: judgment, interfaces, progressive disclosure
+
+Now the correction, because the quiz you just took teaches something the current generation of models has partly outgrown. In *"The New Rules of Context Engineering for Claude 5 Generation Models"* (Thariq Shihipar, Anthropic, July 24, 2026), the reported headline result is blunt: Anthropic removed **over 80% of Claude Code's system prompt** for models like Claude Opus 5 and Claude Fable 5 **with no measurable loss on their coding evaluations**. Most of what had been carefully written to constrain the model turned out to be scaffolding the model no longer needed — and in places, conflicting guidance that actively got in its way.
+
+The post reframes several habits that this book, and most RAG tutorials, still teach by default:
+
+- **Rules → judgment.** Prescriptive instructions get replaced by stating the goal and trusting the model to reason about the specifics. Newer models handle these decisions well without explicit rules.
+- **Examples → interface design.** Instead of few-shot examples demonstrating correct usage, design the tool surface — expressive parameters, clear enumerations — so the interface itself communicates how it's meant to be used.
+- **Everything upfront → progressive disclosure.** Rather than front-loading context, load it at the moment it's needed. The post notes Claude Code has become "very competent" at exactly this.
+- **Manual memory → auto-memory.** Rely on automatic memory rather than hand-maintained instruction files.
+
+Three of these land directly on everything this chapter has built:
+
+**Progressive disclosure is what a community hierarchy already is.** This is the happiest accident in the book. Chapter 5's hierarchical Leiden communities were built for a completely different reason — to make Global search's map-reduce affordable by giving it summarizable units. But a Level 2 → Level 1 → Level 0 → source-chunk hierarchy is *precisely* a progressive-disclosure ladder: cheap summaries at the top that an agent reads to decide which single branch is worth opening, repeated until it reaches the leaves that actually matter. A graph built for cost reasons turns out to be the right shape for context reasons, and the next demo makes that concrete.
+
+**Design the tool interface, don't prompt the routing rules.** The right way to encode the quiz's heuristics for a Claude 5-class model isn't a paragraph of instructions in a system prompt — it's naming and typing the tools so their signatures carry the meaning. `local_search(entity: str)` and `global_search(theme: str)` and `temporal_check(fact: str, as_of: date)` tell a capable model when each applies through their parameters alone, which is the "expressive parameters and clear enumerations" rule applied to retrieval. The tool definitions, not the prompt, are where routing guidance belongs.
+
+**So what are the heuristics still for?** Not nothing — but their job moved. They're *your* mental model, so you can tell when the agent routed badly. And they're eval labels: the ground truth you check logged routing decisions against (the observability discipline the last section of this chapter covers), and the training signal a learned router like GraphRAG-Router needs. What they should no longer be is prompt text explaining to a frontier model something it can already work out from a well-named toolbox. If you catch yourself writing "if the question mentions a specific entity, use local_search" into a system prompt, the current advice is to fix the tool description instead.
+
+#### Try it: descend the hierarchy instead of filling the window
+
+<ProgressiveDisclosureDemo />
+
+There's a reframe hiding in those numbers worth stating plainly, because it recasts the entire book: **retrieval is a context-engineering decision, not just an accuracy decision.** Every chunk retrieved is context spent, and context is the scarcest resource an agent has — not because windows are small anymore, but because attention degrades as they fill. Under that framing, the case for graph retrieval isn't only "it finds facts vector search misses" (Chapter 1's argument); it's that a graph gives an agent a way to *know what it doesn't need to load*. A flat index can only rank; a hierarchy lets an agent rule out six-sevenths of a corpus for the price of a few hundred tokens, and defer raw text until a citation demands it.
+
+#### Agents that explore the graph themselves
+
+Routing to the right *tool* is one level of agency. A further step, active in 2025's research, lets the agent drive the *exploration itself* rather than calling one tool once and stopping. **GraphSearch** frames graph-based retrieval as an agentic deep-search workflow: the agent issues an initial query, inspects what comes back, and decides whether to traverse further, reformulate, or stop — iterating the way a human researcher would, rather than executing one fixed retrieval call. **AGENTiGraph** takes a multi-agent angle on the same idea, using a small team of cooperating agents — one interpreting the user's intent, others handling graph construction and querying — for interactive, domain-specific chat over a knowledge graph rather than one-shot Q&A. Both are recent examples of the same underlying move this whole chapter has been building toward: retrieval stops being a pipeline stage and becomes something the agent actively directs, iteration by iteration.
+
+A more recent, concretely benchmarked instance of the same idea: **A-RAG** (February 2026) exposes three retrieval tools directly to the model — `keyword_search`, `semantic_search`, and `chunk_read`, spanning coarse-to-fine granularity — inside a simple agent loop that decides which to call and in what order, rather than fixing the retrieval algorithm in advance. Letting the model make that decision itself, instead of a fixed pipeline making it in advance, outperformed prior fixed-pipeline approaches on HotpotQA and 2WikiMultiHopQA by a wide margin (94.5% and 89.7% respectively) — evidence that the "let the agent decide" bet this chapter has been making keeps paying off the further it's pushed.
+
+#### What can go wrong when an agent drives
+
+Handing routing (and, further, exploration) to the agent buys flexibility — a question shape nobody anticipated still gets a reasonable tool — but it inherits every risk *Building Agentic Applications* raises about giving a model control over its own actions. A misrouted query isn't silent: Text2Cypher generating a wrong-but-valid query returns a confidently incorrect empty result with no error to notice; an agent stuck iterating GraphSearch-style exploration burns tokens and latency on a question a single vector search would have answered in one call. The practical answer, familiar from that book's chapters on evals and observability, is the same one that applies to any agentic tool-use decision: log every routing choice, evaluate it against held-out questions with known-correct tools, and treat "the agent picked the wrong retrieval mode" as a measurable, fixable failure mode — not a mystery. Chapter 13's capstone builds exactly this router, with exactly this kind of logging, as one piece of a working system.
