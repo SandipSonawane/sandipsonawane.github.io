@@ -41,7 +41,7 @@ const HarnessEvolutionDemo = () => {
   return (
     <DemoCard
       title="Evolving a harness against a benchmark"
-      caption="Each iteration edits one component, states a prediction, runs the suite, and keeps or reverts — edits as falsifiable contracts, so the evolving agent can't fool itself. Note which edits pay: structural ones (middleware, memory, tools). The tone rewrite barely moved; the prompt trim helped only by removing noise."
+      caption="The start (69.7), the finish (77.0) and the human-designed Codex CLI harness (71.9) are from the Agentic Harness Engineering paper, arXiv 2604.25850. The ten individual edits and their scores are invented to show the mechanism. The pattern they follow, where tools, middleware and memory pay and prompt wording doesn't, is the paper's finding."
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-md mx-auto">
         <line x1={px(0)} y1={py(66)} x2={px(EDITS.length)} y2={py(66)} stroke="currentColor" strokeOpacity="0.25" />
@@ -63,7 +63,7 @@ const HarnessEvolutionDemo = () => {
           <circle key={i} cx={px(i)} cy={py(y)} r={i === it ? 5 : 3}
             fill={i > 0 && EDITS[i - 1].actual <= 0 ? "#ef4444" : "#3b82f6"} />
         ))}
-        <text x={px(it)} y={py(shown[it]) - 9} textAnchor="middle" fontSize="10" fill="#3b82f6" fontWeight="700">{shown[it]}%</text>
+        <text x={px(it) + (it === 0 ? 9 : 0)} y={py(shown[it]) - (it === 0 ? -4 : 9)} textAnchor={it === 0 ? "start" : it === EDITS.length ? "end" : "middle"} fontSize="10" fill="#3b82f6" fontWeight="700">{shown[it]}%</text>
       </svg>
 
       <div className="rounded-lg border border-base-300 bg-base-200/40 p-2.5 text-xs mb-2 min-h-[84px]">
@@ -92,7 +92,7 @@ const HarnessEvolutionDemo = () => {
         <button onClick={() => setIt(Math.min(EDITS.length, it + 1))} disabled={it >= EDITS.length} className="btn btn-xs btn-primary">Next iteration</button>
         <button onClick={() => setIt(0)} className="btn btn-xs btn-ghost">Reset</button>
         <span className="text-xs text-base-content/50">
-          {it === EDITS.length ? `final ${scores[EDITS.length]}% — +${(scores[EDITS.length] - START).toFixed(1)} pts, 1 revert, ~12% fewer tokens` : `${EDITS.length - it} iterations left`}
+          {it === EDITS.length ? `final ${scores[EDITS.length]}% — +${(scores[EDITS.length] - START).toFixed(1)} pts, 1 revert` : `${EDITS.length - it} iterations left`}
         </span>
       </div>
     </DemoCard>

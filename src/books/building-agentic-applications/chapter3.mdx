@@ -17,7 +17,7 @@ import MinimalAgentDemo from "./components/MinimalAgentDemo";
 
 #### The most important while loop in software
 
-Anthropic's engineers like to deflate the mystique of their own product: Claude Code, they note, is at its core "a while loop with an API call in the middle." This chapter takes that claim literally. We will write the loop — complete, runnable in shape, unabridged — and then spend the rest of the chapter understanding why something so small produces behavior so capable.
+The core of a coding agent is a while loop with an API call in the middle. That sounds like a simplification, so here is evidence. Mini-SWE-Agent, a research agent of about 100 lines with a single `bash` tool, reports solving over 74% of SWE-bench Verified, a benchmark of real GitHub issues. This chapter takes the claim literally. We will write the loop — complete and runnable — and then spend the rest of the chapter understanding why something so small produces behavior so capable.
 
 The point isn't minimalism for its own sake. It's that you cannot reason clearly about harnesses, context engineering, or multi-agent systems until you've internalized exactly what the substrate is doing — and the substrate fits on one screen.
 
@@ -52,9 +52,9 @@ def agent(task: str):
     messages = [{"role": "user", "content": task}]
     while True:
         reply = client.messages.create(
-            model="claude-fable-5", max_tokens=4096,
-            system="You are a coding agent. Work step by step; "
-                   "verify your changes by running the tests.",
+            model="claude-opus-5-6", max_tokens=16000,
+            system="You are a coding agent. You are done when the "
+                   "tests pass and the change does what was asked.",
             tools=TOOLS, messages=messages,
         )
         messages.append({"role": "assistant", "content": reply.content})
@@ -71,6 +71,8 @@ def agent(task: str):
 
 Read it twice — there will not be a more important code listing in this book. The choreography: send the transcript, append the reply, exit if the model didn't ask for tools, otherwise run *every* requested tool (parallel calls arrive as multiple blocks in one reply — this loop already handles them), append the results as a user message, go again.
 
+Two small choices matter more than they look. The system prompt states what *done* means and says nothing about method, because current models plan and check their own work, and scripted steps mostly add cost (Chapter 12). And `max_tokens` is generous because the model's thinking counts against it. If a reply is cut off at that limit, `stop_reason` is `max_tokens`, not `tool_use`, and this loop would mistake an interruption for a finished task. Production loops check for that case explicitly.
+
 A single `bash` tool is a deliberately spicy choice — it can read files, edit them via `sed`, run tests, install packages. With it, this 30-liner can genuinely fix bugs in a real repository. It is also wildly unsafe, which is precisely the cliffhanger that Chapter 5 (the harness) resolves.
 
 #### The transcript is the state
@@ -80,10 +82,10 @@ Look at what the function keeps between iterations: `messages`. That's all. No p
 This design has consequences worth tattooing somewhere visible:
 
 - **Debuggability.** The transcript is a complete, replayable record of the agent's "mind." When a run goes weird, you read the transcript and find the turn where the wheels left the road. There is no hidden state to chase.
-- **Append-only growth.** The transcript only grows, and every turn re-reads all of it. A 50-turn session re-processes early tool outputs dozens of times. Cost grows roughly quadratically with turns — $$\sum_{t=1}^{T} t \approx T^2/2$$ token-reads for fixed-size turns — which is why prompt caching (Chapter 13) isn't an optimization but an entry requirement.
+- **Append-only growth.** The transcript only grows, and every turn re-reads all of it. A 50-turn session re-processes early tool outputs dozens of times. Cost grows roughly quadratically with turns — $$\sum_{t=1}^{T} t \approx T^2/2$$ token-reads for fixed-size turns — which is why prompt caching (Chapter 15) isn't an optimization but an entry requirement.
 - **The window is finite.** At some point the transcript won't fit, or fits but degrades attention. Everything in Chapter 6 — compaction, note-taking, tool-result clearing — exists because of this single line of code: `messages.append(...)`.
 
-Production runtimes take the "transcript is the state" idea to its conclusion and make it an **append-only event log**: not just messages, but every tool invocation, reasoning state, token count, and sub-agent dispatch, recorded as an immutable trajectory from which the run can be replayed, its errors isolated, and its harness benchmarked. DeepSeek Harness is built around exactly such a log; Claude Managed Agents expose one per session. Our `messages` list is the humble ancestor of that log, and it already has the property that matters: nothing the agent did is hidden from you.
+Production runtimes take the "transcript is the state" idea to its conclusion and make it an **append-only event log**: not just messages, but every tool invocation, reasoning state, token count, and sub-agent dispatch, recorded as an immutable trajectory from which the run can be replayed, its errors isolated, and its harness benchmarked. DeepSeek Harness is built around exactly such a log and makes it a rule that nothing may reach the model without being in it; Claude Managed Agents expose one per session. Our `messages` list is the humble ancestor of that log, and it already has the property that matters: nothing the agent did is hidden from you.
 
 #### Try it: watch the loop run
 
@@ -99,6 +101,7 @@ When does an agent stop? Our loop encodes the canonical answer — **the model s
 - **Budget caps** — dollars or tokens per task, the only stop condition your CFO cares about.
 - **Wall-clock timeouts** — for the loop *and* for each tool call inside it; one hung `npm install` shouldn't freeze the agent.
 - **The user** — an interrupt key that stops the loop *between* tool executions, plus permission prompts (Chapter 5) that pause it mid-flight.
+- **Visible limits.** Tell the agent about its limits as well as enforcing them. In Anthropic's tests an agent shown a sensible budget paced itself, while one shown a budget far too small for the job quit early and left most of the remaining work undone.
 - **Failure circuit-breakers** — N consecutive tool errors usually means the approach is wrong; stopping and asking beats burning the budget on retries.
 
 A subtle production wrinkle: a stopped agent isn't necessarily a *finished* agent. Claude Code distinguishes "I completed the task" from "I'm blocked and need input" — both end the turn, but the harness (and the user experience) treats them very differently. Your stop-condition design should preserve that distinction rather than flatten everything into "the loop returned."
@@ -118,12 +121,12 @@ If the loop is 30 lines, why do agent teams employ dozens of engineers? Because 
 3. **The harness.** Permissions, sandboxing, hooks, checkpoints, the system prompt — the layer that decides what the loop is *allowed* to do and what the product feels like. Chapter 5.
 4. **The context.** What's in the transcript, what gets summarized away, what's retrieved just in time. Chapter 6.
 
-This is the book's map, and it mirrors how the field itself divides the work: the loop is solved; the leverage is in what surrounds it. (It's also why "build your own loop vs. use the Claude Agent SDK" is a less dramatic decision than it sounds — the SDK gives you this same loop with the surrounding layers production-hardened, and either way the concepts are identical.)
+This is the book's map, and it mirrors how the field itself divides the work: the loop is solved; the leverage is in what surrounds it. (It's also why "build your own loop vs. use the Claude Agent SDK" is a less dramatic decision than it sounds — the SDK gives you this same loop with the surrounding layers production-hardened, and either way the concepts are identical. A 2026 study of eleven production harnesses found that every one of them hand-rolls this loop, and none uses a general-purpose agent framework to run it. Chapter 13 has the details.)
 
 #### From loop to product
 
 Take stock of where we are. After two chapters of mechanism, you can now build — today, with public APIs — an agent that takes a task, investigates a codebase, edits files, runs tests, recovers from its own mistakes, and reports back. That is not a toy; it is structurally the same machine as the commercial agents.
 
-What separates your 30-liner from Claude Code is a series of disciplined answers to uncomfortable questions. What happens when the model wants to run `rm -rf /`? (Chapter 5.) What happens at hour two, when the transcript is 180,000 tokens? (Chapter 6.) How does it talk to your company's actual systems? (Chapter 7.) How does it know your team's deploy runbook? (Chapter 8.) How does your own software let an agent like this operate it? (Chapter 9.) What about tasks too big for one context window — or one agent? (Chapters 10–11.) How do you *measure* and improve everything wrapped around the loop? (Chapter 12.) And how do you know it works — measurably, repeatedly, safely — before customers find out it doesn't? (Chapter 13.)
+What separates your 30-liner from Claude Code is a series of disciplined answers to uncomfortable questions. What happens when the model wants to run `rm -rf /`? (Chapter 5.) What happens at hour two, when the transcript is 180,000 tokens? (Chapter 6.) How does it talk to your company's actual systems? (Chapter 7.) How does it know your team's deploy runbook? (Chapter 8.) How does your own software let an agent like this operate it? (Chapter 9.) What about tasks too big for one context window — or one agent? (Chapters 10–11.) How do you *measure* and improve everything wrapped around the loop? (Chapters 12–14.) And how do you know it works — measurably, repeatedly, safely — before customers find out it doesn't? (Chapter 15.)
 
 One question at a time. First: those oven mitts. Let's design tools an agent can actually use.

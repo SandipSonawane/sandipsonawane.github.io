@@ -31,7 +31,7 @@ const CrabRunDemo = () => {
   return (
     <DemoCard
       title="Crab, running the whole book at once"
-      caption="One realistic task, end to end. Every event is tagged with the layer responsible — by the final line, the whole stack has fired: loop, tools, gate, skill, subagent, ratchet, grader, memory. This is what the fourteen chapters were building toward."
+      caption="One realistic task, end to end. Every event is tagged with the layer responsible — by the final line, the whole stack has fired: loop, tools, gate, skill, subagent, ratchet, grader, memory. Milestone 9, self-improvement, isn't shown: it runs the whole task several times over."
     >
       <div className="flex flex-wrap gap-1 mb-3">
         {LAYERS.map((l) => (

@@ -32,7 +32,7 @@ const LEVELS = [
 const SkillDisclosureDemo = () => {
   const [lvl, setLvl] = useState(0);
   const L = LEVELS[lvl];
-  const pct = (L.tokens / 200000) * 100;
+  const pct = (L.tokens / 1000000) * 100;
 
   return (
     <DemoCard
@@ -96,11 +96,11 @@ const SkillDisclosureDemo = () => {
       <div className="h-2.5 rounded-full bg-base-200 overflow-hidden">
         <div
           className="h-full bg-success transition-all duration-500"
-          style={{ width: `${Math.max(0.5, pct * 30)}%` }}
+          style={{ width: `${Math.max(0.5, pct * 150)}%` }}
         />
       </div>
       <p className="text-[10px] text-base-content/40 mt-1">
-        (bar scale exaggerated 30× — at true scale all three levels would be invisible)
+        (bar scale exaggerated 150× — at true scale all three levels would be invisible)
       </p>
     </DemoCard>
   );

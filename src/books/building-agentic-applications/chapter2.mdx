@@ -59,7 +59,7 @@ Stage 3 of the round trip deserves its own section, because it is the load-beari
 - **Validate** the arguments against the schema and reject garbage.
 - **Gate** the call: auto-allow harmless reads, require user confirmation for writes, refuse categorically dangerous operations. (This is Claude Code's permission prompt, and Chapter 5 builds the full taxonomy.)
 - **Transform** it: rewrite a path to stay inside a sandbox directory, inject credentials the model never sees, downgrade `rm -rf` to a trash-bin move.
-- **Observe** it: log every call with arguments and results — your future eval suite (Chapter 13) and every harness improvement you'll ever make (Chapter 12) are built from these transcripts.
+- **Observe** it: log every call with arguments and results — your future eval suite (Chapter 15) and every harness improvement you'll ever make (Chapters 12–14) are built from these transcripts.
 
 Because the model can *only request*, the application retains complete authority over what actually happens. An agent is exactly as dangerous as its harness allows — no more, no less. When you read alarming stories about agents "going rogue," the engineering question is always the same: what did the execution gap permit?
 

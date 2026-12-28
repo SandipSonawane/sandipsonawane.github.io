@@ -1,146 +1,245 @@
 import React, { useState } from "react";
 import DemoCard from "./DemoCard";
 
-// The eight milestones of building "Crab". Each adds a layer from the
-// book; selecting one shows what it adds, the book chapter, and the
-// capability the agent gains. A cumulative "capability" bar grows.
+// The nine milestones of building "Crab". The listings run in order as one
+// Python program, given a client, sandboxed file tools and small helpers
+// (confirm, sh, tests_pass, trace, worktree, only_harness_changed).
 const MILESTONES = [
   {
     n: 1,
-    name: "The loop + one tool",
+    name: "The loop",
     ch: "Ch 2–3",
-    adds: "A while-loop around the Messages API, plus a single bash tool. ~30 lines.",
-    gains: "Crab can take a task, run commands, read results, and keep going until it stops calling tools.",
-    code: `def crab(task, tools=TOOLS, system=SYSTEM):
-    messages = [{"role": "user", "content": task}]
+    adds: "A while loop around the Messages API and one bash tool.",
+    gains: "Crab can take a task, run commands, read the results, and keep going until it stops asking for tools.",
+    code: `MODEL = "claude-opus-5-6"
+SYSTEM = ("You are Crab, a coding agent working in this repo. "
+          "Done means the tests pass and the diff does what was asked.")
+
+def crab(task, tools=None, system=None, seed=()):
+    tools = tools or TOOLS
+    messages = [*seed, {"role": "user", "content": task}]
     while True:
         reply = client.messages.create(
-            model="claude-fable-5-1", tools=tools,
-            system=system, messages=messages, max_tokens=4096)
+            model=MODEL, max_tokens=16000,
+            system=system or SYSTEM,
+            tools=[t["spec"] for t in tools.values()],
+            messages=messages)
         messages.append({"role": "assistant", "content": reply.content})
         if reply.stop_reason != "tool_use":
-            return reply
-        messages.append({"role": "user",
-            "content": [run(b) for b in reply.content
-                        if b.type == "tool_use"]})`,
+            return "".join(b.text for b in reply.content
+                           if b.type == "text")
+        messages.append({"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": b.id,
+             "content": run(b, tools)}
+            for b in reply.content if b.type == "tool_use"]})
+
+def run(block, tools):
+    return tools[block.name]["fn"](**block.input)`,
   },
   {
     n: 2,
     name: "Real tools, designed well",
     ch: "Ch 4",
-    adds: "read_file, edit_file, grep, run_tests — each with a clear description, truncated output, and errors that coach the retry.",
-    gains: "Crab edits surgically instead of sed-ing through bash, and its results stay token-frugal.",
-    code: `TOOLS = [read_file, edit_file, grep, run_tests, bash]
+    adds: "A tool registry and a precise edit tool, plus read_file, grep and run_tests with capped output.",
+    gains: "Crab edits one exact snippet at a time, and a failed edit tells it what to do next.",
+    code: `TOOLS = {}
+def tool(description, **params):      # one registry, one shape
+    def register(fn):
+        TOOLS[fn.__name__] = {"fn": fn, "spec": {
+            "name": fn.__name__, "description": description,
+            "input_schema": {
+                "type": "object", "required": list(params),
+                "properties": {p: {"type": "string", "description": d}
+                               for p, d in params.items()}}}}
+        return fn
+    return register
+
+@tool("Replace one exact snippet in a file. Creates the file if it "
+      "doesn't exist yet (pass old='').",
+      path="File to edit", old="Text to replace", new="New text")
 def edit_file(path, old, new):
-    text = open(path).read()
-    if old not in text:
-        return f"Error: text not found in {path}. " \\
-               f"Re-read the file; it may have changed."
-    if text.count(old) > 1:
-        return "Error: 'old' matches 2+ places — " \\
-               "add surrounding lines to disambiguate."
-    open(path, "w").write(text.replace(old, new, 1))
-    return f"Edited {path}: 1 replacement."`,
+    f = Path(path)
+    if not f.exists():
+        f.write_text(new)
+        return f"Created {path}."
+    n = f.read_text().count(old) if old else 0
+    if n != 1:
+        return (f"Error: 'old' matches {n} places in {path}; it must "
+                "match exactly 1. Re-read the file and add context.")
+    f.write_text(f.read_text().replace(old, new))
+    return f"Edited {path}: 1 replacement."
+# ...plus read_file, grep, run_tests and bash, each capped in length`,
   },
   {
     n: 3,
     name: "The permission gate",
     ch: "Ch 5",
-    adds: "Every tool call is classified allow / ask / deny before it runs. Reads flow; writes ask; egress denies. Swap confirm() for a classifier later and you have auto mode.",
-    gains: "Crab is safe to point at a real repo — the execution gap is now governed, not trusted.",
-    code: `def gate(name, args):
-    if name in ("read_file", "grep", "run_tests"):
+    adds: "Every call is allowed, asked about or denied before it runs, and exceptions become results.",
+    gains: "The gap between a request and its execution is governed. The regex is only a tripwire: Python's own networking slips straight past it. Run Crab in a container with the network off.",
+    code: `READ_ONLY = {"read_file", "grep", "run_tests"}
+EGRESS = re.compile(r"https?://|\\b(curl|wget|ssh|scp|nc)\\b")
+
+def gate(name, args):
+    if name in READ_ONLY:
         return "allow"
-    if name == "bash" and EGRESS_RE.search(args["command"]):
-        return "deny"     # no outbound network, ever
-    return "ask"          # writes & shell: confirm (or classify)
-def run(block):
+    if name == "bash" and EGRESS.search(args["command"]):
+        return "deny"      # a tripwire. The wall is the sandbox.
+    return "ask"
+
+def run(block, tools):                # replaces milestone 1's run()
+    if block.name not in tools:
+        return f"Error: no tool named {block.name}."
     decision = gate(block.name, block.input)
-    if decision == "deny":  return "Denied by policy."
+    if decision == "deny":
+        return "Denied by policy: Crab has no network access."
     if decision == "ask" and not confirm(block):
-        return "User declined this action."
-    return TOOL_FNS[block.name](**block.input)`,
+        return "The user declined this action."
+    try:
+        return tools[block.name]["fn"](**block.input)
+    except Exception as e:            # errors are results too
+        return f"Error: {type(e).__name__}: {e}"`,
   },
   {
     n: 4,
-    name: "Compaction and resets",
-    ch: "Ch 6 · 11",
-    adds: "When the transcript nears a threshold, summarize it (keep task, decisions, state; drop re-readable results). At a clean boundary, reset instead: write the baton and start empty.",
-    gains: "Crab survives long sessions instead of crashing into the context wall — and prefers a planned pit stop to an emergency brake.",
-    code: `def maybe_compact(messages):
-    if tokens(messages) < 0.8 * WINDOW:
+    name: "Compaction",
+    ch: "Ch 6",
+    adds: "When the transcript nears the window limit, swap it for a handoff note.",
+    gains: "Crab survives long sessions. Claude's API can also do this for you with server-side compaction.",
+    code: `COMPACT = ("Write the handoff for whoever continues this work: the "
+           "task word for word, decisions and why, current state, "
+           "next step. Skip anything re-readable from disk.")
+
+def maybe_compact(messages, usage, tools):
+    used = (usage.input_tokens + usage.cache_read_input_tokens
+            + usage.cache_creation_input_tokens)
+    if used < 0.8 * WINDOW:
         return messages
-    summary = client.messages.create(
-        model="claude-fable-5-1", max_tokens=1024,
-        system=COMPACT_PROMPT,   # keep decisions+state,
-        messages=messages)       # drop re-readable bulk
-    return [{"role": "user",
-             "content": f"[prior session summary]\\n{summary}"}]
-# and at a clean boundary (tests green): write PROGRESS.md,
-# commit, and return — the next session starts fresh.`,
+    note = client.messages.create(
+        model=MODEL, max_tokens=8000,
+        tools=[t["spec"] for t in tools.values()],
+        tool_choice={"type": "none"},
+        messages=[*messages, {"role": "user", "content": COMPACT}])
+    handoff = "".join(b.text for b in note.content if b.type == "text")
+    return [{"role": "user", "content": handoff}]
+
+# The loop gains exactly one line, at the bottom:
+#     messages = maybe_compact(messages, reply.usage, tools)`,
   },
   {
     n: 5,
-    name: "A skill",
-    ch: "Ch 8",
-    adds: "A skills/ folder; Crab loads name+description at boot, reads the full SKILL.md only when a task matches.",
-    gains: "Crab gains project-specific know-how (e.g. 'how we write migrations') for the cost of a sentence at boot.",
-    code: `def load_skill_index():    # level 1: cheap
-    return [parse_frontmatter(f)          # name + desc
-            for f in glob("skills/*/SKILL.md")]
-# injected into SYSTEM. When the model decides a skill
-# is relevant, it calls read_file on that SKILL.md
-# (level 2) — and any reference files it names (level 3).`,
+    name: "Skills, and a harness made of files",
+    ch: "Ch 8 · 12",
+    adds: "Instructions move into harness/system.md and harness/skills. Only names and descriptions load at the start.",
+    gains: "Crab picks up project know-how for one line each, and its behavior can now be changed with a pull request.",
+    code: `def skill_index():                    # level 1: a line per skill
+    lines = []
+    for f in sorted(Path("harness/skills").glob("*/SKILL.md")):
+        meta = dict(line.split(": ", 1) for line in
+                    f.read_text().split("---")[1].strip().splitlines())
+        lines.append(f"- {meta['name']} ({f}): {meta['description']}")
+    return "Skills. Read the file when one fits:\\n" + "\\n".join(lines)
+
+def system_prompt():                  # the harness lives in files
+    return Path("harness/system.md").read_text() + "\\n" + skill_index()
+
+# In crab():  system=system or system_prompt()
+# Level 2 is read_file on that SKILL.md. Level 3 is whatever
+# reference files or scripts the SKILL.md points at.`,
   },
   {
     n: 6,
     name: "A subagent",
     ch: "Ch 10",
-    adds: "A 'task' tool that recursively calls crab() — fresh context with a restricted toolset, or forked with the parent's messages — returning only a summary.",
-    gains: "Crab can fan out a noisy exploration into its own context and keep its main window clean.",
-    code: `def spawn(prompt, allowed=("read_file","grep"), fork=None):
-    sub_tools = [t for t in TOOLS if t.name in allowed]
-    seed = list(fork) if fork else []       # fork: inherit
-    result = crab(prompt, tools=sub_tools,  # fresh window
-                  system=EXPLORE_SYSTEM, seed=seed)
-    return result.text   # only the summary comes back
-# exposed as a tool, so the gate + budget govern it too.`,
+    adds: "A delegate tool that calls crab() again with an empty context and two read-only tools.",
+    gains: "A noisy search costs the main context a paragraph. The description says when delegating is worthwhile and never requires it.",
+    code: `EXPLORE = ("Search this repo and report conclusions, with file paths "
+           "and line numbers. Never paste whole files.")
+
+@tool("Hand a search to a helper with its own context window. Worth "
+      "it when finding the answer is noisy and the answer is short.",
+      brief="What to find out, and what to report back")
+def delegate(brief):
+    helper_tools = {k: TOOLS[k] for k in ("read_file", "grep")}
+    return crab(brief, tools=helper_tools, system=EXPLORE)
+
+READ_ONLY.add("delegate")             # its tools can't write`,
   },
   {
     n: 7,
     name: "Memory",
     ch: "Ch 11",
-    adds: "A PROGRESS.md the agent reads at boot and updates before exit, a memory/ directory of learned facts, plus commit-per-task. Crab can now resume.",
-    gains: "Crab works across sessions: stop it, start it tomorrow, it picks up where it left off — and remembers that test_sync is flaky.",
-    code: `def crab_session(task=None):
-    boot = read_if_exists("PROGRESS.md")     # baton in
-    boot += memory_index()                   # one line per fact
-    task = task or "Continue per PROGRESS.md"
-    reply = crab(f"{boot}\\n\\nTask: {task}")
-    update_progress_file(reply)              # baton out
-    sh("git add -A && git commit -m 'crab: session'")
-    return reply`,
+    adds: "PROGRESS.md and a memory index, read at the start and updated by the end. Commits happen only when tests pass.",
+    gains: "Crab can stop today and pick up tomorrow.",
+    code: `def read(path):
+    return Path(path).read_text() if Path(path).exists() else ""
+
+def session(task="Continue from PROGRESS.md."):
+    result = crab(f"{read('PROGRESS.md')}\\n{read('memory/INDEX.md')}\\n"
+                  f"Task: {task}\\n"
+                  "Leave PROGRESS.md ready for the next session, and "
+                  "add a line to memory/INDEX.md for anything you "
+                  "learned that the code doesn't already say.")
+    if tests_pass():                  # the ratchet
+        sh("git add -A && git commit -qm 'crab: session'")
+    return result`,
   },
   {
     n: 8,
     name: "An outcome grader",
     ch: "Ch 10 · 11",
-    adds: "A rubric for 'done', and a separate grader that judges the result in its OWN context — never seeing Crab's reasoning — and sends it back with specifics until the rubric holds or the budget runs out.",
-    gains: "Crab stops declaring victory on its own say-so. Subjective work gets a ratchet; tests aren't the only gate anymore.",
-    code: `def grade(rubric, artifact):
-    verdict = client.messages.create(          # fresh context:
-        model="claude-fable-5-1", max_tokens=600, # no Crab
-        system=GRADER_PROMPT,                    # reasoning here
-        messages=[{"role": "user",
-          "content": f"RUBRIC:\\n{rubric}\\n\\nRESULT:\\n{artifact}"}])
-    return parse(verdict)   # {pass: bool, gaps: [...]}
-def crab_until(task, rubric, max_rounds=4):
-    for _ in range(max_rounds):
-        reply = crab_session(task)
-        g = grade(rubric, snapshot())
-        if g.pass: return reply
-        task = f"Grader found gaps: {g.gaps}. Address them."
-    return reply   # escalate: budget exhausted`,
+    adds: "A separate model call checks finished work against a rubric, and sees the evidence rather than Crab's account of it.",
+    gains: "Crab no longer decides for itself that it's done. One check at the end, not one per step.",
+    code: `VERDICT = {"type": "object", "additionalProperties": False,
+           "required": ["passed", "gaps"],
+           "properties": {"passed": {"type": "boolean"},
+                          "gaps": {"type": "array",
+                                   "items": {"type": "string"}}}}
+
+def grade(rubric, evidence):          # sees the work, not the story
+    reply = client.messages.create(
+        model=MODEL, max_tokens=8000,
+        system="Grade against the rubric. Cite evidence for each gap.",
+        output_config={"format": {"type": "json_schema",
+                                  "schema": VERDICT}},
+        messages=[{"role": "user", "content":
+                   f"RUBRIC\\n{rubric}\\n\\nEVIDENCE\\n{evidence}"}])
+    return json.loads(next(b.text for b in reply.content
+                           if b.type == "text"))
+
+def crab_until(task, rubric, rounds=3):
+    for _ in range(rounds):
+        result = session(task)
+        verdict = grade(rubric, sh("git show; pytest -q"))
+        if verdict["passed"]:
+            return result
+        task = "Close these gaps: " + "; ".join(verdict["gaps"])
+    return "Stopped: out of rounds. Still open: " + task`,
+  },
+  {
+    n: 9,
+    name: "A harness that improves itself",
+    ch: "Ch 14",
+    adds: "One Harness²-style step: propose edits in separate git worktrees, probe them on the same task, compose what visibly helped.",
+    gains: "Crab can tune its own files. It can't touch the gate, the grader or the tests, because any edit outside harness/ disqualifies the candidate.",
+    code: `SCOPES = {"habit": "a habit that would hurt on any task",
+          "domain": "knowledge this kind of task needed"}
+
+def harness_step(task):               # Harness² at k=1, in miniature
+    runs = {"reference": trace(task)}
+    for name, scope in SCOPES.items():
+        with worktree(name):          # propose, then probe
+            crab(f"Read this trace. Edit files under harness/ to fix "
+                 f"{scope}. Touch nothing else.\\n{runs['reference']}")
+            runs[name] = trace(task) if only_harness_changed() else ""
+    with worktree("composed"):        # compose from the contrasts
+        crab("Compare these runs of one task under different "
+             "harnesses. In harness/, keep only edits that visibly "
+             f"changed behavior for the better.\\n{json.dumps(runs)}")
+        if only_harness_changed():
+            runs["composed"] = trace(task)
+    crab("Append to harness/EXPERIENCE.md what was tried, when it "
+         f"helped, and the evidence.\\n{json.dumps(runs)}")
+    return runs`,
   },
 ];
 
@@ -152,7 +251,7 @@ const CrabBuildDemo = () => {
   return (
     <DemoCard
       title="Building Crab, milestone by milestone"
-      caption="Eight milestones, each one a chapter of this book made concrete. Notice the shape of the work: the loop (milestone 1) barely changes after this point — everything else is the harness, the context discipline, the extensions, and the verification wrapped around it. That is the whole thesis of the book, in one build."
+      caption="The loop from milestone 1 changes by two lines, one for compaction and one for the system prompt. Everything else is built around it. Small helpers such as confirm() and sh() are left out of the listings."
     >
       <div className="flex gap-1 mb-3 flex-wrap">
         {MILESTONES.map((mil) => (
@@ -202,7 +301,7 @@ const CrabBuildDemo = () => {
           Back to start
         </button>
         <span className="text-xs text-base-content/50">
-          {sel === MILESTONES.length ? "Crab is complete — a real coding agent in ~300 lines" : `${MILESTONES.length - sel} milestones to a complete agent`}
+          {sel === MILESTONES.length ? "Crab is complete" : `${MILESTONES.length - sel} milestones to a complete agent`}
         </span>
       </div>
     </DemoCard>

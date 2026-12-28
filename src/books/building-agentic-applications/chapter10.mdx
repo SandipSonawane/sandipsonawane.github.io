@@ -1,7 +1,7 @@
 ---
 chapter: 10
 title: "Subagents and Multi-Agent Systems"
-description: "Why the real superpower of multiple agents is context isolation, not collective intelligence: the five workflow patterns, fork versus fresh delegation, orchestrator–worker fleets, the generator–evaluator loop, and the honest failure modes."
+description: "Why the real superpower of multiple agents is context isolation, not collective intelligence: the five workflow patterns, fork versus fresh delegation, orchestrator–worker fleets, thousand-agent teams with no orchestrator, the generator–evaluator loop, and the honest failure modes."
 sections:
   - "More agents, or more windows?"
   - "Try it: the five patterns"
@@ -9,6 +9,8 @@ sections:
   - "Try it: one window vs. a fan-out"
   - "Two ways to delegate: fresh and fork"
   - "Orchestration in the wild"
+  - "A thousand agents, no manager"
+  - "Try it: what does another agent buy?"
   - "The evaluator: a second agent that says no"
   - "Try it: self-critique vs. a separate evaluator"
   - "When multi-agent backfires"
@@ -18,6 +20,7 @@ sections:
 import PatternExplorerDemo from "./components/PatternExplorerDemo";
 import SubagentFanoutDemo from "./components/SubagentFanoutDemo";
 import EvaluatorLoopDemo from "./components/EvaluatorLoopDemo";
+import AgentScalingDemo from "./components/AgentScalingDemo";
 
 #### More agents, or more windows?
 
@@ -65,20 +68,42 @@ The reference case study remains Anthropic's multi-agent research system: a lead
 The engineering lessons published alongside are the chapter's field notes:
 
 - **The delegation prompt is the product.** Vague briefs ("research vendor X") produce duplicated work and gaps; effective leads specify each subagent's objective, output format, tool guidance, and *task boundaries* — where their patch ends and a sibling's begins.
-- **Scale effort to complexity, explicitly.** Simple fact-check → one agent, a few tool calls; broad comparison → several subagents with bounded calls each. Without stated bands, models over-spawn for trivia and under-spawn for surveys.
+- **Say when delegation is worth it, and don't require it.** Early guidance was to spell out how many agents each kind of task deserved. Current models make that call well, and forcing it backfires. In Anthropic's December 2026 tests, *requiring* the lead to hand fact-finding to a specialist raised cost per ticket about 55% compared with simply offering the specialist, because the lead often looked things up again itself.
+- **Divide work by context, not by job title.** A "designer agent" and a "tester agent" mirror an org chart. Split where one piece of work doesn't need to know what the other knows.
 - **Tokens explain most of the quality — so spend them where they're cheap.** Multi-agent wins largely *because* it spends more, in parallel, without rotting any single window; those sessions burned ~15× the tokens of a chat. A 2026 refinement flips the bill: the **advisor pattern**, where a smaller, cheaper model does the work and *consults* a frontier model only at hard decision points — one customer reported frontier-quality results at 5× lower cost. Specialists don't all need the same brain.
 - **Synthesis stays singular.** Findings fan in to *one* context for the final answer. Writing-by-committee was a reliable quality disaster; research parallelizes, judgment doesn't.
 
+#### A thousand agents, no manager
+
+Everything so far has a lead. The lead is also the bottleneck, since every plan and every result passes through one context. In late 2026 two teams removed or loosened it.
+
+Microsoft Research's **Agensh** has no orchestrator at all. Agents share a code repository, a chat system and a store of notes, and each repeats the same loop: gather context, *claim* a sub-task publicly, do it, verify it, merge it. Overlaps are settled by direct message. Nobody assigned specialties, but as the team grew the agents settled into them.
+
+Anthropic ran **1,000 agents** on formalizing Fermat's Last Theorem, building on lemmas from an earlier run. They gave the team one lead, version control and a shared SQL database, and no instructions on how to coordinate. The lead created its own tables for assignments and finished work within minutes. The team finished in under 29 hours on a third of the output tokens of the earlier run, which had relied on a purpose-built coordination platform.
+
+Two conditions made these work, and they are worth checking before you copy them. The work split into pieces that could be **verified independently**, by a test suite in one case and a proof checker in the other. And the shared state was built for concurrent writers. Without a cheap, trustworthy check on every piece, a thousand agents produce a thousand things for you to review.
+
+Safety scales too. Each of Anthropic's agents ran in its own virtual machine with no internet, a classifier checked every command before it ran, and a second monitor reviewed the team's activity as a whole, because a harmful plan can be split into steps that each look harmless.
+
+#### Try it: what does another agent buy?
+
+These are Agensh's published results. Before you look at the last series, guess how one agent on a newer model compares with a thousand on the older one.
+
+<AgentScalingDemo />
+
+The bigger team wins in every series, though the gains thin out at the top end. And one agent on the next model matched 1,024 agents on the previous one. If you are deciding between engineering a large team and waiting for an upgrade, that comparison belongs in the discussion. (The runs may not share an identical setup, so read it as a rough match rather than a precise one.)
+
 #### The evaluator: a second agent that says no
 
-The most consequential multi-agent finding of 2026 is not about parallelism at all. It is that **a model cannot reliably grade its own work.** Anthropic's harness-design research for frontend design and long-running app building put it bluntly: asked to evaluate what it just produced, a model "confidently praises the work — even when, to a human observer, the quality is obviously mediocre." The problem is worst on subjective tasks (design, writing) with no binary test, and it means a single agent iterating on its own judgment converges on the first plausible answer and stops.
+The most consequential multi-agent finding of 2026 is not about parallelism at all. It is that **a model cannot reliably grade its own work.** Anthropic's harness-design research for frontend design and long-running app building put it bluntly: asked to evaluate what it just produced, a model tends to praise it confidently, even when a person can see at a glance that it is mediocre. The problem is worst on subjective tasks (design, writing) with no binary test, and it means a single agent iterating on its own judgment converges on the first plausible answer and stops.
 
 The fix is architectural: separate **generation** from **evaluation** into two agents, and tune the evaluator toward *skepticism* — which turns out to be far easier than making a single agent honest about itself. The framing the team used is a Generative Adversarial Network: the generator produces, the evaluator critiques concretely (not "make it better" but "tool only places tiles at drag endpoints instead of filling the region"), and the generator iterates against *external* pressure. Details that made it work:
 
 - **The evaluator gets tools, not just opinions.** It drives the running app with Playwright, clicks through it, and reports what actually happens — verification, not vibes.
 - **Contracts before work.** Generator and evaluator negotiate a "sprint contract" defining what done means *before* the sprint, so evaluation isn't a moving target.
 - **Explicit criteria shape the output.** For design, four dimensions — design quality, originality, craft, functionality — with originality weighted up and generic "AI slop" patterns explicitly penalized. The wording of the criteria measurably steered what the generator made.
-- **It's expensive, and worth it only past the model's baseline.** One retro game-maker build: solo agent, 20 minutes, $9, core interactions broken; full planner–generator–evaluator harness, 6 hours, ~$200, and the game actually played. When the next model release raised the baseline, the team *stripped* sprint decomposition and found the evaluator worthwhile only for the hardest tasks — a lesson Chapter 12 turns into a rule.
+- **It's expensive, and worth it only past the model's baseline.** One retro game-maker build: solo agent, 20 minutes, $9, core interactions broken; full planner–generator–evaluator harness, 6 hours, ~$200, and the game actually played. When the next model release raised the baseline, the team *stripped* sprint decomposition and moved the evaluator to a single pass at the end.
+- **Evaluate finished work, not every step.** With current models, a reviewer that checks each tool call is nearly pure cost: about 89% more per ticket for no gain in Anthropic's support-desk test. Judge the result once, send back specific failures, and limit the number of rounds.
 
 The same pattern productized is **Outcomes** in Claude Managed Agents (Chapter 11): you write a rubric for what success looks like, a separate grader judges each attempt *in its own context window* — uninfluenced by the agent's reasoning — and the agent iterates until the grader is satisfied. The grader is a subagent whose only job is to be hard to please.
 
@@ -105,7 +130,8 @@ The chapter compresses to a test you can apply in a design review:
 1. **Does the task have breadth** — independent subtasks whose exploration would flood one window? Fan out fresh-context workers; synthesize in one place. (Research, audits, multi-source comparison.)
 2. **Is it deep instead** — sequential steps sharing rich context? One agent, with Chapter 6's tools; fork for side quests that need the shared context.
 3. **Is one noisy phase polluting an otherwise-deep task?** The hybrid: stay single-agent, spawn disposable Explore-style subagents for the noisy phase, take back conclusions only. The most common production answer, and the cheapest.
-4. **Is the task subjective or hard to verify?** Add an evaluator — a second agent with tools and a skeptical brief — and iterate against it. Expensive; reserved for work past the model's solo baseline.
-5. **Either way:** write briefs like contracts, restrict workers' tools to their job, budget effort explicitly, treat subagent output as untrusted, and let exactly one context do the final synthesis.
+4. **Is the task subjective or hard to verify?** Add an evaluator, a second agent with tools and a skeptical brief, and have it judge finished work. Reserve it for tasks the model doesn't reliably manage alone.
+5. **Is it huge, and can every piece be checked automatically?** Then consider a large self-organizing team. If either half of that sentence is false, don't.
+6. **Either way:** write briefs like contracts, give workers only the tools their job needs, treat subagent output as untrusted, and make one place responsible for the final result.
 
 One thread is still hanging. Subagents stretch what fits in *space* — many windows at once. Some work doesn't fit in *time*: tasks spanning hours, days, hundreds of sessions, where every window — lead or worker — will be dead long before the job is done. What survives when every context is gone? That's memory, and it's next.

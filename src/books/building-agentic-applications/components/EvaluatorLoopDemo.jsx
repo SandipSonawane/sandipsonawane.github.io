@@ -51,7 +51,7 @@ const EvaluatorLoopDemo = () => {
   return (
     <DemoCard
       title="Self-critique vs. a separate evaluator"
-      caption="Asked to grade its own work, a model 'confidently praises' it — the rating climbs while the design stands still. A separate evaluator, tuned toward skepticism and armed with tools to actually test the output, keeps the gap between rating and reality honest, and keeps pressure on until the generator makes a leap it would never make on its own."
+      caption="Asked to grade its own work, a model 'confidently praises' it — the rating climbs while the design stands still. A separate evaluator, tuned toward skepticism and armed with tools to actually test the output, keeps the gap between rating and reality honest. The curves and costs are illustrative. The late change of direction is based on a real run Anthropic described."
     >
       <div className="flex gap-2 mb-2 flex-wrap items-center">
         <button onClick={() => setMode("self")}

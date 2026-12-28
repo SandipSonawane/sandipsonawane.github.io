@@ -5,6 +5,7 @@ description: "Tools are contracts between deterministic code and a non-determini
 sections:
   - "A new kind of caller"
   - "Fewer, bigger tools"
+  - "General tools, and the ceiling of narrow ones"
   - "Try it: one tool, two audiences"
   - "Results that think ahead"
   - "The token diet"
@@ -34,6 +35,18 @@ The fix is **consolidation**: build fewer tools at the level of *intent*, not of
 - **Match the granularity of decisions, not of data.** If the agent never meaningfully chooses between two operations, they should be one tool.
 - **Namespace related tools** (`jira_search`, `jira_create`, `slack_search`) so the model can tell similarly-shaped tools apart at a glance — confusion between look-alike tools is a measurable failure mode once tool counts grow.
 - **Make the common path the easy path.** Defaults are destiny: agents overwhelmingly call tools with default parameters, so the defaults must encode your judgment about the right behavior (a theme the token diet below makes concrete).
+
+#### General tools, and the ceiling of narrow ones
+
+Consolidation has a limit, and it moves as models improve. A tool built for one intent is easy to find and hard to misuse, but its author decided in advance what it can do. Anthropic ran into this while formalizing a proof of Fermat's Last Theorem with a team of 1,000 agents. Instead of a messaging tool, they gave the agents a plain SQL database. The lead agent designed its own tables for announcements, assignments, notes and finished work, which no fixed messaging tool would have offered.
+
+So choose by what the tool is *for*:
+
+- **Prefer a general tool** (a shell, SQL, a code runner) when the space of useful actions is open-ended and mistakes are contained. The model already knows these interfaces well.
+- **Prefer a narrow tool** when it enforces something: a spending cap, a required approval, a multi-step operation that must not half-finish.
+- **Avoid the middle**, where several single-purpose tools overlap and the agent has to guess between them.
+
+Production harnesses span the whole range. Mini-SWE-Agent ships one tool and Claude Code more than forty, and both work, because the long list is mostly loaded on demand (Chapter 7).
 
 #### Try it: one tool, two audiences
 
@@ -75,7 +88,7 @@ One caution in the other direction: don't *over*-coach. If every error suggests 
 The strangest and most useful finding from Anthropic's tool-engineering work: **the best tool reviewer available is the agent itself.** Their recommended workflow is a loop of prototype → evaluate → optimize, where the optimizing engineer is increasingly Claude:
 
 1. **Prototype** the tools quickly; wire them into a real agent (Claude Code can hold your tools as a local MCP server and exercise them).
-2. **Evaluate** on realistic multi-step tasks — not single-call unit tests. Collect full transcripts, score end-task success (Chapter 13 covers the metrics).
+2. **Evaluate** on realistic multi-step tasks — not single-call unit tests. Collect full transcripts, score end-task success (Chapter 15 covers the metrics).
 3. **Hand the transcripts to the model** and ask where it struggled: which descriptions confused it, which results made it dig, which errors dead-ended. Then let it *rewrite the tool descriptions and result formats* and re-run the evals.
 
 When Anthropic did exactly this for their internal Slack and Asana tools, the agent-optimized versions beat the hand-written ones — the model noticed friction its authors couldn't see, because it experiences the contract from the inside. Transcripts are the ground truth of tool design; read them the way a chef reads plates coming back.

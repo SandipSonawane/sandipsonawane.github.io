@@ -41,7 +41,7 @@ const InjectionLabDemo = () => {
   return (
     <DemoCard
       title="Prompt injection lab"
-      caption="The attack rides in on data the agent legitimately fetched. The model-layer defenses are real and good — and probabilistic, so they can't stand alone. The environment-layer defenses are deterministic. Production harnesses run every layer at once and assume any one can fail; the impossibility result says the model-layer ones eventually will."
+      caption="The attack rides in on data the agent legitimately fetched. The model-layer defenses are real and good — and probabilistic, so they can't stand alone. The environment-layer defenses are deterministic. Production harnesses run every layer at once and assume any one can fail."
     >
       <div className="mb-3">
         {DEFENSES.map((d) => (

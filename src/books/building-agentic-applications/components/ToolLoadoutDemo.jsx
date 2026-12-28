@@ -12,7 +12,7 @@ const SERVERS = [
   { name: "Sentry", tools: 9, tokens: 4700 },
 ];
 const SEARCH_OVERHEAD = 600; // tool_search tool + per-server stubs
-const WINDOW = 200000;
+const WINDOW = 1000000;
 
 const ToolLoadoutDemo = () => {
   const [on, setOn] = useState([true, true, false, false, false, false]);
@@ -73,15 +73,15 @@ const ToolLoadoutDemo = () => {
             {deferred ? `stubs for ${active.length} servers` : `${nTools} full definitions`}
           </span>
           <span className="font-mono">
-            {tokens.toLocaleString()}t ({pct < 0.1 ? "<0.1" : pct.toFixed(1)}%)
+            {tokens.toLocaleString()}t ({pct < 0.1 ? "<0.1" : pct.toFixed(1)}% of 1M, bar drawn at 10×)
           </span>
         </div>
         <div className="h-3 rounded-full bg-base-200 overflow-hidden">
           <div
             className={`h-full transition-all duration-500 ${
-              pct > 10 ? "bg-error" : pct > 4 ? "bg-warning" : "bg-success"
+              pct > 2.5 ? "bg-error" : pct > 1 ? "bg-warning" : "bg-success"
             }`}
-            style={{ width: `${Math.max(0.6, Math.min(100, pct))}%` }}
+            style={{ width: `${Math.max(0.6, Math.min(100, pct * 10))}%` }}
           />
         </div>
       </div>

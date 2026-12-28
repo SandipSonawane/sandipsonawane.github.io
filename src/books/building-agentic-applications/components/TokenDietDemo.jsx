@@ -18,7 +18,7 @@ const TokenDietDemo = () => {
   const v = VERBOSITY[vIdx];
   const n = PAGES[pIdx];
   const tokens = Math.round(v.perItem * n + 30);
-  const budget = 200000;
+  const budget = 1000000;
   const pct = (tokens / budget) * 100;
   const needed = 45; // tokens that actually answer the question
   const signal = Math.min(1, needed / tokens);
@@ -58,12 +58,12 @@ const TokenDietDemo = () => {
         <div className="flex justify-between text-xs font-semibold mb-0.5">
           <span>One tool result</span>
           <span className="font-mono">
-            ~{tokens.toLocaleString()} tokens · {pct < 0.1 ? "<0.1" : pct.toFixed(1)}% of a 200k window
+            ~{tokens.toLocaleString()} tokens · {pct < 0.1 ? "<0.1" : pct.toFixed(1)}% of a 1M window
           </span>
         </div>
         <div className="h-3 rounded-full bg-base-200 overflow-hidden">
           <div
-            className={`h-full ${pct > 10 ? "bg-error" : pct > 2 ? "bg-warning" : "bg-success"}`}
+            className={`h-full ${pct > 5 ? "bg-error" : pct > 1 ? "bg-warning" : "bg-success"}`}
             style={{ width: `${Math.max(0.5, Math.min(100, pct))}%` }}
           />
         </div>
@@ -84,7 +84,7 @@ const TokenDietDemo = () => {
 
       <p className="text-xs text-base-content/60 mt-2">
         {vIdx === 2 && pIdx === 3
-          ? "500 detailed records ≈ 80k tokens — 40% of the window gone, signal density 0.06%. One turn like this can sink a session."
+          ? "500 detailed records is about 80k tokens. It fits in a 1M window, which is the trap: it now gets re-read on every later turn, and 99.9% of it was never needed."
           : signal > 0.3
           ? "Near-optimal: the result is mostly answer. This is what 'concise by default, detailed on request' buys."
           : "Better — but check the defaults: agents take the path your parameters make easiest."}

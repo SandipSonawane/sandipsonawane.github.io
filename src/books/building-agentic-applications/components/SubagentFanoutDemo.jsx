@@ -15,6 +15,7 @@ const fmt = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n < 10000 ? 1 : 0)}k` : n)
 
 const SubagentFanoutDemo = () => {
   const [mode, setMode] = useState("single");
+  const [win, setWin] = useState(200000);
 
   const exploreTotal = SOURCES.reduce((a, s) => a + s.explore, 0);
   const summaryTotal = SOURCES.reduce((a, s) => a + s.summary, 0);
@@ -24,19 +25,19 @@ const SubagentFanoutDemo = () => {
   const wallTime = mode === "single"
     ? SOURCES.reduce((a, s) => a + s.time, 0) + 1.5
     : Math.max(...SOURCES.map((s) => s.time)) + 2.5;
-  const leadPct = Math.min(100, (leadContext / 200000) * 100);
+  const leadPct = Math.min(100, (leadContext / win) * 100);
 
   return (
     <DemoCard
       title="One window vs. a fan-out"
-      caption="Subagents don't make the model smarter — they buy fresh context windows. The lead keeps a clean head (6% full instead of 66%) and the work parallelizes; the bill is ~10–15% more total tokens plus coordination. For breadth-heavy tasks, that trade is a steal."
+      caption="Subagents don't make the model smarter — they buy fresh context windows. The lead ends the research holding 9k tokens instead of 132k, and the work runs in parallel, for a few percent more tokens. Switch to a 1M window and overflow stops being the reason. What's left is focus, speed, and not re-reading 132k tokens on every later turn. Numbers are illustrative."
     >
       <div className="text-sm font-mono p-3 rounded-lg bg-base-200 mb-3">
         <span className="font-bold">Task:</span> "Compare 3 vector databases for
         our use case and recommend one."
       </div>
 
-      <div className="flex gap-2 mb-3">
+      <div className="flex gap-2 mb-3 flex-wrap">
         <button onClick={() => setMode("single")}
           className={`btn btn-xs ${mode === "single" ? "btn-primary" : "btn-outline"}`}>
           Single agent
@@ -44,6 +45,10 @@ const SubagentFanoutDemo = () => {
         <button onClick={() => setMode("multi")}
           className={`btn btn-xs ${mode === "multi" ? "btn-primary" : "btn-outline"}`}>
           Orchestrator + 3 subagents
+        </button>
+        <button onClick={() => setWin(win === 200000 ? 1000000 : 200000)}
+          className="btn btn-xs btn-ghost ml-auto">
+          window: {win === 200000 ? "200k" : "1M"} (switch)
         </button>
       </div>
 
@@ -82,7 +87,7 @@ const SubagentFanoutDemo = () => {
         <div className="rounded-lg bg-base-200/60 p-2">
           <div className="text-[10px] uppercase tracking-wider font-bold text-base-content/50">total tokens (all agents)</div>
           <div className="font-mono font-bold text-lg">{fmt(totalTokens)}</div>
-          <div className="text-[10px] text-base-content/50">{mode === "multi" ? "≈14% premium for isolation" : "baseline"}</div>
+          <div className="text-[10px] text-base-content/50">{mode === "multi" ? `${Math.round((totalTokens / (LEAD_BASE + exploreTotal) - 1) * 100)}% more, for the briefs and summaries` : "baseline"}</div>
         </div>
         <div className="rounded-lg bg-base-200/60 p-2">
           <div className="text-[10px] uppercase tracking-wider font-bold text-base-content/50">wall-clock (sim)</div>
@@ -93,9 +98,9 @@ const SubagentFanoutDemo = () => {
 
       {mode === "single" && (
         <p className="text-xs text-error/80 mt-2">
-          At 66% full, the lead is deep into context-rot territory before
-          synthesis even starts — the comparison step works with degraded
-          recall of source #1.
+          {win === 200000
+            ? "The lead is already two-thirds full before it starts comparing anything, and source #1 is buried under the other two."
+            : "Everything fits, but the lead now re-reads all 132k tokens on every later turn, and source #1 is buried under the other two."}
         </p>
       )}
     </DemoCard>
